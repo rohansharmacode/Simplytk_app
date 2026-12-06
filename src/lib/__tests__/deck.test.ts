@@ -1,4 +1,4 @@
-import { DECK_SIZE, dragRotation, flyOutDuration, rankDeck, swipeOutcome } from '../deck/deck';
+import { DECK_SIZE, dragIntent, dragProgress, dragRotation, flyOutDuration, rankDeck, swipeOutcome } from '../deck/deck';
 
 const now = Date.parse('2026-11-03T12:00:00Z');
 const daysFromNow = (days: number) => new Date(now + days * 86_400_000).toISOString();
@@ -87,5 +87,34 @@ describe('flyOutDuration', () => {
     expect(flyOutDuration(300, 0)).toBe(220);
     expect(flyOutDuration(300, -2)).toBe(220);
     expect(flyOutDuration(300, Number.NaN)).toBe(220);
+  });
+});
+
+describe('drag feedback', () => {
+  const size = { width: 340, height: 460 };
+
+  it('reaches 1 at the distance a release files at, and no further', () => {
+    expect(dragProgress({ dx: 0, dy: 0, ...size })).toBe(0);
+    expect(dragProgress({ dx: 340 * 0.35 * 0.5, dy: 0, ...size })).toBeCloseTo(0.5);
+    expect(dragProgress({ dx: -340 * 0.35, dy: 0, ...size })).toBe(1);
+    expect(dragProgress({ dx: 0, dy: -460 * 0.25, ...size })).toBe(1);
+    expect(dragProgress({ dx: 900, dy: 0, ...size })).toBe(1);
+  });
+
+  it('ignores a downward drag', () => {
+    expect(dragProgress({ dx: 0, dy: 200, ...size })).toBe(0);
+  });
+
+  it('arms the outcome a still release would file, and nothing short of it', () => {
+    expect(dragIntent({ dx: 100, dy: 0, ...size })).toBeNull();
+    expect(dragIntent({ dx: 120, dy: 0, ...size })).toBe('saved');
+    expect(dragIntent({ dx: -120, dy: 0, ...size })).toBe('skipped');
+    expect(dragIntent({ dx: 10, dy: -120, ...size })).toBe('apply');
+  });
+
+  it('agrees with dragProgress on where the threshold is', () => {
+    for (const dx of [-200, -119, -118, 0, 118, 119, 200]) {
+      expect(dragIntent({ dx, dy: 0, ...size }) !== null).toBe(dragProgress({ dx, dy: 0, ...size }) >= 1);
+    }
   });
 });

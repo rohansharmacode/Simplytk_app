@@ -84,7 +84,7 @@ it('runs neuro to a result with a breakdown', async () => {
     await fireEvent.press(screen.getByText('Start'));
     await advance(game === 2 ? 60_000 : 200_000);
   }
-  expect(screen.getByText('RESULT')).toBeTruthy();
+  expect(screen.getByText('Result')).toBeTruthy();
   expect(screen.getByText('Synchronise')).toBeTruthy();
   expect(screen.getByText('Play again')).toBeTruthy();
 });

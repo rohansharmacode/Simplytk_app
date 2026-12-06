@@ -49,6 +49,14 @@ export function universityBoard(board: SiteUniversityBoard): Board {
   return { entries, players: entries.length, you: entries.find((entry) => entry.isYou) ?? null };
 }
 
+/** The league's tiers from the bottom up, as the website's src/lib/league.ts lists them. */
+export const LEAGUE_TIERS: readonly LeagueTier[] = ['bronze', 'silver', 'gold', 'platinum', 'diamond'];
+
+/** "Gold league, tier 3 of 5": what a tier crest reads out. */
+export function tierLabel(tier: LeagueTier): string {
+  return `${TIER_LABELS[tier]} league, tier ${LEAGUE_TIERS.indexOf(tier) + 1} of ${LEAGUE_TIERS.length}`;
+}
+
 export const TIER_LABELS: Record<LeagueTier, string> = {
   bronze: 'Bronze',
   silver: 'Silver',

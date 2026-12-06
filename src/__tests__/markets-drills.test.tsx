@@ -35,7 +35,7 @@ it('make a market plays through', async () => {
   await act(async () => { jest.advanceTimersByTime(46000); });
   expect(screen.getByText('Out of time. Round forfeited.')).toBeTruthy();
   await fireEvent.press(screen.getByText('See results'));
-  expect(screen.getByText('QUOTING SCORE')).toBeTruthy();
+  expect(screen.getByText('Quoting score')).toBeTruthy();
   expect(screen.getByText('Play again')).toBeTruthy();
 });
 
@@ -50,7 +50,7 @@ it.each([['dice', DiceMarketsDrill], ['cards', CardMarketsDrill]] as const)('%s 
     else await act(async () => { jest.advanceTimersByTime(16000); });
     await fireEvent.press(screen.getByText(r === 4 ? 'See results' : 'Next round'));
   }
-  expect(screen.getByText('FINAL BALANCE')).toBeTruthy();
+  expect(screen.getByText('Final balance')).toBeTruthy();
   expect(screen.getAllByText('Custom setups keep no best.').length).toBeGreaterThan(0);
 });
 
@@ -69,7 +69,7 @@ it('fermi plays through', async () => {
     }
     await fireEvent.press(screen.getByText(q === 4 ? 'See results' : 'Next question'));
   }
-  expect(screen.getByText('FINAL SCORE')).toBeTruthy();
+  expect(screen.getByText('Final score')).toBeTruthy();
   expect(screen.getByText('New personal best')).toBeTruthy();
 });
 

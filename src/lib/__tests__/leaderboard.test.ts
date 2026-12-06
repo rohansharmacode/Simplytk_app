@@ -1,4 +1,4 @@
-import { leagueLine, ordinal, pinnedRow, playerBoard, timeLeft, universityBoard, zoneLabel } from '../leaderboard';
+import { LEAGUE_TIERS, leagueLine, ordinal, pinnedRow, playerBoard, tierLabel, timeLeft, universityBoard, zoneLabel } from '../leaderboard';
 import { withZone } from '../site-api';
 
 jest.mock('../session', () => ({ getSession: () => null }));
@@ -40,6 +40,13 @@ describe('league', () => {
     expect(timeLeft('2026-11-05T12:30:00Z', now)).toBe('2h 30m left');
     expect(timeLeft('2026-11-05T10:20:00Z', now)).toBe('20m left');
     expect(timeLeft('2026-11-05T09:00:00Z', now)).toBe('Resetting');
+  });
+
+  it('names a tier and where it sits on the ladder', () => {
+    expect(LEAGUE_TIERS).toEqual(['bronze', 'silver', 'gold', 'platinum', 'diamond']);
+    expect(tierLabel('bronze')).toBe('Bronze league, tier 1 of 5');
+    expect(tierLabel('gold')).toBe('Gold league, tier 3 of 5');
+    expect(tierLabel('diamond')).toBe('Diamond league, tier 5 of 5');
   });
 
   it('writes ordinals', () => {

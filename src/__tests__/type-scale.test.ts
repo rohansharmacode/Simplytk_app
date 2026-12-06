@@ -17,10 +17,13 @@ const ON_THE_SCALE = [
   'src/app/clans.tsx',
   'src/components/drills/drill-shell.tsx',
   'src/components/drills/level-shell.tsx',
+  'src/components/drills/result-card.tsx',
   'src/components/ui.tsx',
   'src/components/opening-card.tsx',
   'src/components/community.tsx',
   'src/components/stage-sheet.tsx',
+  'src/components/tier-crest.tsx',
+  'src/app/ranks.tsx',
 ];
 
 describe('type scale', () => {

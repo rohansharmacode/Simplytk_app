@@ -1,8 +1,10 @@
 import { Link } from 'expo-router';
+import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
 import { Alert, Image, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, useLongPressGesture } from 'react-native-gesture-handler';
 
+import { Pop } from '@/components/motion';
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Card } from '@/components/ui';
@@ -17,21 +19,28 @@ import type { Opening } from '@/lib/tracker/queries';
 export function StarButton({ opening, size = 22 }: { opening: Opening; size?: number }) {
   const palette = usePalette();
   const starred = useIsStarred(opening.id);
+  const [pulse, setPulse] = useState(0);
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={starred ? 'Remove star' : 'Star for alerts'}
       accessibilityState={{ selected: starred }}
       hitSlop={12}
-      onPress={() => void toggleStar(opening)}
+      onPress={() => {
+        if (!starred) setPulse((n) => n + 1);
+        void toggleStar(opening);
+      }}
       haptic
       style={styles.star}>
-      <SymbolView
-        name={{ ios: starred ? 'star.fill' : 'star', android: 'star', web: 'star' }}
-        tintColor={starred ? palette.tint : palette.faint}
-        size={size}
-        type={starred ? 'monochrome' : undefined}
-      />
+      {/* Starring pops the star (to 1.2 and back, 260 ms); unstarring is quiet. */}
+      <Pop pulse={pulse}>
+        <SymbolView
+          name={{ ios: starred ? 'star.fill' : 'star', android: 'star', web: 'star' }}
+          tintColor={starred ? palette.tint : palette.faint}
+          size={size}
+          type={starred ? 'monochrome' : undefined}
+        />
+      </Pop>
     </PressableScale>
   );
 }

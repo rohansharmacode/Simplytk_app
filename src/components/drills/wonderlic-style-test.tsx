@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Switch, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { MonoFont, Radius, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -225,24 +226,13 @@ export function WonderlicStyleTestDrill() {
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'finished' && result ? (
-        <View style={[styles.card, styles.result, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.caption, { color: palette.textSecondary }]}>SCORE</Text>
-          <View style={styles.scoreRow}>
-            <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${result.correct}`}>
-              {result.correct}
-            </Text>
-            <Text style={[styles.outOf, { color: palette.textSecondary }]}>/{run.items.length}</Text>
-          </View>
-          <Text style={[styles.note, styles.centred, { color: palette.textSecondary }]}>
-            Reached {result.answered} in {sprintClock(WONDERLIC.seconds)}. Average is about {WONDERLIC.average}.
-          </Text>
-          <Text style={[styles.body, { color: result.newBest ? palette.success : palette.textSecondary }]}>
-            {result.newBest
-              ? 'New personal best'
-              : result.best !== null
-                ? `Your best: ${result.best}/${WONDERLIC.questions}`
-                : 'No score this time'}
-          </Text>
+        <ResultCard
+          caption="Score"
+          value={result.correct}
+          suffix={`/${run.items.length}`}
+          lines={[`Reached ${result.answered} in ${sprintClock(WONDERLIC.seconds)}. Average is about ${WONDERLIC.average}.`]}
+          best={result.best !== null ? `Your best: ${result.best}/${WONDERLIC.questions}` : 'No score this time'}
+          newBest={result.newBest}>
           {result.exam ? (
             <View style={styles.examResult}>
               <Text style={[styles.body, styles.strong, { color: palette.text }]}>Exam conditions</Text>
@@ -250,7 +240,7 @@ export function WonderlicStyleTestDrill() {
               {result.gap ? <Text style={[styles.note, { color: palette.textSecondary }]}>{result.gap}</Text> : null}
             </View>
           ) : null}
-        </View>
+        </ResultCard>
       ) : (
         <View style={styles.intro}>
           <Text style={[styles.body, { color: palette.text }]}>
@@ -365,11 +355,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
   },
-  caption: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-  },
   note: {
     fontSize: 13,
     lineHeight: 18,
@@ -378,31 +363,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  centred: {
-    textAlign: 'center',
-  },
   card: {
     padding: Spacing.five,
     borderRadius: Radius.card,
     borderWidth: StyleSheet.hairlineWidth,
-  },
-  result: {
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  scoreRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-  },
-  bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
-    ...Tabular,
-  },
-  outOf: {
-    fontSize: 24,
-    fontWeight: '600',
-    ...Tabular,
   },
   examResult: {
     alignSelf: 'stretch',

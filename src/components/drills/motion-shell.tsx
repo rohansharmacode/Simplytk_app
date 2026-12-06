@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -84,16 +85,13 @@ export function RunShell({ slug, intro, rules, resultLabel, format = String, exa
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
-        <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.caption, { color: palette.textSecondary }]}>{resultLabel.toUpperCase()}</Text>
-          <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${format(result.value)}`}>
-            {format(result.value)}
-          </Text>
-          <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>{result.detail}</Text>
-          <Text style={[styles.body, { color: result.newBest ? palette.success : palette.textSecondary }]}>
-            {result.newBest ? 'New personal best' : best !== null ? `Your best: ${format(best)}` : 'No score this time'}
-          </Text>
-        </View>
+        <ResultCard
+          caption={resultLabel}
+          value={format(result.value)}
+          lines={[result.detail]}
+          best={best !== null ? `Your best: ${format(best)}` : 'No score this time'}
+          newBest={result.newBest}
+        />
       ) : (
         <View style={styles.intro}>
           <Text style={[styles.body, { color: palette.text }]}>{intro}</Text>
@@ -216,21 +214,6 @@ const styles = StyleSheet.create({
   note: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  centered: {
-    textAlign: 'center',
-  },
-  card: {
-    alignItems: 'center',
-    padding: Spacing.five,
-    gap: Spacing.one,
-    borderRadius: Radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
-    ...Tabular,
   },
   start: {
     alignItems: 'center',

@@ -115,6 +115,32 @@ export const Medals = {
   ink: '#16181D',
 } as const;
 
+/**
+ * The weekly league's tier colours, as the website's TierBadge (src/components/league-card.tsx):
+ * Tailwind's amber-800, slate-600, the site's gold-deep, sky-700 and violet-700 in light mode,
+ * their 300 tints (and the dark gold-deep) in dark mode. For crests and the tier ladder; a
+ * crest's label stays in `text`, since light gold is 4.4:1 on white.
+ */
+export const TierColors = {
+  light: { bronze: '#973C00', silver: '#45556C', gold: '#A9692E', platinum: '#0069A8', diamond: '#7008E7' },
+  dark: { bronze: '#FFD230', silver: '#CAD5E2', gold: '#CD995C', platinum: '#74D4FF', diamond: '#C4B4FF' },
+} as const;
+
+/**
+ * Game moments (`src/components/motion.tsx`): a pop on a star or like (to 1.2 and back), a
+ * result's count-up, the new-best badge, the Daily Challenge's progress fill. Each is under
+ * 300 ms and ease-out; Reduce Motion shows the end state.
+ */
+export const Moment = {
+  popScale: 1.2,
+  popUpMs: 110,
+  popDownMs: 150,
+  badgeDelayMs: 160,
+  badgeMs: 220,
+  progressMs: 200,
+  shake: 6,
+} as const;
+
 /** For timers only. */
 export const MonoFont = Platform.select({ ios: 'Menlo', default: 'monospace' });
 

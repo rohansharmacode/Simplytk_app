@@ -2,7 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
 
-import { Action, CommentItem, PostCard, ReportForm } from '@/components/community';
+import { Action, CommentItem, LikeAction, PostCard, ReportForm } from '@/components/community';
 import { Field } from '@/components/field';
 import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
@@ -269,10 +269,9 @@ export default function PostScreen() {
               {comments.map((comment) => (
                 <View key={comment.id} style={styles.commentBlock}>
                   <CommentItem comment={comment} depth={comment.depth} now={now} onAuthor={() => profile(comment.author)}>
-                    <Action
-                      label={comment.votes === 1 ? 'like' : 'likes'}
-                      count={comment.votes}
-                      active={comment.voted}
+                    <LikeAction
+                      voted={comment.voted}
+                      votes={comment.votes}
                       accessibilityLabel={`${comment.voted ? 'Unlike' : 'Like'} ${comment.author.username}'s comment`}
                       onPress={() => like('comment', comment.id, comment.voted)}
                     />

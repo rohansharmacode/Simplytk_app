@@ -175,7 +175,14 @@ text on iOS.
   Lucide icons (`IconTile` drops a symbol's `.fill`).
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
-  and read as selected). Result card: caption, 64 pt tabular number, one detail line.
+  and read as selected). A finished run is `ResultCard` (`src/components/drills/result-card.tsx`),
+  the only one: caption, the 64 pt tabular number counting up, the detail lines, then the best
+  or a green "New personal best" badge with a trophy. Never draw a result card by hand.
+- League tiers (`src/components/tier-crest.tsx`): `TierCrest` is the site's medal in the
+  tier's colour on a soft disc of it (`TierColors` in theme.ts, the website's TierBadge
+  colours), read out as "Gold league, tier 3 of 5"; `TierLadder` the five tiers as steps.
+  Use the crest wherever the league's tier shows (Ranks' League board, Progress's league row);
+  its label stays in `text`, never in the tier colour.
 - Tools (calculators, logs, trackers): `src/components/tool-kit.tsx`. `StepCard` numbers
   the inputs, `Field`/`Choice`/`Stepper`/`DayPicker` take them, `BigStat`, `Facts` and
   `Table` give the answer, `Notice` holds a caution, `PrivacyLine` says where a log is kept,
@@ -198,6 +205,26 @@ style swap.
 - Text links (a `SectionHeader` with "See all", Undo, a `Pill` with an action, the opening
   card's Apply) and unselected text tabs: opacity 0.6.
 - Selection haptic (`haptic` on `PressableScale`, or `hapticSelect()` from
-  `src/lib/haptics.ts`): a `Chip`, a `Segmented` change, the star, Like and a stage picked
-  in the sheet. Answers, finishes and commits keep their own haptics in `src/lib/haptics.ts`. Gestures (swipe deck, sheets) track the finger 1:1 on the UI
+  `src/lib/haptics.ts`): a `Chip`, a `Segmented` change, the star, Like, a stage picked
+  in the sheet, and the deck's drag crossing the line a release files at. Answers, finishes and commits keep their own haptics in `src/lib/haptics.ts`. Gestures (swipe deck, sheets) track the finger 1:1 on the UI
 thread with Reanimated and Gesture Handler, fling by velocity, haptic on commit.
+
+Game moments (`src/components/motion.tsx`, values in `Moment`), each under 300 ms, ease-out,
+and still (end state at once) under Reduce Motion:
+
+- `Pop`: a toggle turning on (star, like) scales its icon to 1.2 and back in 260 ms. It fires
+  from the press that turns it on (a `pulse` count), never from data loading in or on turning
+  off, so a list of starred cards stays still.
+- `CountUpText`: a result's whole number counts up from 0 in 280 ms. The real value stays
+  underneath, sized and labelled, so nothing shifts and a screen reader hears the final score.
+- `SettleIn`: fades a badge or mark up from 0.9 (220 ms), after a delay; the new-best badge
+  waits 160 ms for the count, the Daily Challenge's result marks land 20 ms apart.
+- Answers (Daily Challenge): once answered, the right option green with a tick, a wrong pick
+  red with a cross, the rest at 0.5 opacity, as on simplytk.com. A wrong number shakes 6 pt
+  (210 ms). The flash stays short (280 ms) because the clock runs through it.
+- Progress fills that step (the Daily Challenge bar) ease with `scaleX` from the left (200 ms),
+  never by animating width.
+- Deck: the stamp fades to half strength on the way to the threshold and snaps on (1.15 to 1,
+  120 ms) with one selection tick when it crosses; the card behind grows 0.95 to 1 with the
+  drag; a short release springs home with the finger's velocity (200 ms perceptual spring,
+  damping 0.85).

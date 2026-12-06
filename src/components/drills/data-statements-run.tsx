@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular, cardShadow } from '@/constants/theme';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -175,30 +176,19 @@ export function StatementsRun<Tab extends string, Source>({
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
-        <View style={[styles.card, styles.resultCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.caption, { color: palette.textSecondary }]}>CORRECT</Text>
-          <View style={styles.scoreRow}>
-            <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${result.tally.correct}`}>
-              {result.tally.correct}
-            </Text>
-            <Text style={[styles.outOf, { color: palette.textSecondary }]}>/{result.total}</Text>
-          </View>
-          <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>
-            {resultDetail(result.tally)}
-          </Text>
-          <Text style={[styles.body, { color: result.newBest ? palette.success : palette.textSecondary }]}>
-            {result.newBest
-              ? 'New personal best'
-              : result.best !== null
-                ? `Your best: ${result.best}`
-                : 'No score this time'}
-          </Text>
+        <ResultCard
+          caption="Correct"
+          value={result.tally.correct}
+          suffix={`/${result.total}`}
+          lines={[resultDetail(result.tally)]}
+          best={result.best !== null ? `Your best: ${result.best}` : 'No score this time'}
+          newBest={result.newBest}>
           {rightTabLine(result.tally) ? (
             <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>
               {rightTabLine(result.tally)}
             </Text>
           ) : null}
-        </View>
+        </ResultCard>
       ) : (
         <View style={styles.intro}>
           <Text style={[styles.body, { color: palette.text }]}>{intro}</Text>
@@ -442,30 +432,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.two,
     padding: Spacing.three,
     borderRadius: Radius.small,
-  },
-  card: {
-    borderRadius: Radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  resultCard: {
-    alignItems: 'center',
-    padding: Spacing.five,
-    gap: Spacing.one,
-  },
-  scoreRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.one,
-  },
-  bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
-    ...Tabular,
-  },
-  outOf: {
-    fontSize: 24,
-    fontWeight: '600',
-    ...Tabular,
   },
   start: {
     alignItems: 'center',

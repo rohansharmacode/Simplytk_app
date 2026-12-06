@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -91,24 +92,13 @@ export function Lobby({
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic">
       {result ? (
-        <View style={[styles.card, styles.result, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.caption, { color: palette.textSecondary }]}>{formatClock(result.seconds)} RUN</Text>
-          <Text style={[styles.bigScore, Tabular, { color: palette.text }]} accessibilityLabel={`Final score ${result.score}`}>
-            {result.score}
-          </Text>
-          {result.lines.map((line) => (
-            <Text key={line} style={[styles.note, styles.centered, { color: palette.textSecondary }]}>
-              {line}
-            </Text>
-          ))}
-          <Text style={[styles.body, { color: result.newBest ? palette.success : palette.textSecondary }]}>
-            {result.newBest
-              ? 'New personal best'
-              : result.best !== null
-                ? `Your best: ${result.best}`
-                : 'No score this time'}
-          </Text>
-        </View>
+        <ResultCard
+          caption={`${formatClock(result.seconds)} run`}
+          value={result.score}
+          lines={result.lines}
+          best={result.best !== null ? `Your best: ${result.best}` : 'No score this time'}
+          newBest={result.newBest}
+        />
       ) : (
         <View style={styles.intro}>
           <Text style={[styles.body, { color: palette.text }]}>{intro}</Text>
@@ -167,17 +157,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
-  caption: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-  },
   note: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  centered: {
-    textAlign: 'center',
   },
   start: {
     alignItems: 'center',
@@ -186,19 +168,6 @@ const styles = StyleSheet.create({
   },
   startLabel: {
     fontSize: 17,
-    fontWeight: '700',
-  },
-  card: {
-    borderRadius: Radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  result: {
-    alignItems: 'center',
-    padding: Spacing.five,
-    gap: Spacing.one,
-  },
-  bigScore: {
-    fontSize: 64,
     fontWeight: '700',
   },
   statusBar: {

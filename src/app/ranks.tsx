@@ -3,11 +3,13 @@ import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Button, Empty, Loading, Screen, Segmented, Title } from '@/components/ui';
-import { cardShadow, Medals, Radius, Spacing, Tabular } from '@/constants/theme';
+import { SettleIn } from '@/components/motion';
+import { TierCrest, TierLadder } from '@/components/tier-crest';
+import { Button, Card, Empty, Loading, Screen, Segmented, Title } from '@/components/ui';
+import { Medals, Radius, Spacing, Tabular, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { formatDuration } from '@/lib/daily/answers';
-import { pinnedRow, playerBoard, TIER_LABELS, timeLeft, universityBoard, zoneLabel } from '@/lib/leaderboard';
+import { ordinal, pinnedRow, playerBoard, TIER_LABELS, timeLeft, universityBoard, zoneLabel } from '@/lib/leaderboard';
 import {
   getLeaderboards,
   getLeague,
@@ -157,9 +159,9 @@ export default function RanksScreen() {
         loaded.board.entries.length === 0 ? (
           <Empty title="No scores yet" body="Be the first on the board." />
         ) : (
-          <View style={[styles.table, { borderColor: palette.hair, backgroundColor: palette.surface }, cardShadow(palette.shadow)]}>
+          <View style={[styles.table, { backgroundColor: palette.surface }]}>
             {loaded.board.entries.map((entry, index) => (
-              <View key={`${entry.rank}-${index}`} style={index > 0 && { borderTopColor: palette.hair, borderTopWidth: 1 }}>
+              <View key={`${entry.rank}-${index}`} style={index > 0 && [styles.rule, { borderTopColor: palette.border }]}>
                 <Row entry={entry} which={which} showTime={period === 'today'} />
               </View>
             ))}
@@ -188,12 +190,24 @@ function LeagueTable({ league }: { league: League }) {
   const palette = usePalette();
   return (
     <View style={{ gap: Spacing.three }}>
-      <Text style={[styles.leagueHead, Tabular, { color: palette.textSecondary }]}>
-        {TIER_LABELS[league.tier]} league · {timeLeft(league.endsAt, new Date())} · top places promote
-      </Text>
-      <View style={[styles.table, { borderColor: palette.hair, backgroundColor: palette.surface }, cardShadow(palette.shadow)]}>
+      <Card style={styles.leagueCard}>
+        <View style={styles.leagueTop}>
+          <SettleIn delay={0}>
+            <TierCrest tier={league.tier} size={52} />
+          </SettleIn>
+          <View style={styles.name}>
+            <Text style={[styles.leagueTitle, { color: palette.text }]}>{TIER_LABELS[league.tier]} league</Text>
+            <Text style={[styles.leagueHead, Tabular, { color: palette.textSecondary }]}>
+              {ordinal(league.you.rank)} of {league.members.length} · {timeLeft(league.endsAt, new Date())}
+            </Text>
+          </View>
+        </View>
+        <TierLadder tier={league.tier} track={palette.raised} />
+        <Text style={[styles.leagueNote, { color: palette.faint }]}>Top places promote, bottom places drop.</Text>
+      </Card>
+      <View style={[styles.table, { backgroundColor: palette.surface }]}>
         {league.members.map((member, index) => (
-          <View key={`${member.rank}-${index}`} style={index > 0 && { borderTopColor: palette.hair, borderTopWidth: 1 }}>
+          <View key={`${member.rank}-${index}`} style={index > 0 && [styles.rule, { borderTopColor: palette.border }]}>
             <Row
               entry={{ rank: member.rank, username: member.username, isYou: member.isYou, university: member.university, score: member.points }}
               which="league"
@@ -270,8 +284,8 @@ function Row({
 }
 
 const styles = StyleSheet.create({
+  // The site's flat card: no outline, no shadow, hairlines between rows.
   table: {
-    borderWidth: 1,
     borderRadius: Radius.card,
     overflow: 'hidden',
   },
@@ -287,7 +301,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   rank: {
-    fontSize: 15,
+    ...Type.subhead,
     fontWeight: '600',
   },
   medal: {
@@ -298,34 +312,52 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   medalText: {
-    fontSize: 13,
-    fontWeight: '700',
+    ...Type.footnote,
+    fontWeight: '600',
   },
   name: {
     flex: 1,
     paddingVertical: Spacing.two,
   },
   username: {
-    fontSize: 15,
-    fontWeight: '600',
+    ...Type.subhead,
+    fontWeight: '500',
   },
   sub: {
-    fontSize: 12,
+    ...Type.caption,
     marginTop: 1,
   },
   score: {
-    fontSize: 15,
+    ...Type.subhead,
     fontWeight: '600',
   },
   players: {
-    fontSize: 12,
+    ...Type.caption,
     padding: Spacing.three,
     textAlign: 'center',
   },
+  leagueCard: {
+    gap: Spacing.three,
+  },
+  leagueTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  leagueTitle: {
+    ...Type.title3,
+  },
   leagueHead: {
-    fontSize: 14,
+    ...Type.footnote,
+    marginTop: 2,
+  },
+  leagueNote: {
+    ...Type.caption,
+  },
+  rule: {
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   pinned: {
-    borderTopWidth: 1,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

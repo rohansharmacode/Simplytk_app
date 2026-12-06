@@ -61,7 +61,7 @@ test('operators plays a puzzle and ends on the clock with a result', async () =>
   await act(async () => {
     jest.advanceTimersByTime(361_000);
   });
-  expect(screen.getByText('DEEPEST LEVEL')).toBeTruthy();
+  expect(screen.getByText('Deepest level')).toBeTruthy();
   expect(screen.getByText('Play again')).toBeTruthy();
 });
 
@@ -89,6 +89,6 @@ test('figure series picks and skips through to a review', async () => {
     if (i % 2 === 0) await fireEvent.press(screen.getByLabelText(/^Option 1:/));
     else await fireEvent.press(screen.getByText('Skip'));
   }
-  expect(screen.getByText('RESULT')).toBeTruthy();
+  expect(screen.getByText('Result')).toBeTruthy();
   expect(screen.getByText(/skipped$/)).toBeTruthy();
 });

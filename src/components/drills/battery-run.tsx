@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ResultCard } from '@/components/drills/result-card';
 import { BATTERY_GAMES } from '@/components/drills/battery-games';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
@@ -204,18 +205,13 @@ function Result({
   const hasBalloon = games.some((game) => game.key === 'balloon');
   return (
     <>
-      <View style={[styles.card, styles.resultCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-        <Text style={[styles.caption, { color: palette.textSecondary }]}>RESULT</Text>
-        <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${total}`}>
-          {total}
-        </Text>
-        <Text style={[styles.note, styles.centred, { color: palette.textSecondary }]}>
-          points · a strong run is around {batteryMaxPoints(games)}
-        </Text>
-        <Text style={[styles.body, { color: newBest ? palette.success : palette.textSecondary }]}>
-          {newBest ? 'New personal best' : best !== null ? `Your best: ${best}` : 'No score this time'}
-        </Text>
-      </View>
+      <ResultCard
+        caption="Result"
+        value={total}
+        lines={[`points · a strong run is around ${batteryMaxPoints(games)}`]}
+        best={best !== null ? `Your best: ${best}` : 'No score this time'}
+        newBest={newBest}
+      />
 
       <StartButton label="Play again" onPress={onAgain} />
 
@@ -293,23 +289,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  centred: {
-    textAlign: 'center',
-  },
   card: {
     padding: Spacing.five,
     gap: Spacing.two,
     borderRadius: Radius.card,
     borderWidth: StyleSheet.hairlineWidth,
-  },
-  resultCard: {
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
-    ...Tabular,
   },
   start: {
     alignItems: 'center',

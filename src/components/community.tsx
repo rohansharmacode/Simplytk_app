@@ -1,7 +1,9 @@
 import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { Field } from '@/components/field';
+import { Pop } from '@/components/motion';
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Button, Card, type Icon } from '@/components/ui';
@@ -12,7 +14,7 @@ import type { CommunityComment, CommunityPost } from '@/lib/site-api';
 
 /** The community's own pieces: a post card, a comment, a small action, a field, a toggle. */
 
-/** A tinted text action under a post or comment: Like, Reply, Report. */
+/** A tinted text action under a post or comment: Like, Reply, Report. Dims while held. */
 export function Action({
   icon,
   label,
@@ -24,30 +26,63 @@ export function Action({
   icon?: Icon;
   label: string;
   count?: number;
+  /** On for a toggle that is set (a like): tint colour, and the icon pops as it turns on. */
   active?: boolean;
   onPress: () => void;
   accessibilityLabel?: string;
 }) {
   const palette = usePalette();
   const color = active ? palette.tint : palette.textSecondary;
+  const [pulse, setPulse] = useState(0);
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={active == null ? undefined : { selected: active }}
       hitSlop={8}
-      onPress={onPress}
-      // A toggle (Like) ticks as it flips; a plain text action only dims.
-      haptic={active != null}
+      onPress={() => {
+        if (active === false) setPulse((n) => n + 1);
+        onPress();
+      }}
       scaleTo={1}
       opacityTo={Press.dim}
+      // A toggle ticks like a switch; Reply and Report don't.
+      haptic={active != null}
       style={styles.action}>
-      {icon ? <SymbolView name={{ ...icon, web: icon.android }} tintColor={color} size={15} /> : null}
+      {icon ? (
+        <Pop pulse={pulse}>
+          <SymbolView name={{ ...icon, web: icon.android }} tintColor={color} size={15} />
+        </Pop>
+      ) : null}
       <Text style={[styles.actionLabel, { color }]}>
         {count != null ? <Text style={Tabular}>{`${count} `}</Text> : null}
         {label}
       </Text>
     </PressableScale>
+  );
+}
+
+/** Like on a post or a comment: the thumb, the count, and a pop and tick as it turns on. */
+export function LikeAction({
+  voted,
+  votes,
+  onPress,
+  accessibilityLabel,
+}: {
+  voted: boolean;
+  votes: number;
+  onPress: () => void;
+  accessibilityLabel: string;
+}) {
+  return (
+    <Action
+      icon={voted ? LIKED : LIKE}
+      label={votes === 1 ? 'like' : 'likes'}
+      count={votes}
+      active={voted}
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+    />
   );
 }
 
@@ -111,11 +146,9 @@ export function PostCard({
         <Text style={[styles.note, { color: palette.textSecondary }]}>Waiting for the team to check it.</Text>
       ) : null}
       <View style={styles.actions}>
-        <Action
-          icon={post.voted ? LIKED : LIKE}
-          label={post.votes === 1 ? 'like' : 'likes'}
-          count={post.votes}
-          active={post.voted}
+        <LikeAction
+          voted={post.voted}
+          votes={post.votes}
           accessibilityLabel={post.voted ? `Unlike ${post.title}` : `Like ${post.title}`}
           onPress={onLike}
         />

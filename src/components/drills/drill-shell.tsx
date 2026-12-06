@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Type } from '@/constants/theme';
+import { Button, Kicker } from '@/components/ui';
+import { MonoFont, Radius, Spacing, Type } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -110,7 +112,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
     return (
       <View style={[styles.flex, { backgroundColor: palette.background, paddingTop: headerInset }]}>
         <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
-          <Text style={[styles.status, { color: palette.text }]} accessibilityLabel={`Time left ${formatClock(remaining)}`}>
+          <Text style={[styles.status, styles.clock, { color: palette.text }]} accessibilityLabel={`Time left ${formatClock(remaining)}`}>
             {formatClock(remaining)}
           </Text>
           <Text style={[styles.status, { color: palette.text }]} accessibilityLabel={`Score ${score}`}>
@@ -135,24 +137,13 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
-        <View style={[styles.card, styles.result, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.caption, { color: palette.textSecondary }]}>
-            {formatClock(result.seconds)} RUN
-          </Text>
-          <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${result.score}`}>
-            {result.score}
-          </Text>
-          {result.summary ? (
-            <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>{result.summary}</Text>
-          ) : null}
-          <Text style={[styles.body, { color: result.newBest ? palette.success : palette.textSecondary }]}>
-            {result.newBest
-              ? 'New personal best'
-              : result.best !== null
-                ? `Your best: ${result.best}`
-                : 'No score this time'}
-          </Text>
-        </View>
+        <ResultCard
+          caption={`${formatClock(result.seconds)} run`}
+          value={result.score}
+          lines={[result.summary]}
+          best={result.best !== null ? `Your best: ${result.best}` : 'No score this time'}
+          newBest={result.newBest}
+        />
       ) : (
         <View style={styles.intro}>
           <Text style={[styles.body, { color: palette.text }]}>{intro}</Text>
@@ -168,7 +159,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
       <View style={styles.section}>
         {durations.length > 1 ? (
           <>
-            <Text style={[styles.caption, { color: palette.textSecondary }]}>TIME</Text>
+            <Kicker>Time</Kicker>
             <View style={styles.chips} accessibilityRole="radiogroup">
               {durations.map((seconds) => {
                 const selected = seconds === duration;
@@ -197,14 +188,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
         </Text>
       </View>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={start}
-        style={({ pressed }) => [styles.start, { backgroundColor: palette.tint, opacity: pressed ? 0.8 : 1 }]}>
-        <Text style={[styles.startLabel, { color: palette.onTint }]}>
-          {phase === 'done' ? 'Play again' : 'Start'}
-        </Text>
-      </Pressable>
+      <Button label={phase === 'done' ? 'Play again' : 'Start'} onPress={start} />
 
       <Text style={[styles.note, { color: palette.textSecondary }]}>
         Practice run: your best is saved on this phone. Ranked runs and leaderboards are on
@@ -233,16 +217,8 @@ const styles = StyleSheet.create({
   body: {
     ...Type.callout,
   },
-  caption: {
-    ...Type.footnote,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-  },
   note: {
     ...Type.footnote,
-  },
-  centered: {
-    textAlign: 'center',
   },
   section: {
     gap: Spacing.two,
@@ -259,33 +235,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.button,
     borderWidth: 1,
   },
   chipLabel: {
     ...Type.subhead,
     fontWeight: '600',
-  },
-  start: {
-    alignItems: 'center',
-    paddingVertical: Spacing.four,
-    borderRadius: Radius.pill,
-  },
-  startLabel: {
-    ...Type.headline,
-  },
-  card: {
-    borderRadius: Radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  result: {
-    alignItems: 'center',
-    padding: Spacing.five,
-    gap: Spacing.one,
-  },
-  bigScore: {
-    ...Type.score,
-    fontVariant: ['tabular-nums'],
   },
   statusBar: {
     flexDirection: 'row',
@@ -296,8 +251,10 @@ const styles = StyleSheet.create({
   },
   status: {
     ...Type.title3,
-    fontWeight: '700',
     fontVariant: ['tabular-nums'],
+  },
+  clock: {
+    fontFamily: MonoFont,
   },
   track: {
     height: 3,

@@ -96,5 +96,5 @@ it('exam mode counts leaving the app and keeps its own best', async () => {
   expect(screen.getByText('Left the app 1 time')).toBeTruthy();
   await act(async () => { jest.advanceTimersByTime(601_000); });
   expect(screen.getByText(/You left the test once/)).toBeTruthy();
-  expect(screen.getByText('RESULT, EXAM CONDITIONS')).toBeTruthy();
+  expect(screen.getByText('Result, exam conditions')).toBeTruthy();
 });

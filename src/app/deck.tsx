@@ -9,10 +9,13 @@ import Animated, {
   Easing,
   interpolate,
   ReduceMotion,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
   withSpring,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
@@ -24,9 +27,17 @@ import { LoadError } from '@/components/load-error';
 import { cardShadow, Press, Radius, Spacing, Type } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
-import { FLY_OUT_MS, dragRotation, flyOutDuration, swipeOutcome, type SwipeOutcome } from '@/lib/deck/deck';
+import {
+  FLY_OUT_MS,
+  dragIntent,
+  dragProgress,
+  dragRotation,
+  flyOutDuration,
+  swipeOutcome,
+  type SwipeOutcome,
+} from '@/lib/deck/deck';
 import { fetchDeck, recordDecision, undoDecision, type RecordedDecision } from '@/lib/deck/queries';
-import { hapticCorrect } from '@/lib/haptics';
+import { hapticCorrect, hapticSelect } from '@/lib/haptics';
 import { openOutside } from '@/lib/open';
 import { hideSplash } from '@/lib/splash';
 import { toggleStar, useStars } from '@/lib/stars';
@@ -34,6 +45,15 @@ import { typeLabel } from '@/lib/tracker/openings';
 import type { Opening } from '@/lib/tracker/queries';
 
 const EASE_OUT = { duration: FLY_OUT_MS, easing: Easing.out(Easing.cubic) };
+
+/**
+ * A card let go short of the threshold springs home carrying the finger's speed: a 200 ms
+ * perceptual spring (about 300 ms to rest), damped enough not to wobble.
+ */
+const SPRING_BACK = { duration: 200, dampingRatio: 0.85, reduceMotion: ReduceMotion.System };
+
+/** A stamp landing as the drag crosses the threshold: from 1.15 to 1 in 120 ms. */
+const STAMP = { duration: 120, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
 
 /**
  * New openings, one card at a time, as on simplytk.com/deck. Right saves (the star and the
@@ -73,6 +93,10 @@ export default function DeckScreen() {
   });
   // The top card flies itself off; the buttons ask it to through this.
   const topCard = useRef<TopCardHandle>(null);
+  // How far the top card is toward filing, 0 to 1. The card behind grows from 0.95 to full
+  // size with it, so it is already in place when the top one leaves.
+  const lift = useSharedValue(0);
+  const behindStyle = useAnimatedStyle(() => ({ transform: [{ scale: 0.95 + 0.05 * lift.get() }] }));
 
   const commit = useCallback(
     async (outcome: SwipeOutcome) => {
@@ -147,12 +171,20 @@ export default function DeckScreen() {
 
       <View style={{ width: cardWidth, height: cardHeight }}>
         {next ? (
-          <View style={[StyleSheet.absoluteFill, styles.behind]}>
+          <Animated.View style={[StyleSheet.absoluteFill, behindStyle]}>
             <DeckCard opening={next} />
-          </View>
+          </Animated.View>
         ) : null}
         {/* Keyed: each card mounts fresh in the middle, with its own drag, and unmounts once filed. */}
-        <TopCard key={current.id} ref={topCard} opening={current} width={cardWidth} height={cardHeight} onDecide={commit} />
+        <TopCard
+          key={current.id}
+          ref={topCard}
+          opening={current}
+          width={cardWidth}
+          height={cardHeight}
+          lift={lift}
+          onDecide={commit}
+        />
       </View>
 
       <View style={styles.actions}>
@@ -171,6 +203,15 @@ export default function DeckScreen() {
   );
 }
 
+/** A stamp's look: half strength on the way to the line, full and landing once armed. */
+function stampStyle(on: boolean, near: number, punch: number, rotate: string) {
+  'worklet';
+  return {
+    opacity: on ? 1 : interpolate(near, [0, 1], [0, 0.45], 'clamp'),
+    transform: [{ rotate }, { scale: on ? punch : 1 }],
+  };
+}
+
 type TopCardHandle = { flyOut: (outcome: SwipeOutcome) => void };
 
 /** The card on top: it follows the finger, stamps what a release would do, and flies off. */
@@ -179,12 +220,14 @@ function TopCard({
   opening,
   width,
   height,
+  lift,
   onDecide,
 }: {
   ref: React.Ref<TopCardHandle>;
   opening: Opening;
   width: number;
   height: number;
+  lift: SharedValue<number>;
   onDecide: (outcome: SwipeOutcome) => void;
 }) {
   const palette = usePalette();
@@ -224,11 +267,32 @@ function TopCard({
     },
   }));
 
-  // The card behind sits at 0.95; once on top it grows to full size instead of jumping.
-  const scale = useSharedValue(0.95);
+  // The card behind grew with the last drag (`lift`); once on top it carries on from there to
+  // full size instead of jumping, and the new card behind starts again at 0.95.
+  const scale = useSharedValue(0.95 + 0.05 * lift.get());
   useEffect(() => {
     scale.set(withTiming(1, { ...EASE_OUT, reduceMotion: ReduceMotion.System }));
-  }, [scale]);
+    lift.set(0);
+  }, [scale, lift]);
+
+  // What a release here would file. Crossing into an outcome snaps its stamp on and ticks once.
+  const armed = useSharedValue<SwipeOutcome | null>(null);
+  const punch = useSharedValue(1);
+  useAnimatedReaction(
+    () => ({ dx: x.get(), dy: y.get() }),
+    ({ dx, dy }) => {
+      lift.set(dragProgress({ dx, dy, width, height }));
+      if (busy.get()) return;
+      const intent = dragIntent({ dx, dy, width, height });
+      if (intent !== armed.get()) {
+        if (intent) {
+          scheduleOnRN(hapticSelect);
+          punch.set(withSequence(withTiming(1.15, { duration: 0 }), withTiming(1, STAMP)));
+        }
+        armed.set(intent);
+      }
+    },
+  );
 
   // Where the card was when the finger took it, so a grab during spring-back carries on
   // from there instead of jumping to the finger's offset from the centre.
@@ -263,8 +327,9 @@ function TopCard({
       if (outcome) {
         flyOut(outcome, { vx, vy });
       } else {
-        x.set(withSpring(0, { reduceMotion: ReduceMotion.System }));
-        y.set(withSpring(0, { reduceMotion: ReduceMotion.System }));
+        // Home at the speed it was let go, so a toss back toward the middle settles naturally.
+        x.set(withSpring(0, { ...SPRING_BACK, velocity: event.velocityX }));
+        y.set(withSpring(0, { ...SPRING_BACK, velocity: Math.min(0, event.velocityY) }));
       }
     },
   });
@@ -277,9 +342,18 @@ function TopCard({
       { scale: scale.get() },
     ],
   }));
-  const saveStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [0, width * 0.35], [0, 1], 'clamp') }));
-  const skipStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [-width * 0.35, 0], [1, 0], 'clamp') }));
-  const applyStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [-height * 0.25, 0], [1, 0], 'clamp') }));
+  // Each stamp fades in to half strength as the drag nears the threshold, then snaps fully
+  // on and lands (1.15 to 1) once a release would file the card, so the line is felt, not guessed.
+  // The shared values are read here, not in the helper, so each style re-runs when they change.
+  const saveStyle = useAnimatedStyle(() =>
+    stampStyle(armed.get() === 'saved', x.get() > 0 ? lift.get() : 0, punch.get(), '-12deg'),
+  );
+  const skipStyle = useAnimatedStyle(() =>
+    stampStyle(armed.get() === 'skipped', x.get() < 0 ? lift.get() : 0, punch.get(), '12deg'),
+  );
+  const applyStyle = useAnimatedStyle(() =>
+    stampStyle(armed.get() === 'apply', y.get() < 0 ? lift.get() : 0, punch.get(), '0deg'),
+  );
 
   return (
     <GestureDetector gesture={pan}>
@@ -345,9 +419,6 @@ function RoundButton({
 }
 
 const styles = StyleSheet.create({
-  behind: {
-    transform: [{ scale: 0.95 }],
-  },
   screen: {
     flex: 1,
     alignItems: 'center',
@@ -387,8 +458,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.one,
   },
-  stampLeft: { top: Spacing.five, left: Spacing.five, transform: [{ rotate: '-12deg' }] },
-  stampRight: { top: Spacing.five, right: Spacing.five, transform: [{ rotate: '12deg' }] },
+  // Tilted -12 and 12 degrees by their animated style, which also lands them.
+  stampLeft: { top: Spacing.five, left: Spacing.five },
+  stampRight: { top: Spacing.five, right: Spacing.five },
   stampBottom: { bottom: Spacing.five, alignSelf: 'center' },
   stampText: {
     ...Type.title3,

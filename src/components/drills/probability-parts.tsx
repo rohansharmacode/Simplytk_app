@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ResultCard as SharedResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -122,26 +123,17 @@ export function ResultCard({
   newBest: boolean;
   children?: ReactNode;
 }) {
-  const palette = usePalette();
   return (
-    <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-      <Text style={[styles.caption, { color: palette.textSecondary }]}>{caption.toUpperCase()}</Text>
-      <View style={styles.scoreRow}>
-        <Text
-          style={[styles.bigScore, { color: palette.text }]}
-          accessibilityLabel={`Final score ${value}${outOf !== undefined ? ` out of ${outOf}` : ''}`}>
-          {value}
-        </Text>
-        {outOf !== undefined ? (
-          <Text style={[styles.outOf, { color: palette.textSecondary }]}>/{outOf}</Text>
-        ) : null}
-      </View>
-      <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>{detail}</Text>
-      <Text style={[styles.body, { color: newBest ? palette.success : palette.textSecondary }]}>
-        {newBest ? 'New personal best' : best !== null ? `Your best: ${best}` : 'No score this time'}
-      </Text>
+    <SharedResultCard
+      caption={caption}
+      value={value}
+      suffix={outOf !== undefined ? `/${outOf}` : undefined}
+      accessibilityLabel={`Final score ${value}${outOf !== undefined ? ` out of ${outOf}` : ''}`}
+      lines={[detail]}
+      best={best !== null ? `Your best: ${best}` : 'No score this time'}
+      newBest={newBest}>
       {children}
-    </View>
+    </SharedResultCard>
   );
 }
 
@@ -271,17 +263,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
-  caption: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-  },
   note: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  centered: {
-    textAlign: 'center',
   },
   start: {
     alignItems: 'center',
@@ -291,28 +275,6 @@ const styles = StyleSheet.create({
   startLabel: {
     fontSize: 17,
     fontWeight: '700',
-  },
-  card: {
-    alignItems: 'center',
-    padding: Spacing.five,
-    gap: Spacing.one,
-    borderRadius: Radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  scoreRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.one,
-  },
-  bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
-    ...Tabular,
-  },
-  outOf: {
-    fontSize: 24,
-    fontWeight: '600',
-    ...Tabular,
   },
   option: {
     minHeight: 56,
