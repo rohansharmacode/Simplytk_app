@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { BadgeWall, CvScoreCard, QuestCard, ReadinessCard } from '@/components/progress-panels';
 import { StreakStrip } from '@/components/streak-strip';
+import { TierCrest } from '@/components/tier-crest';
 import { Text } from '@/components/text';
 import { Card, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title, useLargeText } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
@@ -145,6 +146,8 @@ export default function ProgressScreen() {
           <Row
             key="league"
             icon={{ ios: 'trophy.fill', android: 'emoji_events' }}
+            // In a league, its tier's crest in the tier's colour, as on Ranks.
+            leading={league ? <TierCrest tier={league.tier} /> : undefined}
             tone="amber"
             title={league ? `#${league.you.rank} in the ${TIER_LABELS[league.tier]} league` : 'Weekly league'}
             subtitle={league ? `${zoneLabel(league.you.zone, league.tier)} · ${timeLeft(league.endsAt, now)}` : 'Play the daily challenge to join'}

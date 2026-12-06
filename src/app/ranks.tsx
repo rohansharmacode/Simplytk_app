@@ -3,11 +3,13 @@ import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Button, Empty, Loading, Screen, Segmented, Title } from '@/components/ui';
+import { SettleIn } from '@/components/motion';
+import { TierCrest, TierLadder } from '@/components/tier-crest';
+import { Button, Card, Empty, Loading, Screen, Segmented, Title } from '@/components/ui';
 import { cardShadow, Medals, Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { formatDuration } from '@/lib/daily/answers';
-import { pinnedRow, playerBoard, TIER_LABELS, timeLeft, universityBoard, zoneLabel } from '@/lib/leaderboard';
+import { ordinal, pinnedRow, playerBoard, TIER_LABELS, timeLeft, universityBoard, zoneLabel } from '@/lib/leaderboard';
 import {
   getLeaderboards,
   getLeague,
@@ -188,9 +190,21 @@ function LeagueTable({ league }: { league: League }) {
   const palette = usePalette();
   return (
     <View style={{ gap: Spacing.three }}>
-      <Text style={[styles.leagueHead, Tabular, { color: palette.textSecondary }]}>
-        {TIER_LABELS[league.tier]} league · {timeLeft(league.endsAt, new Date())} · top places promote
-      </Text>
+      <Card style={styles.leagueCard}>
+        <View style={styles.leagueTop}>
+          <SettleIn delay={0}>
+            <TierCrest tier={league.tier} size={52} />
+          </SettleIn>
+          <View style={styles.name}>
+            <Text style={[styles.leagueTitle, { color: palette.text }]}>{TIER_LABELS[league.tier]} league</Text>
+            <Text style={[styles.leagueHead, Tabular, { color: palette.textSecondary }]}>
+              {ordinal(league.you.rank)} of {league.members.length} · {timeLeft(league.endsAt, new Date())}
+            </Text>
+          </View>
+        </View>
+        <TierLadder tier={league.tier} track={palette.raised} />
+        <Text style={[styles.leagueNote, { color: palette.faint }]}>Top places promote, bottom places drop.</Text>
+      </Card>
       <View style={[styles.table, { borderColor: palette.hair, backgroundColor: palette.surface }, cardShadow(palette.shadow)]}>
         {league.members.map((member, index) => (
           <View key={`${member.rank}-${index}`} style={index > 0 && { borderTopColor: palette.hair, borderTopWidth: 1 }}>
@@ -322,8 +336,25 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     textAlign: 'center',
   },
+  leagueCard: {
+    gap: Spacing.three,
+  },
+  leagueTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  leagueTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    letterSpacing: -0.3,
+  },
   leagueHead: {
     fontSize: 14,
+    marginTop: 2,
+  },
+  leagueNote: {
+    fontSize: 12,
   },
   pinned: {
     borderTopWidth: 1,
