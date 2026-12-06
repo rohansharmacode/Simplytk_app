@@ -2098,14 +2098,13 @@ describe('Health & Fitness and Self-improvement', () => {
     expect(mountedWebViews()).toHaveLength(0);
   });
 
-  it('reaches both hubs from the More tab, with the coach and the board on the web', async () => {
+  it('reaches both hubs from the More tab', async () => {
     const { app } = await launch('/more');
-    await press('All health and fitness tools');
+    await press('Health & Fitness');
     expect(app.getPathname()).toBe('/health-fitness');
     const more = await launch('/more');
-    await press('AI health coach');
-    expect(more.app.getPathname()).toBe('/page');
-    expect(more.app.getSearchParams()).toMatchObject({ path: '/health-coach' });
+    await press('Self-improvement');
+    expect(more.app.getPathname()).toBe('/self-improvement');
   });
 
   it('saves a diary entry on the phone', async () => {
