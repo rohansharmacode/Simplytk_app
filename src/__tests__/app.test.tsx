@@ -1044,6 +1044,23 @@ describe('New openings deck', () => {
     expect(Queries.unstar).toHaveBeenCalledWith(ID);
   });
 
+  it('shows the next card after a skip', async () => {
+    const second = { ...OPENING, id: 'b2c3d4e5-0000-4000-8000-000000000002', title: 'Second card title' };
+    jest.mocked(Deck.fetchDeck).mockResolvedValue([OPENING, second] as never);
+    await launch('/deck');
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    // Screens under the deck in the stack can show the same title, so count instead.
+    const before = screen.getAllByText(OPENING.title).length;
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Skip'));
+    });
+    await flush(400);
+    expect(Deck.recordDecision).toHaveBeenCalledWith(ID, 'skipped', 0);
+    expect(screen.getByText('2 of 2')).toBeTruthy();
+    expect(screen.getAllByText('Second card title').length).toBe(1);
+    expect(screen.getAllByText(OPENING.title).length).toBe(before - 1);
+  });
+
   it('opens the apply link and saves', async () => {
     await launch('/deck');
     await act(async () => {

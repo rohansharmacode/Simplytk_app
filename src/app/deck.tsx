@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { Alert, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -63,12 +63,6 @@ export default function DeckScreen() {
   const current = cards[index];
   const next = cards[index + 1];
 
-  const x = useSharedValue(0);
-  const y = useSharedValue(0);
-  // True from the moment a card starts flying off until the next card is in place, so a
-  // second tap or grab can't file the same card twice.
-  const busy = useSharedValue(false);
-
   // The gesture's callbacks can outlive a render, so they read the latest state from here.
   const latest = useRef({ cards, index, stars: stars.list });
   // Counts swipes, so a late save can tell it is no longer the last card swiped.
@@ -76,23 +70,14 @@ export default function DeckScreen() {
   useEffect(() => {
     latest.current = { cards, index, stars: stars.list };
   });
-
-  // The next card starts where a card should: in the middle, before it is painted. The
-  // top card's view is reused (not keyed), so its animated style always stays attached.
-  useLayoutEffect(() => {
-    x.set(0);
-    y.set(0);
-    busy.set(false);
-  }, [index, x, y, busy]);
+  // The top card flies itself off; the buttons ask it to through this.
+  const topCard = useRef<TopCardHandle>(null);
 
   const commit = useCallback(
     async (outcome: SwipeOutcome) => {
       const { cards, index, stars } = latest.current;
       const opening = cards[index];
-      if (!opening) {
-        busy.set(false);
-        return;
-      }
+      if (!opening) return;
       hapticCorrect();
       // Saves can come back out of order, so only the newest swipe's save arms Undo.
       const swipe = ++swipes.current;
@@ -112,7 +97,7 @@ export default function DeckScreen() {
         Alert.alert('Couldn’t save that', failure instanceof Error ? failure.message : String(failure));
       }
     },
-    [busy],
+    [],
   );
 
   async function undo() {
@@ -126,66 +111,6 @@ export default function DeckScreen() {
       Alert.alert('Couldn’t undo that', failure instanceof Error ? failure.message : String(failure));
     }
   }
-
-  /** Flies the card off the way the outcome points, then files it. */
-  function flyOut(outcome: SwipeOutcome) {
-    'worklet';
-    if (busy.get()) return;
-    busy.set(true);
-    const motion = { ...EASE_OUT, reduceMotion: ReduceMotion.System };
-    const done = (finished?: boolean) => {
-      'worklet';
-      if (finished !== false) scheduleOnRN(commit, outcome);
-      else busy.set(false);
-    };
-    if (outcome === 'apply') {
-      y.set(withTiming(-height, motion, done));
-    } else {
-      x.set(withTiming(outcome === 'saved' ? width * 1.3 : -width * 1.3, motion, done));
-    }
-  }
-
-  const pan = usePanGesture({
-    onUpdate: (event) => {
-      'worklet';
-      if (busy.get()) return;
-      x.set(event.translationX);
-      y.set(Math.min(0, event.translationY));
-    },
-    onDeactivate: (event) => {
-      'worklet';
-      if (busy.get()) return;
-      const outcome = swipeOutcome({
-        dx: event.translationX,
-        dy: event.translationY,
-        vx: event.velocityX / 1000,
-        vy: event.velocityY / 1000,
-        width: cardWidth,
-        height: cardHeight,
-      });
-      if (outcome) {
-        flyOut(outcome);
-      } else {
-        x.set(withSpring(0, { reduceMotion: ReduceMotion.System }));
-        y.set(withSpring(0, { reduceMotion: ReduceMotion.System }));
-      }
-    },
-  });
-
-  const topStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: x.get() },
-      { translateY: y.get() },
-      { rotate: `${dragRotation(x.get(), cardWidth)}deg` },
-    ],
-  }));
-  const saveStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [0, cardWidth * 0.35], [0, 1], 'clamp') }));
-  const skipStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [-cardWidth * 0.35, 0], [1, 0], 'clamp') }));
-  const applyStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [-cardHeight * 0.25, 0], [1, 0], 'clamp') }));
-  const behindStyle = useAnimatedStyle(() => {
-    const progress = Math.min(1, Math.max(Math.abs(x.get()) / cardWidth, -y.get() / cardHeight));
-    return { transform: [{ scale: interpolate(progress, [0, 1], [0.95, 1]) }] };
-  });
 
   if (deck.error && !deck.data) return <LoadError onRetry={deck.reload} />;
   if (!deck.data) return <Loading />;
@@ -221,39 +146,121 @@ export default function DeckScreen() {
 
       <View style={{ width: cardWidth, height: cardHeight }}>
         {next ? (
-          <Animated.View style={[StyleSheet.absoluteFill, behindStyle]}>
+          <View style={[StyleSheet.absoluteFill, styles.behind]}>
             <DeckCard opening={next} />
-          </Animated.View>
+          </View>
         ) : null}
-        <GestureDetector gesture={pan}>
-          <Animated.View style={[StyleSheet.absoluteFill, topStyle]}>
-            <DeckCard opening={current} />
-            <Animated.View style={[styles.stamp, styles.stampLeft, { borderColor: palette.success }, saveStyle]}>
-              <Text style={[styles.stampText, { color: palette.success }]}>SAVE</Text>
-            </Animated.View>
-            <Animated.View style={[styles.stamp, styles.stampRight, { borderColor: palette.danger }, skipStyle]}>
-              <Text style={[styles.stampText, { color: palette.danger }]}>SKIP</Text>
-            </Animated.View>
-            <Animated.View style={[styles.stamp, styles.stampBottom, { borderColor: palette.tint }, applyStyle]}>
-              <Text style={[styles.stampText, { color: palette.tint }]}>APPLY</Text>
-            </Animated.View>
-          </Animated.View>
-        </GestureDetector>
+        {/* Keyed: each card mounts fresh in the middle, with its own drag, and unmounts once filed. */}
+        <TopCard key={current.id} ref={topCard} opening={current} width={cardWidth} height={cardHeight} onDecide={commit} />
       </View>
 
       <View style={styles.actions}>
-        <RoundButton label="Skip" icon={{ ios: 'xmark', android: 'close' }} color={palette.danger} onPress={() => flyOut('skipped')} />
+        <RoundButton label="Skip" icon={{ ios: 'xmark', android: 'close' }} color={palette.danger} onPress={() => topCard.current?.flyOut('skipped')} />
         <RoundButton
           label="Apply"
           icon={{ ios: 'arrow.up.right', android: 'open_in_new' }}
           color={palette.tint}
-          onPress={() => flyOut('apply')}
+          onPress={() => topCard.current?.flyOut('apply')}
         />
-        <RoundButton label="Save" icon={{ ios: 'star.fill', android: 'star' }} color={palette.success} onPress={() => flyOut('saved')} />
+        <RoundButton label="Save" icon={{ ios: 'star.fill', android: 'star' }} color={palette.success} onPress={() => topCard.current?.flyOut('saved')} />
       </View>
       <Text style={[styles.hint, { color: palette.faint }]}>Swipe right to save, left to skip, up to apply.</Text>
       {undoButton}
     </View>
+  );
+}
+
+type TopCardHandle = { flyOut: (outcome: SwipeOutcome) => void };
+
+/** The card on top: it follows the finger, stamps what a release would do, and flies off. */
+function TopCard({
+  ref,
+  opening,
+  width,
+  height,
+  onDecide,
+}: {
+  ref: React.Ref<TopCardHandle>;
+  opening: Opening;
+  width: number;
+  height: number;
+  onDecide: (outcome: SwipeOutcome) => void;
+}) {
+  const palette = usePalette();
+  const screen = useWindowDimensions();
+  const x = useSharedValue(0);
+  const y = useSharedValue(0);
+  // True once the card starts flying off, so a second tap or grab can't file it twice.
+  const busy = useSharedValue(false);
+
+  function flyOut(outcome: SwipeOutcome) {
+    'worklet';
+    if (busy.get()) return;
+    busy.set(true);
+    const motion = { ...EASE_OUT, reduceMotion: ReduceMotion.System };
+    const done = (finished?: boolean) => {
+      'worklet';
+      if (finished !== false) scheduleOnRN(onDecide, outcome);
+      else busy.set(false);
+    };
+    if (outcome === 'apply') {
+      y.set(withTiming(-screen.height, motion, done));
+    } else {
+      x.set(withTiming(outcome === 'saved' ? screen.width * 1.3 : -screen.width * 1.3, motion, done));
+    }
+  }
+
+  useImperativeHandle(ref, () => ({ flyOut }));
+
+  const pan = usePanGesture({
+    onUpdate: (event) => {
+      'worklet';
+      if (busy.get()) return;
+      x.set(event.translationX);
+      y.set(Math.min(0, event.translationY));
+    },
+    onDeactivate: (event) => {
+      'worklet';
+      if (busy.get()) return;
+      const outcome = swipeOutcome({
+        dx: event.translationX,
+        dy: event.translationY,
+        vx: event.velocityX / 1000,
+        vy: event.velocityY / 1000,
+        width,
+        height,
+      });
+      if (outcome) {
+        flyOut(outcome);
+      } else {
+        x.set(withSpring(0, { reduceMotion: ReduceMotion.System }));
+        y.set(withSpring(0, { reduceMotion: ReduceMotion.System }));
+      }
+    },
+  });
+
+  const cardStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.get() }, { translateY: y.get() }, { rotate: `${dragRotation(x.get(), width)}deg` }],
+  }));
+  const saveStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [0, width * 0.35], [0, 1], 'clamp') }));
+  const skipStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [-width * 0.35, 0], [1, 0], 'clamp') }));
+  const applyStyle = useAnimatedStyle(() => ({ opacity: interpolate(y.get(), [-height * 0.25, 0], [1, 0], 'clamp') }));
+
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View style={[StyleSheet.absoluteFill, cardStyle]}>
+        <DeckCard opening={opening} />
+        <Animated.View style={[styles.stamp, styles.stampLeft, { borderColor: palette.success }, saveStyle]}>
+          <Text style={[styles.stampText, { color: palette.success }]}>SAVE</Text>
+        </Animated.View>
+        <Animated.View style={[styles.stamp, styles.stampRight, { borderColor: palette.danger }, skipStyle]}>
+          <Text style={[styles.stampText, { color: palette.danger }]}>SKIP</Text>
+        </Animated.View>
+        <Animated.View style={[styles.stamp, styles.stampBottom, { borderColor: palette.tint }, applyStyle]}>
+          <Text style={[styles.stampText, { color: palette.tint }]}>APPLY</Text>
+        </Animated.View>
+      </Animated.View>
+    </GestureDetector>
   );
 }
 
@@ -308,6 +315,9 @@ function RoundButton({
 }
 
 const styles = StyleSheet.create({
+  behind: {
+    transform: [{ scale: 0.95 }],
+  },
   screen: {
     flex: 1,
     alignItems: 'center',
