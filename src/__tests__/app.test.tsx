@@ -25,6 +25,8 @@ import { mountedWebViews, resetWebViews, type MockWebView } from '@/test/mock-we
 import Storage from 'expo-sqlite/kv-store';
 import { defaultLayout, LAYOUT_KEY, layoutKeyFor, parseLayout, serialiseLayout } from '@/lib/home-widgets/layout';
 import { resetHomeLayoutForTests } from '@/lib/home-widgets/store';
+import { makeRecord, onboardingKeyFor, parseRecord, serialiseRecord } from '@/lib/onboarding/answers';
+import { resetOnboardingForTests } from '@/lib/onboarding/store';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories can't import
 jest.mock('react-native-webview', () => require('@/test/mock-webview'));
@@ -311,10 +313,14 @@ const PROBLEMS = [
 // what's visible), so queries have to include hidden elements.
 configure({ defaultIncludeHiddenElements: true });
 
+/** The first-launch setup, answered: a returning student, who goes straight to Home. */
+const SET_UP = serialiseRecord(makeRecord('done', { aims: [], sectors: [], year: null }, new Date('2026-11-01T00:00:00Z')));
+
 beforeEach(() => {
   resetWebViews();
   jest.clearAllMocks();
   setSessionForTests(SESSION);
+  Storage.setItemSync(onboardingKeyFor('user-1'), SET_UP);
   jest.mocked(Queries.fetchOpenings).mockResolvedValue({ rows: [OPENING], total: 1, pageCount: 1 } as never);
   jest.mocked(Queries.fetchOpening).mockResolvedValue(OPENING as never);
   jest.mocked(Queries.fetchStarred).mockResolvedValue([]);
@@ -545,6 +551,136 @@ describe('Home', () => {
     const { app } = await launch();
     await press('Practise a drill');
     expect(app.getPathname()).toBe('/drills');
+  });
+});
+
+describe('first-launch setup', () => {
+  const HOME_KEY = layoutKeyFor('user-1');
+  const SETUP_KEY = onboardingKeyFor('user-1');
+  beforeEach(() => {
+    // A new student: nothing on this phone yet.
+    Storage.removeItemSync(SETUP_KEY);
+    Storage.removeItemSync(HOME_KEY);
+    Storage.removeItemSync(LAYOUT_KEY);
+    resetHomeLayoutForTests();
+    resetOnboardingForTests();
+  });
+  afterEach(() => {
+    Storage.removeItemSync(HOME_KEY);
+    resetHomeLayoutForTests();
+    resetOnboardingForTests();
+  });
+
+  const option = (label: string) => screen.getByLabelText(new RegExp(`^${label}(,|$)`));
+  async function tap(label: string) {
+    await act(async () => {
+      fireEvent.press(option(label));
+    });
+    await flush();
+  }
+
+  it('opens once for a new student, and Finish puts the suggested Home in place', async () => {
+    const { app } = await launch();
+    expect(app.getPathname()).toBe('/welcome');
+    expect(screen.getByText('What are you aiming for?')).toBeTruthy();
+    expect(screen.getByLabelText('Step 1 of 4')).toBeTruthy();
+
+    // Continue waits for an answer.
+    await press('Continue');
+    expect(screen.getByText('What are you aiming for?')).toBeTruthy();
+
+    await tap('University applications');
+    expect(option('University applications').props.accessibilityState).toEqual({ checked: true });
+    // No aim that leads to the tracker, so no sectors question.
+    expect(screen.getByLabelText('Step 1 of 3')).toBeTruthy();
+    await press('Continue');
+    expect(screen.getByText('Which year are you in?')).toBeTruthy();
+    await tap('Year 12');
+    await press('Continue');
+
+    expect(screen.getByText('Your Home')).toBeTruthy();
+    expect(screen.getByLabelText(/^Your Home: Daily Challenge, University applications, Academics, TMUA Logic and Proof/)).toBeTruthy();
+    // Take a card off and add one.
+    await tap('Personal statement builder');
+    await tap('Drills');
+    await press('Finish');
+
+    expect(app.getPathname()).toBe('/');
+    expect(parseLayout(Storage.getItemSync(HOME_KEY)).items.map((item) => item.id)).toEqual([
+      'daily',
+      'universities',
+      'academics',
+      'tmua-logic',
+      'drills',
+    ]);
+    const record = parseRecord(Storage.getItemSync(SETUP_KEY))!;
+    expect(record.status).toBe('done');
+    expect(record.answers).toEqual({ aims: ['university'], sectors: [], year: 'year_12' });
+    expect(screen.getByLabelText(/^Drills, /)).toBeTruthy();
+  });
+
+  it('asks about sectors for an internship hunt, and Back goes a step back', async () => {
+    await launch();
+    await tap('Summer internships');
+    await press('Continue');
+    expect(screen.getByText('Which sectors?')).toBeTruthy();
+    await tap('Consulting');
+    await press('Back');
+    expect(screen.getByText('What are you aiming for?')).toBeTruthy();
+    await press('Continue');
+    expect(option('Consulting').props.accessibilityState).toEqual({ checked: true });
+  });
+
+  it('can be skipped, keeps the default Home and does not come back', async () => {
+    const { app } = await launch();
+    expect(app.getPathname()).toBe('/welcome');
+    await press('Skip');
+    expect(app.getPathname()).toBe('/');
+    expect(Storage.getItemSync(HOME_KEY)).toBeNull();
+    expect(parseRecord(Storage.getItemSync(SETUP_KEY))!.status).toBe('skipped');
+    expect(screen.getByText('Start challenge')).toBeTruthy();
+
+    await cleanup();
+    resetOnboardingForTests();
+    const again = await launch();
+    expect(again.app.getPathname()).toBe('/');
+  });
+
+  it('does not open for a student who already made Home their own', async () => {
+    Storage.setItemSync(HOME_KEY, serialiseLayout(defaultLayout()));
+    const { app } = await launch();
+    expect(app.getPathname()).toBe('/');
+  });
+
+  it('opens again from More with the last answers ticked', async () => {
+    Storage.setItemSync(
+      SETUP_KEY,
+      serialiseRecord(makeRecord('done', { aims: ['graduate'], sectors: ['law'], year: 'final_year' }, new Date())),
+    );
+    const { app } = await launch('/more');
+    await press('Personalise your app');
+    expect(app.getPathname()).toBe('/welcome');
+    expect(option('Graduate roles').props.accessibilityState).toEqual({ checked: true });
+    await press('Continue');
+    expect(option('Law').props.accessibilityState).toEqual({ checked: true });
+    // Closing a redo leaves the earlier answers alone.
+    await press('Close');
+    expect(parseRecord(Storage.getItemSync(SETUP_KEY))!.answers.sectors).toEqual(['law']);
+  });
+
+  it('starts from the answers given on simplytk.com', async () => {
+    setSessionForTests({
+      ...(SESSION as object),
+      user: {
+        id: 'user-1',
+        user_metadata: { full_name: 'Rohan Sharma', onboarding: { stage: 'school', year: 'year_13', next: 'university' } },
+      },
+    } as never);
+    await launch();
+    expect(screen.getByText('Welcome, Rohan')).toBeTruthy();
+    expect(option('University applications').props.accessibilityState).toEqual({ checked: true });
+    await press('Continue');
+    expect(option('Year 13').props.accessibilityState).toEqual({ checked: true });
   });
 });
 

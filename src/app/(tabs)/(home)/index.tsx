@@ -18,6 +18,7 @@ import {
   type WidgetSize,
 } from '@/lib/home-widgets/layout';
 import { editLayout, finishEditing, startEditing, useHomeLayout } from '@/lib/home-widgets/store';
+import { markOnboardingOffered, shouldOfferOnboarding } from '@/lib/onboarding/store';
 import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
 import { loadStars, useStars } from '@/lib/stars';
@@ -82,6 +83,17 @@ export default function HomeScreen() {
       hideSplash();
       void refreshDaily();
     }, []),
+  );
+
+  // A new account on this phone answers a few questions first, once, and gets a Home built
+  // from them (src/app/welcome.tsx). Skipping keeps this one.
+  const userId = session?.user.id ?? null;
+  useFocusEffect(
+    useCallback(() => {
+      if (!shouldOfferOnboarding(userId)) return;
+      markOnboardingOffered(userId);
+      router.push('/welcome');
+    }, [userId]),
   );
 
   async function refresh() {

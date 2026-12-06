@@ -147,6 +147,16 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="welcome"
+            options={{
+              // The first-launch setup: its own Skip and Back, so no swipe closes it by accident.
+              headerShown: false,
+              presentation: 'fullScreenModal',
+              gestureEnabled: false,
+              contentStyle: { backgroundColor: palette.background },
+            }}
+          />
+          <Stack.Screen
             name="challenge"
             options={{
               headerShown: false,

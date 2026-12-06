@@ -89,11 +89,15 @@ export type Answers = { aims: Aim[]; sectors: string[]; year: Year | null };
 
 export const EMPTY_ANSWERS: Answers = { aims: [], sectors: [], year: null };
 
-/** The screens, in order. Sectors are only asked about when an aim leads to the tracker. */
+/**
+ * The screens, in order. Sectors are left out once the aims picked have none that lead to the
+ * tracker; before anything is picked the count assumes they will be asked.
+ */
 export type Step = 'aims' | 'sectors' | 'year' | 'home';
 
 export function stepsFor(answers: Pick<Answers, 'aims'>): Step[] {
-  return wantsCareers(answers) ? ['aims', 'sectors', 'year', 'home'] : ['aims', 'year', 'home'];
+  const sectors = answers.aims.length === 0 || wantsCareers(answers);
+  return sectors ? ['aims', 'sectors', 'year', 'home'] : ['aims', 'year', 'home'];
 }
 
 /** The given values that are in `allowed`, once each, in the order given. */

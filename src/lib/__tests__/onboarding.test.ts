@@ -42,7 +42,7 @@ describe('the questions', () => {
 
   it('asks about sectors only when an aim leads to the tracker', () => {
     expect(stepsFor({ aims: ['university'] })).toEqual(['aims', 'year', 'home']);
-    expect(stepsFor({ aims: [] })).toEqual(['aims', 'year', 'home']);
+    expect(stepsFor({ aims: [] })).toEqual(['aims', 'sectors', 'year', 'home']);
     expect(stepsFor({ aims: ['university', 'graduate'] })).toEqual(['aims', 'sectors', 'year', 'home']);
   });
 
