@@ -1,4 +1,5 @@
 import { nativeDrillForPath } from './drills/catalogue';
+import { isTrackId, trackOfLesson } from './learn';
 import { sitePathFromUrl } from './site';
 import { isOpeningId, openingIdFromSlug } from './tracker/openings';
 
@@ -59,6 +60,12 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/programme-builder', '/universities/programme'],
   ['/parents', '/universities/parents'],
   ['/pre-uni-tracker/degree-apprenticeships', '/universities/apprenticeships'],
+  // Academics
+  ['/learn', '/learn'],
+  ['/flashcards', '/flashcards'],
+  ['/a-level-computer-science-flashcards', '/a-level-computer-science-flashcards'],
+  ['/periodic-table', '/periodic-table'],
+  ['/physics-equations', '/physics-equations'],
 ];
 
 /** Native screens that read the site page's query string (module, topic and set). */
@@ -68,7 +75,7 @@ const KEEPS_QUERY = ['/universities/questions', '/universities/timed'];
  * Pages under a native section that are still web pages, e.g. the dashboard's alerts, and any
  * /community/<x> that isn't a post id.
  */
-const WEB_UNDER_NATIVE = ['/dashboard/', '/community/'];
+const WEB_UNDER_NATIVE = ['/dashboard/', '/community/', '/flashcards/shared/'];
 
 /** Native sections that win over WEB_UNDER_NATIVE. */
 const NATIVE_UNDER_WEB = ['/dashboard/applications', '/dashboard/friends', '/dashboard/settings'];
@@ -117,6 +124,12 @@ const APP_ROUTES = [
   '/universities/programme',
   '/universities/parents',
   '/universities/apprenticeships',
+  '/academics',
+  '/learn',
+  '/flashcards',
+  '/a-level-computer-science-flashcards',
+  '/periodic-table',
+  '/physics-equations',
 ];
 
 /** The Interviews hub's native screens. */
@@ -135,6 +148,11 @@ function isAppRoute(pathname: string) {
   if (/^\/duels\/[a-z0-9]{6,12}$/i.test(pathname)) return true;
   if (/^\/course\/[a-z0-9-]+$/i.test(pathname)) return true;
   if (INTERVIEW_SCREENS.includes(pathname)) return true;
+  const lesson = /^\/learn\/lesson\/([^/]+)$/.exec(pathname);
+  if (lesson) return !!trackOfLesson(lesson[1]);
+  const review = /^\/learn\/review\/([^/]+)$/.exec(pathname);
+  if (review) return isTrackId(review[1]);
+  if (/^\/flashcards\/[a-z0-9-]{1,64}$/i.test(pathname)) return true;
   const post = /^\/post\/([^/]+)$/.exec(pathname);
   if (post) return POST_ID.test(post[1]);
   const profile = /^\/profile\/([^/]+)$/.exec(pathname);
@@ -154,6 +172,10 @@ function nativeHrefFor(pathname: string): string | null {
     const id = openingIdFromSlug(opening[1]);
     if (id) return `/opening/${id}`;
   }
+  const lesson = /^\/learn\/lesson\/([^/]+)$/.exec(pathname);
+  if (lesson) return trackOfLesson(lesson[1]) ? `/learn/lesson/${lesson[1]}` : '/learn';
+  const review = /^\/learn\/review\/([^/]+)$/.exec(pathname);
+  if (review) return isTrackId(review[1]) ? `/learn/review/${review[1]}` : '/learn';
   const duel = /^\/1v1\/([a-z0-9]{6,12})$/i.exec(pathname);
   if (duel) return `/duels/${duel[1].toLowerCase()}`;
   const post = /^\/community\/([^/]+)$/.exec(pathname);
@@ -187,6 +209,9 @@ export function hrefForSitePath(path: string): string {
   // A link to one course track keeps it, e.g. the consulting course from Case Prep.
   const track = pathname === '/interview-course' ? /[?&]track=([a-z]+)/.exec(sitePath) : null;
   if (track) return `/course?track=${track[1]}`;
+  // The learning path keeps its track.
+  const learnTrack = pathname === '/learn' ? /[?&]track=([a-z]+)/.exec(sitePath) : null;
+  if (learnTrack && isTrackId(learnTrack[1])) return `/learn?track=${learnTrack[1]}`;
   const native = nativeHrefFor(pathname);
   if (native && KEEPS_QUERY.includes(native)) {
     const query = /\?[^#]*/.exec(sitePath)?.[0] ?? '';

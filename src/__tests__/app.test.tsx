@@ -2016,3 +2016,62 @@ describe('universities', () => {
     expect(screen.getByText('Applying to Imperial')).toBeTruthy();
   });
 });
+
+describe('Academics', () => {
+  it('opens the hub from More, and each tool from the hub', async () => {
+    await launch('/more');
+    await press('Academics');
+    expect(screen.getByText('Technicals lessons and revision tools, all in the app.')).toBeTruthy();
+    await press('Physics equations');
+    expect(screen.getByLabelText('Search equations by name, symbol or meaning')).toBeTruthy();
+  }, 20_000);
+
+  it('shows the learning path and plays a lesson', async () => {
+    const { trackSummary } = jest.requireActual('@/lib/learn') as typeof import('@/lib/learn');
+    const first = trackSummary('ib').units[0].lessons[0];
+    await launch('/learn');
+    expect(screen.getByText('Interview technicals as short lessons, with spaced reviews.')).toBeTruthy();
+    expect(screen.getByLabelText(`${first.title}: start`)).toBeTruthy();
+    await cleanup();
+    await launch(`/learn/lesson/${first.id}`);
+    await press('Start the exercises');
+    expect(screen.getByText('Check')).toBeTruthy();
+    expect(screen.getByLabelText('Quit lesson')).toBeTruthy();
+  });
+
+  it('says when nothing is due for review', async () => {
+    await launch('/learn/review/quant');
+    expect(screen.getByText('Nothing due on this track')).toBeTruthy();
+  });
+
+  it('makes a deck on the device and studies it', async () => {
+    await launch('/flashcards');
+    await press('Add the sample deck');
+    // The list stays mounted under the deck.
+    expect(screen.getAllByText('Starter: how to remember').length).toBeGreaterThan(1);
+    await press('Study now');
+    await press('Show answer');
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText(/^Good, /)[0]);
+    });
+    await flush();
+    expect(screen.getByText(/^2 \/ /)).toBeTruthy();
+  });
+
+  it('shows the A Level Computer Science samples and topics, with the full deck on the site', async () => {
+    await launch('/a-level-computer-science-flashcards');
+    expect(screen.getByText('What the deck covers')).toBeTruthy();
+    await press('Show answer');
+    await press('Open on simplytk.com');
+    expect(uris().at(-1)).toBe('https://simplytk.com/a-level-computer-science-flashcards');
+  });
+
+  it('shows the periodic table and starts the quiz', async () => {
+    await launch('/periodic-table');
+    expect(screen.getByLabelText(/^Iron, /)).toBeTruthy();
+    await press('Learn');
+    expect(screen.getByText('Learn the symbols')).toBeTruthy();
+    await press('Start');
+    expect(screen.getByText('Check')).toBeTruthy();
+  });
+});

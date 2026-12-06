@@ -1,4 +1,5 @@
 import { hrefForIncomingUrl, hrefForNotificationData, hrefForSitePath } from '../routes';
+import { trackSummary } from '../learn';
 
 const page = (path: string) => `/page?path=${encodeURIComponent(path)}`;
 const ID = '0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b';
@@ -85,6 +86,24 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/mental-maths')).toBe('/play/mental-maths');
     expect(hrefForSitePath('/fast-fractions?ref=email')).toBe('/play/fast-fractions');
     expect(hrefForSitePath('/sequences')).toBe('/play/sequences');
+  });
+
+  it('opens the academic tools natively, and a shared deck on the web', () => {
+    const lesson = trackSummary('ib').units[0].lessons[0].id;
+    expect(hrefForSitePath('/learn')).toBe('/learn');
+    expect(hrefForSitePath('/learn?track=quant')).toBe('/learn?track=quant');
+    expect(hrefForSitePath('/learn?track=bogus')).toBe('/learn');
+    expect(hrefForSitePath(`/learn/lesson/${lesson}`)).toBe(`/learn/lesson/${lesson}`);
+    expect(hrefForSitePath('/learn/lesson/nope')).toBe('/learn');
+    expect(hrefForSitePath('/learn/review/am')).toBe('/learn/review/am');
+    expect(hrefForSitePath('/flashcards')).toBe('/flashcards');
+    expect(hrefForSitePath('/flashcards/shared/abcdefghijklmnop')).toBe('/page?path=%2Fflashcards%2Fshared%2Fabcdefghijklmnop');
+    expect(hrefForSitePath('/a-level-computer-science-flashcards')).toBe('/a-level-computer-science-flashcards');
+    expect(hrefForSitePath('/periodic-table')).toBe('/periodic-table');
+    expect(hrefForSitePath('/physics-equations')).toBe('/physics-equations');
+    expect(hrefForIncomingUrl(`simplytk://learn/lesson/${lesson}`)).toBe(`/learn/lesson/${lesson}`);
+    expect(hrefForIncomingUrl('/academics')).toBe('/academics');
+    expect(hrefForIncomingUrl('/flashcards/deck-1')).toBe('/flashcards/deck-1');
   });
 
   it('sends the bare domain to Home', () => {

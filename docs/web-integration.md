@@ -65,6 +65,9 @@ The notification payload's `data`:
   `/personal-statement-guide`, `/personal-statement-review`, `/programme-builder`, `/parents`
   and `/pre-uni-tracker/degree-apprenticeships`) open their screens under the Universities hub,
   and the question bank and timed sets keep the `module`, `topic` and `set` in the link. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
+  `/study-coach` their own screens. `/learn` (with `?track=`), `/learn/lesson/<id>`, `/learn/review/<track>`,
+  `/flashcards`, `/a-level-computer-science-flashcards`, `/periodic-table` and `/physics-equations` open the
+  Academics screens; `/flashcards/shared/<id>` stays a web page. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
 
 Pages in web views can still ask for a token with
 `window.SimplytkNative.requestPushToken()`, which resolves to

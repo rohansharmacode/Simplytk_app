@@ -70,6 +70,7 @@ const SECTIONS: Section[] = [
         href: '/universities',
         icon: { ios: 'building.columns', android: 'account_balance' },
       },
+      { label: 'Academics', href: '/academics', icon: { ios: 'graduationcap', android: 'school' } },
     ],
   },
   {
