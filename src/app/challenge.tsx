@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,6 +10,7 @@ import { NumberPad, type PadKey } from '@/components/number-pad';
 import { Text } from '@/components/text';
 import { Button, Card, Kicker, Loading } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import {
   answerText,
@@ -57,6 +58,8 @@ type Phase =
 export default function ChallengeScreen() {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
+  // Back mid-run, or with answers not yet saved, asks before the run is thrown away.
+  useLeaveGuard(phase.kind === 'playing' || phase.kind === 'unsaved');
 
   // Try again bumps this, which asks for today's challenge once more.
   const [attempt, setAttempt] = useState(0);
@@ -232,19 +235,13 @@ function Run({
     );
   }
 
-  function leave() {
-    Alert.alert('Leave the challenge?', 'Your answers so far are not saved. You can start again from the first question.', [
-      { text: 'Keep going', style: 'cancel' },
-      { text: 'Leave', style: 'destructive', onPress: () => router.back() },
-    ]);
-  }
-
   const flashColor = flash === 'c' ? palette.success : flash === 'w' ? palette.danger : palette.hair;
 
   return (
     <View style={styles.run}>
       <View style={styles.bar}>
-        <CloseButton onPress={leave} />
+        {/* Back asks first, through the screen's leave guard. */}
+        <CloseButton onPress={() => router.back()} />
         <Text style={[styles.counter, Tabular, { color: palette.textSecondary }]}>
           {index + 1}/{problems.length}
         </Text>

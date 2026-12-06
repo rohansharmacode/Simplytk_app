@@ -4,6 +4,8 @@ import { Pressable, Text } from 'react-native';
 
 import { DrillShell } from '@/components/drills/drill-shell';
 
+// Rendered outside a navigator, so there is no back action to guard (see leave-guard.test.tsx).
+jest.mock('@/hooks/use-leave-guard', () => ({ useLeaveGuard: () => {} }));
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return { __esModule: true, default: { getItemSync: (k: string) => store.get(k) ?? null, setItemSync: (k: string, v: string) => store.set(k, v) } };

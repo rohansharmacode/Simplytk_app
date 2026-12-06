@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BATTERY_GAMES } from '@/components/drills/battery-games';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -40,6 +41,8 @@ export function BatteryRun({ slug, intro, strongRun, games }: Props) {
   const headerInset = useHeaderInset();
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>('intro');
+  // Between games the run is still on: back asks first from a ready card or a game.
+  useLeaveGuard(phase === 'ready' || phase === 'playing');
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<BatteryResult[]>([]);
   const [newBest, setNewBest] = useState(false);

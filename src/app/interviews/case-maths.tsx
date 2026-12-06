@@ -7,6 +7,7 @@ import { Text, TextInput } from '@/components/text';
 import { Button, Card, Kicker, Screen, Segmented, Title } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useQuestionClock } from '@/hooks/use-countdown';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
@@ -42,6 +43,7 @@ export default function CaseMathsScreen() {
   useFocusEffect(hideSplash);
 
   const [phase, setPhase] = useState<Phase>('setup');
+  useLeaveGuard(phase === 'answering' || phase === 'revealed');
   const [count, setCount] = useState<number>(CASE_MATHS_QUESTIONS);
   const [seconds, setSeconds] = useState<number>(CASE_MATHS_SECONDS);
   const [questions, setQuestions] = useState<CaseMathsQuestion[]>([]);

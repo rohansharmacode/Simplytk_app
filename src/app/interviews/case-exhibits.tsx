@@ -8,6 +8,7 @@ import { Text } from '@/components/text';
 import { Button, Card, Kicker, Screen, Segmented, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useQuestionClock } from '@/hooks/use-countdown';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
@@ -32,6 +33,7 @@ export default function CaseExhibitsScreen() {
   useFocusEffect(hideSplash);
 
   const [phase, setPhase] = useState<Phase>('setup');
+  useLeaveGuard(phase === 'answering' || phase === 'revealed');
   const [seconds, setSeconds] = useState<number>(CASE_EXHIBIT_SECONDS);
   const [exhibits, setExhibits] = useState<CaseExhibit[]>([]);
   const [index, setIndex] = useState(0);

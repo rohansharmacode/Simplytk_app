@@ -14,6 +14,8 @@ const Safe = ({ children }: { children: ReactNode }) => (
   <SafeAreaProvider initialMetrics={SAFE_METRICS}>{children}</SafeAreaProvider>
 );
 
+// Rendered outside a navigator, so there is no back action to guard (see leave-guard.test.tsx).
+jest.mock('@/hooks/use-leave-guard', () => ({ useLeaveGuard: () => {} }));
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return {

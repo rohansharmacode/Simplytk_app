@@ -16,6 +16,7 @@ import {
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { Text, TextInput } from '@/components/text';
 import { useCountdown } from '@/hooks/use-countdown';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -53,6 +54,7 @@ type Finished = { state: MarketMakerState; score: MarketMakerScore; newBest: boo
 export function MakeMarketDrill() {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('setup');
+  useLeaveGuard(phase === 'quoting' || phase === 'result');
   const [difficulty, setDifficulty] = useState<MmDifficulty>('medium');
   const [game, setGame] = useState<MarketMakerState | null>(null);
   const [bid, setBid] = useState('');

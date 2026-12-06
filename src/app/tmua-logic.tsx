@@ -1,7 +1,7 @@
-import { Stack, useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { ToggleRow } from '@/components/community';
 import { Options, Statements } from '@/components/tmua-logic/item-view';
@@ -9,6 +9,7 @@ import { Text } from '@/components/text';
 import { Button, Card, Group, Kicker, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
 import { MonoFont, Radius, Spacing, Tabular } from '@/constants/theme';
 import { useHeaderInset } from '@/hooks/use-header-inset';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
@@ -102,8 +103,6 @@ export default function TmuaLogicScreen() {
   const [remaining, setRemaining] = useState(0);
   const [departures, setDepartures] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
-  /** Set once the player confirms leaving, so the back action can go through. */
-  const [leaving, setLeaving] = useState(false);
 
   /** The settings this run was started with; the lobby's may change before the next. */
   const [runConfig, setRunConfig] = useState<RunConfig>({ exam: false, focused: false, extra: 0, seconds: 0 });
@@ -224,20 +223,9 @@ export default function TmuaLogicScreen() {
   };
 
   // The header and Android back buttons ask before a run in progress is thrown away.
-  usePreventRemove(phase === 'playing' && !leaving, ({ repeat }) => {
-    Alert.alert('Leave the test?', 'This run will not count.', [
-      { text: 'Keep going', style: 'cancel' },
-      {
-        text: 'Leave',
-        style: 'destructive',
-        onPress: () => {
-          clearReveal();
-          ended.current = true;
-          setLeaving(true);
-          repeat();
-        },
-      },
-    ]);
+  useLeaveGuard(phase === 'playing', () => {
+    clearReveal();
+    ended.current = true;
   });
 
   // While a run plays, a stray swipe from the edge must not throw away twenty minutes.

@@ -12,6 +12,7 @@ import { ClockBar, DeliveryCard, MockHistory, MockSummaryView } from '@/componen
 import { Button, Card, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useRun } from '@/hooks/use-run';
 import { countWords, formatClock } from '@/lib/ai-tools';
@@ -83,6 +84,7 @@ export default function MockInterviewScreen() {
   const own = useMemo(() => parseOwnQuestions(ownText), [ownText]);
 
   const [stage, setStage] = useState<Stage>('setup');
+  useLeaveGuard(stage === 'prep' || stage === 'answer' || stage === 'review');
   const [questions, setQuestions] = useState<PrepQuestion[]>([]);
   const [rounds, setRounds] = useState<MockRound[]>([]);
   const [live, setLive] = useState<Live | null>(null);

@@ -6,6 +6,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { PymetricsStyleGamesDrill } from '@/components/drills/pymetrics-style-games';
 import { generatePymetricsSession, STOP_TRIALS } from '@/lib/drills/site/pymetrics-games';
 
+// Rendered outside a navigator, so there is no back action to guard (see leave-guard.test.tsx).
+jest.mock('@/hooks/use-leave-guard', () => ({ useLeaveGuard: () => {} }));
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return {

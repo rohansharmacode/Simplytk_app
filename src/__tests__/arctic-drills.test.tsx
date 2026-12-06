@@ -36,6 +36,8 @@ const Safe = ({ children }: { children: ReactNode }) => (
 // Each test runs a whole task on fake timers, which can pass 5 seconds when every suite runs at once.
 jest.setTimeout(30_000);
 
+// Rendered outside a navigator, so there is no back action to guard (see leave-guard.test.tsx).
+jest.mock('@/hooks/use-leave-guard', () => ({ useLeaveGuard: () => {} }));
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return {

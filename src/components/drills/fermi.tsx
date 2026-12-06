@@ -13,6 +13,7 @@ import {
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { Text, TextInput } from '@/components/text';
 import { useCountdown } from '@/hooks/use-countdown';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -37,6 +38,7 @@ type Finished = { score: number; captures: number; questions: number; newBest: b
 export function FermiDrill() {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('setup');
+  useLeaveGuard(phase === 'answering' || phase === 'revealed');
   const [questionCount, setQuestionCount] = useState<number>(FERMI_RANKED.questions);
   const [seconds, setSeconds] = useState<number>(FERMI_RANKED.seconds);
   // The setup a run was started with; the chips only change the next run.

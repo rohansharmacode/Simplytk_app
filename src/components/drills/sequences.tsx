@@ -8,6 +8,7 @@ import { NumberPad, type PadKey } from '@/components/number-pad';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -38,6 +39,7 @@ export function SequencesDrill() {
 export function SequencesGame({ mode }: { mode: SequenceMode }) {
   const config = SEQUENCE_MODES[mode];
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready');
+  useLeaveGuard(phase === 'playing');
   const [runId, setRunId] = useState(0);
   const [run, setRun] = useState<SequenceRun | null>(null);
   // The latest run, so taps faster than a render never act on an old one.

@@ -17,6 +17,7 @@ import { TicketsTask } from '@/components/drills/arctic/arctic-tickets';
 import { TokenSearchTask } from '@/components/drills/arctic/arctic-token-search';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -68,6 +69,8 @@ export function ArcticShoresStyleTasksDrill() {
   const headerInset = useHeaderInset();
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>('setup');
+  // Between tasks the run is still on, so the brief asks too.
+  useLeaveGuard(phase === 'ready' || phase === 'playing');
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<ArcticTaskResult[]>([]);
   const [session, setSession] = useState<ArcticSession | null>(null);

@@ -7,6 +7,8 @@ import { FermiDrill } from '@/components/drills/fermi';
 import { MakeMarketDrill } from '@/components/drills/make-market';
 import { PotOddsDrill } from '@/components/drills/pot-odds';
 
+// Rendered outside a navigator, so there is no back action to guard (see leave-guard.test.tsx).
+jest.mock('@/hooks/use-leave-guard', () => ({ useLeaveGuard: () => {} }));
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return { __esModule: true, default: { getItemSync: (k: string) => store.get(k) ?? null, setItemSync: (k: string, v: string) => store.set(k, v) } };

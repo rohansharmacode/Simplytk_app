@@ -26,6 +26,7 @@ import {
 import { NumericalBarChart, NumericalTableView } from '@/components/drills/numerical-reasoning-table';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -100,6 +101,7 @@ export function CappStyleAssessmentDrill() {
   const insets = useSafeAreaInsets();
   const variant = CAPP_VARIANT;
   const [phase, setPhase] = useState<Phase>('ready');
+  useLeaveGuard(phase === 'playing');
   const [items, setItems] = useState<CappItem[]>([]);
   const [index, setIndex] = useState(0);
   const [draft, setDraft] = useState<CappDraft>(EMPTY_DRAFT);

@@ -12,6 +12,7 @@ import {
 import { Text, TextInput } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -36,6 +37,7 @@ type Finished = { score: number; misses: PotOddsMiss[]; newBest: boolean; best: 
 export function PotOddsDrill() {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('setup');
+  useLeaveGuard(phase === 'playing');
   const [deadline, setDeadline] = useState<number | null>(null);
   const [problem, setProblem] = useState<OddsProblem>(() => potOddsProblem(0));
   const [input, setInput] = useState('');

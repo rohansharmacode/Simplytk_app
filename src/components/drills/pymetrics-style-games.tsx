@@ -13,6 +13,7 @@ import { PymetricsStop } from '@/components/drills/pymetrics/pymetrics-stop';
 import { PymetricsTowers } from '@/components/drills/pymetrics/pymetrics-towers';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -61,6 +62,8 @@ const PREPARE_DELAY_MS = 400;
 export function PymetricsStyleGamesDrill() {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('setup');
+  // Between games the run is still on, so the ready card asks too.
+  useLeaveGuard(phase === 'ready' || phase === 'playing');
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<PymetricsResult[]>([]);
   const [session, setSession] = useState<PymetricsSession | null>(null);

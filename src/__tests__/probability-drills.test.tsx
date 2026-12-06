@@ -6,6 +6,8 @@ import { LogicalStatementsDrill } from '@/components/drills/logical-statements';
 import { ProbabilityDrill } from '@/components/drills/probability';
 import { ProbabilityHardDrill } from '@/components/drills/probability-hard';
 
+// Rendered outside a navigator, so there is no back action to guard (see leave-guard.test.tsx).
+jest.mock('@/hooks/use-leave-guard', () => ({ useLeaveGuard: () => {} }));
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return { __esModule: true, default: { getItemSync: (k: string) => store.get(k) ?? null, setItemSync: (k: string, v: string) => store.set(k, v) } };

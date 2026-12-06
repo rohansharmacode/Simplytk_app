@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { MonoFont, Radius, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -63,6 +64,7 @@ export function WonderlicStyleTestDrill() {
   const params = useLocalSearchParams<{ exam?: string }>();
   const [examOn, setExamOn] = useState(() => examFromSearch(params));
   const [phase, setPhase] = useState<Phase>('setup');
+  useLeaveGuard(phase === 'playing');
   const [run, setRun] = useState<SprintRun>(() => startSprintRun([]));
   const [secondsLeft, setSecondsLeft] = useState<number>(WONDERLIC.seconds);
   const [departures, setDepartures] = useState(0);

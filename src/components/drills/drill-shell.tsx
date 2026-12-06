@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Radius, Spacing } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -44,6 +45,8 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
   const palette = usePalette();
   const headerInset = useHeaderInset();
   const [phase, setPhase] = useState<Phase>('ready');
+  // Back mid-run asks first; the run's score would be thrown away.
+  useLeaveGuard(phase === 'playing');
   const [duration, setDuration] = useState(defaultDuration);
   const [right, setRight] = useState(0);
   const [wrong, setWrong] = useState(0);

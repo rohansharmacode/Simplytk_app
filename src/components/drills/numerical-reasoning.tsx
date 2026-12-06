@@ -15,6 +15,7 @@ import {
 } from '@/components/drills/numerical-reasoning-parts';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -50,6 +51,7 @@ export function NumericalReasoningDrill() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>('ready');
+  useLeaveGuard(phase === 'playing');
   const [problems, setProblems] = useState<NumericalProblem[]>([]);
   const [index, setIndex] = useState(0);
   const [tally, setTally] = useState<NumericalTally>(EMPTY_NUMERICAL_TALLY);

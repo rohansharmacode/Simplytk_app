@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { hapticFinished } from '@/lib/haptics';
@@ -47,6 +48,8 @@ const VARIANT = 'best';
 export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBetter = false, children }: Props) {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('ready');
+  // Back mid-run asks first; the run's score would be thrown away.
+  useLeaveGuard(phase === 'playing');
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<(LevelResult & { newBest: boolean }) | null>(null);
   const best = getBestScore(slug, VARIANT);

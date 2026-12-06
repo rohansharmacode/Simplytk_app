@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { useExamLog } from '@/components/drills/probability-exam';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
   advanceQuiz,
@@ -42,6 +43,7 @@ type Options<T> = {
  */
 export function useQuizRun<T>({ slug, clock, generate, answerOf, revealMs, score }: Options<T>) {
   const [phase, setPhase] = useState<QuizPhase>('ready');
+  useLeaveGuard(phase === 'playing');
   const [run, setRun] = useState<QuizRun<T>>(() => startQuizRun<T>([]));
   // The latest run, for handlers: two taps before a re-render must not both count.
   const runRef = useRef(run);

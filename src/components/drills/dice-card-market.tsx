@@ -15,6 +15,7 @@ import {
 } from '@/components/drills/make-market-parts';
 import { Text } from '@/components/text';
 import { useCountdown } from '@/hooks/use-countdown';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -81,6 +82,7 @@ export function MarketGame({ kind }: { kind: MarketGameKind }) {
   const config = MARKET_GAMES[kind];
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('setup');
+  useLeaveGuard(phase === 'deciding' || phase === 'revealed');
   const [difficulty, setDifficulty] = useState<MarketDifficulty>('medium');
   const [custom, setCustom] = useState<MarketSettings>(MARKET_PRESETS.medium);
   const [settings, setSettings] = useState<MarketSettings>(MARKET_PRESETS.medium);

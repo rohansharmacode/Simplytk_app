@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -53,6 +54,8 @@ const VARIANT = 'best';
 export function ItemRunShell({ slug, intro, rules, example, resultLabel, outOf, children }: Props) {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('ready');
+  // Back mid-run asks first; the run's score would be thrown away.
+  useLeaveGuard(phase === 'playing');
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<(ItemRunResult & { newBest: boolean }) | null>(null);
   const best = getBestScore(slug, VARIANT);

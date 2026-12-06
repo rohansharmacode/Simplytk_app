@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular, cardShadow } from '@/constants/theme';
 import { useHeaderInset } from '@/hooks/use-header-inset';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -78,6 +79,7 @@ export function StatementsRun<Tab extends string, Source>({
 }: Props<Tab, Source>) {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('ready');
+  useLeaveGuard(phase === 'playing');
   const [run, setRun] = useState<Run<Tab, Source> | null>(null);
   const [tally, setTally] = useState<StatementTally<Tab>>(emptyTally);
   const [activeTab, setActiveTab] = useState<Tab>(firstTab);

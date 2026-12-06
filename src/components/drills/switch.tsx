@@ -6,6 +6,7 @@ import { Lobby, RunBar, type FrameResult } from '@/components/drills/sequences-f
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { operatorToString, symbolName, type Operator } from '@/lib/drills/site/switch-puzzle';
@@ -26,6 +27,7 @@ const VARIANT = `${SWITCH.seconds}s`;
 
 export function SwitchDrill() {
   const [phase, setPhase] = useState<'ready' | 'playing' | 'done'>('ready');
+  useLeaveGuard(phase === 'playing');
   const [runId, setRunId] = useState(0);
   const [run, setRun] = useState<SwitchRun | null>(null);
   // The latest run, so a tap or the reveal timer never acts on an old one.
