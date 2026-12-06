@@ -2,9 +2,10 @@ import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { ItemFieldsForm, shortDate, StackItemCard, type ItemHandlers } from '@/components/stack-item';
 import { Text } from '@/components/text';
-import { Choice, Field, GroupTitle, Notice, PrivacyLine, RelatedTools, TalkSupport, TextButton } from '@/components/tool-kit';
+import { Choice, GroupTitle, Notice, PrivacyLine, RelatedTools, TalkSupport, TextButton } from '@/components/tool-kit';
 import { Button, Card, Chip, Screen, Title } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useDeviceLog } from '@/hooks/use-device-log';
@@ -315,6 +316,7 @@ export default function StacksScreen() {
           <GroupTitle>Notes on this stack</GroupTitle>
           <Card>
             <Field
+              minHeight={180}
               label="Note"
               value={noteBody}
               onChangeText={setNoteBody}

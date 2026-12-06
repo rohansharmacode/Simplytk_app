@@ -2,11 +2,11 @@ import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import {
   BigStat,
   Choice,
-  Field,
   FieldRow,
   FoodSupport,
   MathNote,
@@ -134,8 +134,8 @@ export default function CutOrBulkScreen() {
 
       <StepCard step={2} title="The plan">
         <FieldRow>
-          <Field label="Now (kg)" value={startWeight} onChangeText={setStartWeight} />
-          <Field label="Goal (kg)" value={targetWeight} onChangeText={setTargetWeight} />
+          <Field keyboardType="decimal-pad" label="Now (kg)" value={startWeight} onChangeText={setStartWeight} />
+          <Field keyboardType="decimal-pad" label="Goal (kg)" value={targetWeight} onChangeText={setTargetWeight} />
         </FieldRow>
         <Field label="Maintenance (kcal)" value={maintenance} onChangeText={setMaintenance} keyboardType="number-pad" />
         <Stepper

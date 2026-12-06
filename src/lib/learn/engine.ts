@@ -89,7 +89,7 @@ export interface MatchExercise {
   id: string;
   prompt: string;
   /** Three to five pairs; both columns are shuffled on display. */
-  pairs: Array<[string, string]>;
+  pairs: [string, string][];
   explanation: string;
 }
 
@@ -100,7 +100,7 @@ export interface ClassifyExercise {
   prompt: string;
   buckets: [string, string];
   /** Each item with the index of its bucket. */
-  items: Array<{ text: string; bucket: 0 | 1 }>;
+  items: { text: string; bucket: 0 | 1 }[];
   explanation: string;
 }
 
@@ -138,7 +138,7 @@ export type ExerciseAnswer =
   | { kind: "fill"; option: number }
   | { kind: "numeric"; value: number | null }
   | { kind: "order"; order: number[] }
-  | { kind: "match"; pairs: Array<[number, number]> }
+  | { kind: "match"; pairs: [number, number][] }
   | { kind: "classify"; buckets: number[] };
 
 /** Exact-answer tolerance: enough to forgive floating point, nothing else. */
@@ -388,7 +388,7 @@ export interface QueueState {
   /** Ids missed at least once, first miss first. */
   missed: string[];
   /** Every answer given, in order, for the server to re-mark. */
-  log: Array<{ exerciseId: string; answer: ExerciseAnswer | null; correct: boolean }>;
+  log: { exerciseId: string; answer: ExerciseAnswer | null; correct: boolean }[];
 }
 
 export function startQueue(exerciseIds: string[]): QueueState {

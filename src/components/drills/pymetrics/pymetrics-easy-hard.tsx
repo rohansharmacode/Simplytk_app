@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Spacing } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { easyHardOutcome, easyHardReadout, pct, PYMETRICS } from '@/lib/drills/pymetrics';
 import { EASY_HARD_ROUNDS, EASY_TASK, HARD_TASK, scoreEasyHard } from '@/lib/drills/site/pymetrics-games';
@@ -16,7 +17,6 @@ import {
   Prompt,
   TapPad,
   tenthsSeconds,
-  useCountdown,
   type PymetricsGameProps,
 } from './pymetrics-shared';
 
@@ -54,7 +54,10 @@ export function PymetricsEasyHard({ session, onDone }: PymetricsGameProps) {
     setStage('outcome');
   };
 
-  const left = useCountdown(stage === 'task', task.seconds * 1000, `${index}-${hard}`, () => settle(false));
+  const left = useCountdown(
+    { ms: task.seconds * 1000, active: stage === 'task', resetKey: `${index}-${hard}`, tickMs: 100 },
+    () => settle(false),
+  );
 
   const press = (taps: number) => {
     if (stage !== 'task') return;

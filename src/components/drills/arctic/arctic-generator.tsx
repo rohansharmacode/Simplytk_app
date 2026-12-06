@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { GENERATOR_LABELS, generatorPressLine, generatorReadout } from '@/lib/drills/arctic-shores-style-tasks';
 import {
@@ -20,7 +21,6 @@ import {
   TaskPrompt,
   TaskStatus,
   kitStyles,
-  useCountdown,
   useTaskEnd,
   useTimeouts,
   type ArcticTaskProps,
@@ -81,7 +81,9 @@ export function GeneratorTask({ session, onDone }: ArcticTaskProps) {
     }, 900);
   };
 
-  const secondsLeft = useCountdown(GENERATOR_SECONDS, () => finishGenerator(false), index, !ended);
+  const secondsLeft = Math.ceil(
+    useCountdown({ ms: GENERATOR_SECONDS * 1000, resetKey: index, active: !ended, stepMs: 1000 }, () => finishGenerator(false)) / 1000,
+  );
 
   const press = (button: number) => {
     if (lockedRef.current || isEnded()) return;

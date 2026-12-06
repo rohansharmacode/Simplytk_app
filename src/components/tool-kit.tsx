@@ -1,8 +1,8 @@
 import { SymbolView } from 'expo-symbols';
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Text, TextInput } from '@/components/text';
+import { Text } from '@/components/text';
 import { Card, Chip, Group, Kicker, Row, type Icon } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -50,59 +50,13 @@ export function StepCard({
   );
 }
 
-/** A labelled text box. Number fields bring up the decimal keypad. */
-export function Field({
-  label,
-  value,
-  onChangeText,
-  hint,
-  placeholder,
-  keyboardType = 'decimal-pad',
-  multiline,
-  maxLength,
-  autoCapitalize = 'none',
-}: {
-  label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  hint?: string;
-  placeholder?: string;
-  keyboardType?: 'decimal-pad' | 'number-pad' | 'numbers-and-punctuation' | 'default';
-  multiline?: boolean;
-  maxLength?: number;
-  autoCapitalize?: 'none' | 'sentences';
-}) {
-  const palette = usePalette();
+/** Fields side by side, two to a row: each takes an equal share, and wraps below 140 pt. */
+export function FieldRow({ children }: { children: ReactNode }) {
   return (
-    <View style={styles.field}>
-      <Text style={[styles.label, { color: palette.text }]}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityHint={hint}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={palette.faint}
-        keyboardType={keyboardType}
-        multiline={multiline}
-        maxLength={maxLength}
-        autoCapitalize={autoCapitalize}
-        autoCorrect={autoCapitalize === 'sentences'}
-        returnKeyType={multiline ? 'default' : 'done'}
-        style={[
-          styles.input,
-          multiline && styles.inputTall,
-          { backgroundColor: palette.raised, color: palette.text },
-        ]}
-      />
-      {hint ? <Text style={[styles.hint, { color: palette.textSecondary }]}>{hint}</Text> : null}
+    <View style={styles.fieldRow}>
+      {Children.map(children, (child) => (isValidElement(child) ? <View style={styles.fieldCell}>{child}</View> : child))}
     </View>
   );
-}
-
-/** Fields side by side, two to a row. */
-export function FieldRow({ children }: { children: ReactNode }) {
-  return <View style={styles.fieldRow}>{children}</View>;
 }
 
 /** A labelled set of options, one chosen: the website's select boxes. */
@@ -619,15 +573,8 @@ const styles = StyleSheet.create({
   link: { fontSize: 15, fontWeight: '600' },
   field: { gap: 6, flex: 1, minWidth: 140 },
   fieldRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
+  fieldCell: { flex: 1, minWidth: 140 },
   label: { fontSize: 14, fontWeight: '600' },
-  input: {
-    borderRadius: Radius.small,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    minHeight: 44,
-    fontSize: 16,
-  },
-  inputTall: { minHeight: 180, textAlignVertical: 'top' },
   hint: { fontSize: 13, lineHeight: 18 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },

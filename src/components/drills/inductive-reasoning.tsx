@@ -6,12 +6,12 @@ import {
   ReviewHeading,
   RunStatus,
   TextButton,
-  useCountdown,
   type ItemRun,
 } from '@/components/drills/inductive-shell';
 import { InductiveTileGrid } from '@/components/drills/inductive-tile';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import {
   INDUCTIVE_REVEAL_MS,
@@ -78,7 +78,7 @@ function Board({ run }: { run: ItemRun }) {
       review: final.missed.length > 0 ? <Review missed={final.missed} /> : undefined,
     });
   };
-  const remaining = useCountdown(INDUCTIVE_DURATION, () => end(tally));
+  const remaining = Math.ceil(useCountdown({ ms: INDUCTIVE_DURATION * 1000, stepMs: 1000 }, () => end(tally)) / 1000);
 
   useEffect(
     () => () => {

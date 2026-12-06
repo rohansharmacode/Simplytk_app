@@ -8,10 +8,10 @@ import {
   PlayBar,
   PracticeScreen,
   ResultCard,
-  useCountdown,
 } from '@/components/drills/make-market-parts';
 import { Text, TextInput } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -66,7 +66,9 @@ export function PotOddsDrill() {
     setPhase('finished');
   };
 
-  const secondsLeft = useCountdown(phase === 'playing' ? deadline : null, POT_ODDS_DURATION, finish);
+  const secondsLeft = Math.ceil(
+    useCountdown({ ms: POT_ODDS_DURATION * 1000, endsAt: phase === 'playing' ? deadline : null, stepMs: 1000 }, finish) / 1000,
+  );
 
   const moveOn = () => {
     done.current += 1;

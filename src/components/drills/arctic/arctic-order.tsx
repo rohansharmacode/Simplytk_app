@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { Button } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { roundPoints, roundsReadout } from '@/lib/drills/arctic-shores-style-tasks';
 import {
@@ -33,7 +34,6 @@ import {
   TaskPrompt,
   TaskStatus,
   kitStyles,
-  useCountdown,
   useTaskEnd,
   useTimeouts,
   type ArcticTaskProps,
@@ -99,7 +99,9 @@ export function OrderTask({ session, onDone }: ArcticTaskProps) {
     }, 1200);
   };
 
-  const secondsLeft = useCountdown(ORDER_SECONDS, () => settle(null), index, !ended && rounds.length > 0);
+  const secondsLeft = Math.ceil(
+    useCountdown({ ms: ORDER_SECONDS * 1000, resetKey: index, active: !ended && rounds.length > 0, stepMs: 1000 }, () => settle(null)) / 1000,
+  );
 
   if (rounds.length === 0) {
     return <EmptyTask onSkip={() => end(0, 'No rounds could be drawn.')} />;

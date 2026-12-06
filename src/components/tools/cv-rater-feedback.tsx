@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Field, Note } from '@/components/ai-tool';
+import { Note } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import { Button, Card, Chip, Kicker, Segmented } from '@/components/ui';
 import { Spacing } from '@/constants/theme';

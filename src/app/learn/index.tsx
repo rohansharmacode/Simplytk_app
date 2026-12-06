@@ -207,7 +207,7 @@ function PathNode({
   const palette = usePalette();
   const fill =
     state === 'locked' ? palette.raised : state === 'done' ? palette.success : state === 'due' ? palette.warning : palette.tint;
-  const ink = state === 'locked' ? palette.textSecondary : '#FFFFFF';
+  const ink = state === 'locked' ? palette.textSecondary : palette.onTint;
   const level = row?.level ?? 0;
   // The title sits on the side facing the middle, where there is more room.
   const labelLeft = offset > 0;
@@ -224,7 +224,7 @@ function PathNode({
         <SymbolView name={{ ...icon, web: icon.android }} tintColor={ink} size={24} />
         {level > 0 && state !== 'next' ? (
           <View style={[styles.badge, { backgroundColor: palette.warning, borderColor: palette.background }]}>
-            <Text style={[styles.badgeText, Tabular]}>{level}</Text>
+            <Text style={[styles.badgeText, Tabular, { color: palette.onTint }]}>{level}</Text>
           </View>
         ) : null}
       </View>
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  badgeText: { fontSize: 11, fontWeight: '700', color: '#FFFFFF' },
+  badgeText: { fontSize: 11, fontWeight: '700' },
   label: { position: 'absolute', gap: 2 },
   nodeTitle: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
   start: { fontSize: 12, fontWeight: '700' },

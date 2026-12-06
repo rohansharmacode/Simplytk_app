@@ -2,11 +2,11 @@ import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import {
   BigStat,
   Choice,
-  Field,
   FieldRow,
   FoodSupport,
   MathNote,
@@ -110,19 +110,20 @@ export default function BodyFatScreen() {
         <Choice label="Sex" options={SEXES} value={sex} onChange={setSex} />
         <FieldRow>
           <Field label="Height (cm)" value={heightCm} onChangeText={setHeightCm} keyboardType="number-pad" />
-          <Field label="Weight (kg)" value={weightKg} onChangeText={setWeightKg} />
+          <Field keyboardType="decimal-pad" label="Weight (kg)" value={weightKg} onChangeText={setWeightKg} />
         </FieldRow>
       </StepCard>
 
       <StepCard step={2} title="Tape measurements">
         <Field
+          keyboardType="decimal-pad"
           label="Waist (cm)"
           value={waistCm}
           onChangeText={setWaistCm}
           hint={sex === 'male' ? 'At the navel, relaxed.' : 'At the narrowest point.'}
         />
-        <Field label="Neck (cm)" value={neckCm} onChangeText={setNeckCm} hint="Just below the larynx." />
-        {sex === 'female' ? <Field label="Hips (cm)" value={hipCm} onChangeText={setHipCm} hint="At the widest point." /> : null}
+        <Field keyboardType="decimal-pad" label="Neck (cm)" value={neckCm} onChangeText={setNeckCm} hint="Just below the larynx." />
+        {sex === 'female' ? <Field keyboardType="decimal-pad" label="Hips (cm)" value={hipCm} onChangeText={setHipCm} hint="At the widest point." /> : null}
       </StepCard>
 
       {!result ? <Prompt>Check the waist is larger than the neck, all in centimetres.</Prompt> : null}

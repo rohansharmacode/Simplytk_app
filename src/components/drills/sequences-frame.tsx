@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -15,33 +15,6 @@ import { useHeaderInset } from '@/hooks/use-header-inset';
 export function formatClock(seconds: number) {
   const s = Math.max(0, Math.ceil(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
-
-/**
- * Seconds left in a run, counted from the wall clock so a busy frame never slows it.
- * `onEnd` runs once when the time is up. A new `run` number starts a fresh clock.
- */
-export function useCountdown(active: boolean, run: number, seconds: number, onEnd: () => void) {
-  // Tagged with its run, so a new run reads the full time before its first tick.
-  const [tick, setTick] = useState({ run, left: seconds });
-  const endsAt = useRef(0);
-  const end = useEffectEvent(onEnd);
-
-  useEffect(() => {
-    if (!active) return;
-    endsAt.current = Date.now() + seconds * 1000;
-    const timer = setInterval(() => {
-      const left = (endsAt.current - Date.now()) / 1000;
-      setTick({ run, left });
-      if (left <= 0) {
-        clearInterval(timer);
-        end();
-      }
-    }, 200);
-    return () => clearInterval(timer);
-  }, [active, run, seconds]);
-
-  return tick.run === run ? tick.left : seconds;
 }
 
 /** The bar over a run: the clock, then the drill's own numbers, and a progress line. */

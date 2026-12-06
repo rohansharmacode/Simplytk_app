@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Lobby, RunBar, useCountdown, type FrameResult } from '@/components/drills/sequences-frame';
+import { Lobby, RunBar, type FrameResult } from '@/components/drills/sequences-frame';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { operatorToString, symbolName, type Operator } from '@/lib/drills/site/switch-puzzle';
@@ -64,7 +65,7 @@ export function SwitchDrill() {
     setPhase('done');
   };
 
-  const remaining = useCountdown(phase === 'playing', runId, SWITCH.seconds, finish);
+  const remaining = useCountdown({ ms: SWITCH.seconds * 1000, active: phase === 'playing', resetKey: runId, tickMs: 200 }, finish) / 1000;
 
   const start = () => {
     clearReveal();

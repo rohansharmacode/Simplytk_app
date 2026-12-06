@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/community';
+import { Field } from '@/components/field';
 import { LOAD_ERROR_BODY, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Loading, Row, Screen, Title } from '@/components/ui';
@@ -62,6 +62,7 @@ export default function DocumentsScreen() {
         {open.job_title ? <Text style={[styles.note, { color: palette.textSecondary }]}>{open.job_title}</Text> : null}
         <Card style={styles.card}>
           <Field
+            variant="bare"
             label={documentLabel(open.kind)}
             value={draft}
             onChangeText={setDraft}

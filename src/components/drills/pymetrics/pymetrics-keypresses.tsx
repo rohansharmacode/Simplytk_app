@@ -15,10 +15,10 @@ import {
   Prompt,
   StatusRow,
   TapPad,
-  useCountdown,
   wholeSeconds,
   type PymetricsGameProps,
 } from './pymetrics-shared';
+import { useCountdown } from '@/hooks/use-countdown';
 
 type Stage = 'round' | 'rest' | 'done';
 
@@ -46,7 +46,7 @@ export function PymetricsKeypresses({ onDone }: PymetricsGameProps) {
     setRound(round + 1);
     setStage('round');
   };
-  const left = useCountdown(stage !== 'done', length, `${round}-${stage}`, endStage, 200);
+  const left = useCountdown({ ms: length, active: stage !== 'done', resetKey: `${round}-${stage}`, tickMs: 200 }, endStage);
 
   const tap = (taps: number) => {
     if (stage === 'round') setCount((n) => n + taps);

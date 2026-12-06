@@ -2,7 +2,8 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Field, Note, Picker } from '@/components/ai-tool';
+import { Note, Picker } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import { Button, Card } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';

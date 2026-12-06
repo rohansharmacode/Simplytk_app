@@ -2,8 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
-import { Choice, Field, Notice, Prompt, RelatedTools, StepCard, Table } from '@/components/tool-kit';
+import { Choice, Notice, Prompt, RelatedTools, StepCard, Table } from '@/components/tool-kit';
 import { Card, Kicker, Screen, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -104,7 +105,7 @@ export default function PlateCalculatorScreen() {
           value={barWeight}
           onChange={setBarWeight}
         />
-        <Field label={`Target (${unit})`} value={target} onChangeText={setTarget} />
+        <Field keyboardType="decimal-pad" label={`Target (${unit})`} value={target} onChangeText={setTarget} />
       </StepCard>
 
       {load ? (

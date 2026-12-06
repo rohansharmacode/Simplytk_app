@@ -1,11 +1,12 @@
 import { useFocusEffect, usePreventRemove } from 'expo-router';
 import Storage from 'expo-sqlite/kv-store';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { Field, Note } from '@/components/ai-tool';
+import { Note } from '@/components/ai-tool';
 import { ToggleRow } from '@/components/community';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { NumberPad, type PadKey } from '@/components/number-pad';
 import { Text } from '@/components/text';
@@ -28,6 +29,7 @@ import {
 } from '@/components/ui';
 import { MonoFont, Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
+import { useQuestionClock } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { useSpeech } from '@/hooks/use-speech';
 import { formatClock, quotaLine, tierNote } from '@/lib/ai-tools';
@@ -140,60 +142,6 @@ function messageOf(failure: unknown): string {
 }
 
 /**
- * A clock counting down from `start(seconds)` to zero, then `onTimeout` once. It reads the
- * wall clock, so time away from the app counts, as it would in the room.
- */
-function useCountdown(onTimeout: () => void) {
-  const [left, setLeft] = useState(0);
-  const [deadline, setDeadline] = useState<number | null>(null);
-  const leftRef = useRef(0);
-  const startedAt = useRef(0);
-  const timeout = useRef(onTimeout);
-
-  useEffect(() => {
-    timeout.current = onTimeout;
-  });
-
-  useEffect(() => {
-    if (deadline === null) return;
-    let fired = false;
-    const timer = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      leftRef.current = remaining;
-      setLeft(remaining);
-      if (remaining === 0 && !fired) {
-        fired = true;
-        setDeadline(null);
-        timeout.current();
-      }
-    }, 250);
-    return () => clearInterval(timer);
-  }, [deadline]);
-
-  const start = useCallback((seconds: number) => {
-    const now = Date.now();
-    startedAt.current = now;
-    leftRef.current = seconds;
-    setLeft(seconds);
-    setDeadline(now + seconds * 1000);
-  }, []);
-
-  const stop = useCallback(() => setDeadline(null), []);
-
-  /** Runs on from where it stopped, or for `fallback` seconds if it had run out. */
-  const resume = useCallback((fallback: number) => {
-    const seconds = leftRef.current > 0 ? leftRef.current : fallback;
-    leftRef.current = seconds;
-    setLeft(seconds);
-    setDeadline(Date.now() + seconds * 1000);
-  }, []);
-
-  const used = useCallback((cap: number) => secondsUsed(startedAt.current, Date.now(), cap), []);
-
-  return { left, running: deadline !== null, start, stop, resume, used };
-}
-
-/**
  * The quant interviewer: a first-round trading interview, round by round. A mental maths
  * sprint on the keypad, probability questions with follow-ups, a dice market, an estimate
  * with a range to bet on and the behavioural round, each marked by the site, then a report.
@@ -268,7 +216,7 @@ export default function QuantInterviewScreen() {
 
   /** What the clock running out does; set below, once the steps are declared. */
   const onTimeout = useRef<() => void>(() => {});
-  const clock = useCountdown(() => onTimeout.current());
+  const clock = useQuestionClock(() => onTimeout.current());
 
   // The keyboard and the keypad never show together: typing the answer closes the keypad.
   useEffect(() => {
@@ -563,7 +511,7 @@ export default function QuantInterviewScreen() {
     const prompt = questionText(current, at, asked, followUp);
     const numeric = current.kind === 'probability' && asked === 'answer' && item?.unit ? finalAnswer(final, item.unit) : null;
     const gen = turn();
-    const seconds = clock.used(answerCap(current, at, asked));
+    const seconds = secondsUsed(clock.startedAt(), Date.now(), answerCap(current, at, asked));
     clock.stop();
     speech.stop();
     Keyboard.dismiss();

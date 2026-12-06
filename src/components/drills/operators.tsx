@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { ItemRunShell, RunStatus, useCountdown, type ItemRun } from '@/components/drills/inductive-shell';
+import { ItemRunShell, RunStatus, type ItemRun } from '@/components/drills/inductive-shell';
 import { ShapeArt } from '@/components/drills/inductive-tile';
 import { Text } from '@/components/text';
 import { MonoFont, Radius, Spacing } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import {
   OPERATORS_REVEAL_MS,
@@ -143,7 +144,7 @@ function Board({ run }: { run: ItemRun }) {
     if (advance.current) clearTimeout(advance.current);
     run.finish({ score: ladder.deepest, detail: operatorsDetail(ladder.solved), note: operatorsNote(ladder.deepest) });
   };
-  const remaining = useCountdown(OPERATOR_DURATION, end);
+  const remaining = Math.ceil(useCountdown({ ms: OPERATOR_DURATION * 1000, stepMs: 1000 }, end) / 1000);
 
   useEffect(
     () => () => {

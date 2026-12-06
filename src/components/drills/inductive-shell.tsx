@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -137,33 +137,6 @@ export function ItemRunShell({ slug, intro, rules, example, resultLabel, outOf, 
       {phase === 'done' && result?.review ? result.review : null}
     </ScrollView>
   );
-}
-
-/**
- * Whole seconds left in a run of `seconds`, ticking from when the board mounts, measured against
- * the wall clock so a run in the background keeps its time honestly. Calls `onEnd` once at
- * zero, with the board's latest state. The timer is cleared when the board unmounts.
- */
-export function useCountdown(seconds: number, onEnd: () => void): number {
-  const [remaining, setRemaining] = useState(seconds);
-  const endsAt = useRef(0);
-  const end = useEffectEvent(onEnd);
-
-  useEffect(() => {
-    endsAt.current = Date.now() + seconds * 1000;
-    const timer = setInterval(() => {
-      const left = (endsAt.current - Date.now()) / 1000;
-      // Whole seconds, so the board re-renders once a second rather than on every tick.
-      setRemaining(Math.max(0, Math.ceil(left)));
-      if (left <= 0) {
-        clearInterval(timer);
-        end();
-      }
-    }, 250);
-    return () => clearInterval(timer);
-  }, [seconds]);
-
-  return remaining;
 }
 
 /** The bar over a running board: what to track on the left, the clock on the right, a time track. */

@@ -288,11 +288,10 @@ export function GlassButton({ icon, label, onPress }: { icon: Icon; label: strin
   );
 }
 
-/** Colours for text on the blue hero card. */
+/** Colours for text on the blue hero card. `secondary` is 92% white, which keeps 4.5:1 across the gradient and its glow. */
 export const onHero = {
   text: '#FFFFFF',
-  secondary: 'rgba(255,255,255,0.82)',
-  faint: 'rgba(255,255,255,0.5)',
+  secondary: 'rgba(255,255,255,0.92)',
   line: 'rgba(255,255,255,0.12)',
   fill: 'rgba(255,255,255,0.12)',
 };
@@ -828,7 +827,7 @@ const styles = StyleSheet.create({
     borderRadius: 130,
     top: -60,
     right: -70,
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
   heroStats: {
     flexDirection: 'row',

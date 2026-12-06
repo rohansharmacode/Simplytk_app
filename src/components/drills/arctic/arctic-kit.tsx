@@ -61,32 +61,6 @@ export function useTimeouts() {
   }, []);
 }
 
-/**
- * A clock of `seconds` that restarts whenever `resetKey` changes and calls `onExpire` once
- * at the end. The seconds shown are read from the clock, not counted down, so a phone
- * that stalls still shows the right number.
- */
-export function useCountdown(seconds: number, onExpire: () => void, resetKey: number | string, active = true): number {
-  const [tick, setTick] = useState<{ key: number | string; left: number } | null>(null);
-  const expire = useEffectEvent(onExpire);
-
-  useEffect(() => {
-    if (!active) return;
-    const started = Date.now();
-    const interval = setInterval(() => {
-      const left = Math.max(0, Math.ceil(seconds - (Date.now() - started) / 1000));
-      setTick((current) => (current && current.key === resetKey && current.left === left ? current : { key: resetKey, left }));
-    }, 250);
-    const end = setTimeout(() => expire(), seconds * 1000);
-    return () => {
-      clearInterval(interval);
-      clearTimeout(end);
-    };
-  }, [seconds, resetKey, active]);
-
-  return tick && tick.key === resetKey ? tick.left : seconds;
-}
-
 const ACTIVATE = [{ name: 'activate' as const }];
 
 /**

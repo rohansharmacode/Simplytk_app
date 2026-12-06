@@ -2,7 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, StyleSheet } from 'react-native';
 
-import { Field, Note, Picker } from '@/components/ai-tool';
+import { Note, Picker } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { DocumentsCard } from '@/components/tools/likely-questions-documents';

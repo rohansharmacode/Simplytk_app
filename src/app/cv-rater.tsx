@@ -2,7 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { Field, Note, Picker } from '@/components/ai-tool';
+import { Note, Picker } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { ScoreBoards, type ScoreBoardData } from '@/components/tools/cv-rater-board';

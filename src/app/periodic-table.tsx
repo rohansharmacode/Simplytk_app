@@ -2,7 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type TextInput as NativeTextInput } from 'react-native';
 
-import { Field } from '@/components/community';
+
+import { Field } from '@/components/field';
 import { Text, TextInput } from '@/components/text';
 import { Button, Card, Chip, Kicker, Screen, Segmented, Title } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
@@ -98,7 +99,7 @@ function TableTab() {
   return (
     <>
       <View style={styles.gap}>
-        <Field label="Search by name, symbol or atomic number" placeholder="Name, symbol or number" value={query} onChangeText={search} autoCapitalize="none" />
+        <Field variant="bare" label="Search by name, symbol or atomic number" placeholder="Name, symbol or number" value={query} onChangeText={search} autoCapitalize="none" />
         {filtering ? (
           <View style={styles.statusRow}>
             <Text accessibilityLiveRegion="polite" style={[styles.note, { color: palette.textSecondary }]}>

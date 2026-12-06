@@ -12,11 +12,11 @@ import {
   TaskMessage,
   TaskPrompt,
   TaskStatus,
-  useCountdown,
   useTaskEnd,
   useTimeouts,
   type ArcticTaskProps,
 } from './arctic-kit';
+import { useCountdown } from '@/hooks/use-countdown';
 
 /** The site's grid is at most 24rem wide. */
 const MAX_GRID = 384;
@@ -73,7 +73,9 @@ export function PatternsTask({ session, onDone }: ArcticTaskProps) {
     }, 1100);
   };
 
-  const secondsLeft = useCountdown(PATTERNS_SECONDS, () => settle(null), index, !ended && items.length > 0);
+  const secondsLeft = Math.ceil(
+    useCountdown({ ms: PATTERNS_SECONDS * 1000, resetKey: index, active: !ended && items.length > 0, stepMs: 1000 }, () => settle(null)) / 1000,
+  );
 
   if (items.length === 0) {
     return <EmptyTask onSkip={() => end(0, 'No items could be drawn.')} />;

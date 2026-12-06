@@ -2,11 +2,11 @@ import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import {
   BigStat,
   Choice,
-  Field,
   FieldRow,
   FoodSupport,
   Legend,
@@ -118,11 +118,11 @@ export default function TdeeScreen() {
         <Choice label="Sex" options={SEXES} value={sex} onChange={setSex} />
         <FieldRow>
           <Field label="Age" value={age} onChangeText={setAge} keyboardType="number-pad" />
-          <Field label="Weight (kg)" value={weightKg} onChangeText={setWeightKg} />
+          <Field keyboardType="decimal-pad" label="Weight (kg)" value={weightKg} onChangeText={setWeightKg} />
         </FieldRow>
         <FieldRow>
           <Field label="Height (cm)" value={heightCm} onChangeText={setHeightCm} keyboardType="number-pad" />
-          <Field label="Body fat % (optional)" value={bodyFat} onChangeText={setBodyFat} placeholder="Measured only" />
+          <Field keyboardType="decimal-pad" label="Body fat % (optional)" value={bodyFat} onChangeText={setBodyFat} placeholder="Measured only" />
         </FieldRow>
       </StepCard>
 

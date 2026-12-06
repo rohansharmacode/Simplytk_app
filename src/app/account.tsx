@@ -2,7 +2,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { Field, ToggleRow } from '@/components/community';
+import { ToggleRow } from '@/components/community';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Group, Kicker, Row, Screen, SectionHeader, Title } from '@/components/ui';
@@ -141,6 +142,7 @@ export default function AccountScreen() {
             </Text>
             {wait && account.username ? <Text style={[styles.note, { color: palette.textSecondary }]}>{wait}</Text> : null}
             <Field
+              variant="bare"
               label={account.username ? 'New username' : 'Username'}
               value={username}
               onChangeText={setUsername}
@@ -173,6 +175,7 @@ export default function AccountScreen() {
                   {(['day', 'month', 'year'] as const).map((part) => (
                     <View key={part} style={part === 'year' ? styles.year : styles.datePart}>
                       <Field
+                        variant="bare"
                         label={part === 'day' ? 'Day' : part === 'month' ? 'Month' : 'Year'}
                         value={birth[part]}
                         onChangeText={(text) => setBirth({ ...birth, [part]: text })}
@@ -202,6 +205,7 @@ export default function AccountScreen() {
           <Card style={styles.card}>
             <Kicker>Headline</Kicker>
             <Field
+              variant="bare"
               label="Headline"
               placeholder="Economics at UCL, aiming for IB"
               value={headline ?? profile.headline ?? ''}
@@ -246,6 +250,7 @@ export default function AccountScreen() {
               undone.
             </Text>
             <Field
+              variant="bare"
               label={`Type ${DELETE_WORD} to confirm`}
               value={confirmText}
               onChangeText={setConfirmText}
@@ -294,6 +299,7 @@ function LinkField({
         {saved?.verified ? <Text style={{ color: palette.textSecondary }}> · verified</Text> : null}
       </Text>
       <Field
+        variant="bare"
         label={`${platform.label} link`}
         placeholder={platform.placeholder}
         value={text}

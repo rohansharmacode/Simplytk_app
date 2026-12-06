@@ -3,10 +3,11 @@ import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Lobby, RunBar, useCountdown, type FrameResult } from '@/components/drills/sequences-frame';
+import { Lobby, RunBar, type FrameResult } from '@/components/drills/sequences-frame';
 import { NumberPad, type PadKey } from '@/components/number-pad';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -67,7 +68,7 @@ export function SequencesGame({ mode }: { mode: SequenceMode }) {
     setPhase('done');
   };
 
-  const remaining = useCountdown(phase === 'playing', runId, SEQUENCES.seconds, finish);
+  const remaining = useCountdown({ ms: SEQUENCES.seconds * 1000, active: phase === 'playing', resetKey: runId, tickMs: 200 }, finish) / 1000;
 
   const start = () => {
     update(startSequenceRun(config.tier));

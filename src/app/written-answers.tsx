@@ -2,7 +2,8 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, StyleSheet, View } from 'react-native';
 
-import { Field, Note, Picker, Points } from '@/components/ai-tool';
+import { Note, Picker, Points } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { AnswerActions, AnswerBox, LiveWarnings, TextAction } from '@/components/tools/written-answers-editor';

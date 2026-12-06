@@ -3,6 +3,7 @@ import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Radius, Spacing } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { PYMETRICS } from '@/lib/drills/pymetrics';
 import { FACE_EMOTION_LABELS, FACE_EMOTIONS, type FaceEmotion } from '@/lib/drills/site/faces-bank';
@@ -15,7 +16,6 @@ import {
   Prompt,
   StatusRow,
   tenthsSeconds,
-  useCountdown,
   type PymetricsGameProps,
 } from './pymetrics-shared';
 
@@ -45,7 +45,7 @@ export function PymetricsFaces({ session, onDone }: PymetricsGameProps) {
 
   // One clock per trial, from when the photograph is put on screen; it times out to a blank
   // answer, exactly as the real one moves on.
-  const left = useCountdown(showing, trial?.ms ?? 0, index, () => settle(null));
+  const left = useCountdown({ ms: trial?.ms ?? 0, active: showing, resetKey: index, tickMs: 100 }, () => settle(null));
   useEffect(() => {
     if (showing) shownAt.current = Date.now();
   }, [showing, index]);

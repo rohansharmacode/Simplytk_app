@@ -2,7 +2,8 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/community';
+
+import { Field } from '@/components/field';
 import { DeckStudy } from '@/components/flashcards/deck-study';
 import { Text } from '@/components/text';
 import { Button, Card, Chip, Empty, Kicker, Screen, SectionHeader } from '@/components/ui';
@@ -147,7 +148,7 @@ export default function DeckScreen() {
       {total > 0 ? (
         <View style={styles.section}>
           <SectionHeader title="Cards" count={total} />
-          <Field label="Search this deck" placeholder="Search" value={search} onChangeText={setSearch} autoCapitalize="none" />
+          <Field variant="bare" label="Search this deck" placeholder="Search" value={search} onChangeText={setSearch} autoCapitalize="none" />
           {shown.length === 0 ? (
             <Text style={[styles.note, { color: palette.textSecondary }]}>{`No card matches "${search.trim()}".`}</Text>
           ) : (
@@ -263,7 +264,7 @@ function DeckName({ name, onSave }: { name: string; onSave: (name: string) => bo
   return (
     <Card>
       <Kicker>Deck name</Kicker>
-      <Field label="Deck name" value={draft} onChangeText={setDraft} maxLength={MAX_DECK_NAME} />
+      <Field variant="bare" label="Deck name" value={draft} onChangeText={setDraft} maxLength={MAX_DECK_NAME} />
       <View style={styles.buttons}>
         <View style={styles.flex}>
           <Button variant="secondary" label="Cancel" onPress={() => setDraft(null)} />
@@ -318,8 +319,8 @@ function QuickAdd({ disabled, onAdd }: { disabled: boolean; onAdd: (draft: CardD
   };
   return (
     <Card>
-      <Field label="Front" value={front} onChangeText={setFront} maxLength={MAX_CARD_FRONT} multiline />
-      <Field label="Back" value={back} onChangeText={setBack} maxLength={MAX_CARD_BACK} multiline />
+      <Field variant="bare" label="Front" value={front} onChangeText={setFront} maxLength={MAX_CARD_FRONT} multiline />
+      <Field variant="bare" label="Back" value={back} onChangeText={setBack} maxLength={MAX_CARD_BACK} multiline />
       <Button label="Add" disabled={!ready || disabled} onPress={submit} />
     </Card>
   );
@@ -356,7 +357,7 @@ function ImportCards({ room, onAdd }: { room: number; onAdd: (cards: CardDraft[]
       <Text style={[styles.note, { color: palette.textSecondary }]}>
         Paste an Anki or Quizlet export, or a Markdown deck with each card as a ## heading.
       </Text>
-      <Field label="Cards to import" placeholder={'mitochondria\tWhere aerobic respiration happens'} value={text} onChangeText={setText} multiline autoCapitalize="none" />
+      <Field variant="bare" label="Cards to import" placeholder={'mitochondria\tWhere aerobic respiration happens'} value={text} onChangeText={setText} multiline autoCapitalize="none" />
       {!markdown ? (
         <View style={styles.chips} accessibilityLabel="Separated by">
           {(['auto', ...IMPORT_SEPARATORS] as const).map((value) => (
@@ -401,8 +402,8 @@ function CardRow({ card, onSave, onDelete }: { card: DeckCard; onSave: (draft: C
   if (editing) {
     return (
       <Card>
-        <Field label="Front" value={front} onChangeText={setFront} maxLength={MAX_CARD_FRONT} multiline />
-        <Field label="Back" value={back} onChangeText={setBack} maxLength={MAX_CARD_BACK} multiline />
+        <Field variant="bare" label="Front" value={front} onChangeText={setFront} maxLength={MAX_CARD_FRONT} multiline />
+        <Field variant="bare" label="Back" value={back} onChangeText={setBack} maxLength={MAX_CARD_BACK} multiline />
         <View style={styles.buttons}>
           <View style={styles.flex}>
             <Button variant="secondary" label="Cancel" onPress={() => setEditing(false)} />

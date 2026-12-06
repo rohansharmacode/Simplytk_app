@@ -6,7 +6,7 @@ import { Bullets, SiteLink } from '@/components/interviews';
 import { Text, TextInput } from '@/components/text';
 import { Button, Card, Kicker, Screen, Segmented, Title } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
-import { useCountdown } from '@/hooks/use-countdown';
+import { useQuestionClock } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
@@ -51,7 +51,7 @@ export default function CaseMathsScreen() {
   const [correct, setCorrect] = useState(0);
   const [last, setLast] = useState<Last | null>(null);
   const [newBest, setNewBest] = useState(false);
-  const clock = useCountdown(() => reveal(Number.NaN, 0));
+  const clock = useQuestionClock(() => reveal(Number.NaN, 0));
 
   const ranked = isRankedCaseMaths(count, seconds);
   const variant = caseMathsVariant(count, seconds);

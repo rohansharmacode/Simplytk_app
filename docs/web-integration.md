@@ -120,7 +120,8 @@ Among them: `/community` (the Community tab), `/community/<postId>` (the post; a
 (Friends), `/u/<username>` (the public profile), and `/dashboard/settings` and
 `/delete-account` (Account settings).
 Guides and info pages open natively too (`NATIVE_PAGES` and `trackerPageHref`):
-`/guides` and `/guides/<slug>`, `/resources`, `/spring-week-playbook/free`, `/privacy`,
+`/guides` and `/guides/<slug>`, `/resources`, `/spring-week-playbook/free` (and
+`/spring-week-playbook`, the paid edition, which opens the free one: the app sells nothing), `/privacy`,
 `/terms`, `/how-we-list`, `/why-simplytk`, `/contact`, `/societies`, `/submit-opening`,
 `/leave-a-review`, `/explore`, `/research-internships`, `/companies/<slug>` (and `/internship-tracker/firm/<slug>`),
 and the tracker landing pages, which open the Tracker tab with their filter
@@ -135,8 +136,9 @@ The dashboard's tabs are native too: `/dashboard/deadlines` (Deadlines), `/dashb
 tracker's event rows), `/dashboard/stats` (Stats); and so are `/stats` (Detection),
 `/season` (the season report), `/rewards`, `/practice` and `/practice?topic=<topic>`,
 `/track?job=<id>` or `?company=<id>&key=<key>` (adds the opening, then My applications),
-`/oa` (OA prep) and `/oa-leaderboard?view=clans` (Clans).
-Health & Fitness and Self-improvement open native screens of the same name:
+`/oa` (OA prep) and `/oa-leaderboard?view=clans` (Clans). `/dashboard/outreach` opens the
+Outreach screen on its queue (`/outreach?view=queue`).
+Health & Fitness and Self-improvement open their native screens of the same name:
 `/health-fitness`, `/body-fat-calculator`, `/tdee-calculator`, `/one-rep-max`,
 `/plate-calculator`, `/cut-or-bulk`, `/lift-log`, `/strength-score`, `/self-improvement`,
 `/habit-tracker`, `/diary`, `/stacks` and `/focus`.

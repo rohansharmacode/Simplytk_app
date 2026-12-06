@@ -12,9 +12,9 @@ import {
   ResultCard,
   SideButton,
   Stepper,
-  useCountdown,
 } from '@/components/drills/make-market-parts';
 import { Text } from '@/components/text';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -135,7 +135,9 @@ export function MarketGame({ kind }: { kind: MarketGameKind }) {
   };
 
   // Out of time passes, as on the site.
-  const secondsLeft = useCountdown(phase === 'deciding' ? deadline : null, settings.seconds, () => decide('pass'));
+  const secondsLeft = Math.ceil(
+    useCountdown({ ms: settings.seconds * 1000, endsAt: phase === 'deciding' ? deadline : null, stepMs: 1000 }, () => decide('pass')) / 1000,
+  );
 
   const nextRound = () => {
     if (roundNumber >= settings.rounds) {

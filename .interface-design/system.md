@@ -23,6 +23,14 @@ Tokens in `Colors` (light and dark). `tint` #2B54E8 (dark #7492FF) is the only a
 interactive things. `success`, `warning`, `danger` only for urgency and results. Hero cards
 use the logo blue (`heroFrom` to `heroTo`). Never a raw hex in a screen.
 
+Contrast is WCAG AA in both schemes: 4.5:1 for text, 3:1 for large text and icons. Every
+text token passes on `background`, `surface` and `raised`, and each accent passes on its own
+`*Soft` fill (each `*Soft` is its base colour at low alpha; recompute it when the base
+changes). Text or an icon on a solid `tint`, `success`, `warning` or `danger` fill is
+`onTint` (white in light mode, near black in dark mode), never a hard-coded white. On the hero
+card, use `onHero.text` and `onHero.secondary` (92% white). Leaderboard medals are
+`Medals.fills` with `Medals.ink` digits.
+
 ## Type
 
 Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers only use
@@ -41,6 +49,14 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
 - `Group` of `Row`s: inset grouped list with a coloured `IconTile`, title, subtitle, and a
   chevron when it pushes or opens a page. No chevron when it leaves the app.
 - `Card`, `Button`, `Chip`, `Segmented`, `Pill`, `Stat`, `Empty`, `Loading`.
+- Text boxes: `Field` (`src/components/field.tsx`), the only one. A label above a 44 pt box
+  on the `raised` fill and an optional hint under it; `variant="bare"` is the box alone with
+  its label as the placeholder, for short forms in a card. Number fields pass
+  `keyboardType="decimal-pad"` or `"number-pad"`. Two side by side go in `FieldRow`.
+- Clocks: `useCountdown` (`src/hooks/use-countdown.ts`), the only countdown. It reads the
+  wall clock, restarts on a new `resetKey`, can run to an `endsAt` time or `resume` where it
+  paused, rounds with `stepMs` and calls its `onEnd` once. A per-question clock started from
+  event handlers is `useQuestionClock` in the same file.
 - A pressable `Card` with buttons inside (Star, Apply, Like) lists them in `actions` too: a
   screen reader reads the card as one element and can't reach a nested button otherwise.
 - Tap targets are 44 pt or more. A smaller control keeps its look and makes up the rest with
@@ -49,14 +65,16 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   navigation bar with `useHeaderInset()` and clears the home indicator with the bottom inset.
 - Community (`src/components/community.tsx`): `PostCard` (byline, title, body, likes and
   comments as small text `Action`s), `CommentItem` (replies indent under a hairline),
-  `Field` (a text box on the `raised` fill), `ToggleRow` (a settings switch in a card) and
+  `Field variant="bare"`, `ToggleRow` (a settings switch in a card) and
   `ReportForm`. Pushed screens' forms are a `Card` with a `Kicker`, `Field`s and a `Button`.
-- Interviews (`src/components/interviews.tsx`): `ExhibitTable` (a titled table on the
-  `raised` fill, numbers right-aligned), `OptionButton` (a multiple choice answer that turns
+- Case exhibits: `ExhibitTable` (`src/components/tools/case-exhibit.tsx`), a titled table
+  on the `raised` fill, each column as wide as its widest cell, numbers right-aligned, read
+  out row by row; used by the case interview and the case exhibits drill.
+- Interviews (`src/components/interviews.tsx`): `OptionButton` (a multiple choice answer that turns
   green or red once revealed), `SiteLink` (tint text that opens a site path natively where it
   can), `WebNote` (a `tintSoft` note saying a part stays on the website, and why), and
   `Para`, `Heading`, `Bullets`, `Fact`, `Faqs` for content pages. A per-question clock is
-  `useCountdown`.
+  `useQuestionClock`.
 - Universities (`src/components/universities.tsx`): `ToolCard` (a tool's name in blue with a
   chevron and a line on what it does, for links to tools), `Article` (heading and paragraphs
   for guides), `OfficialLink` (an outside source, opened in the browser sheet, with an

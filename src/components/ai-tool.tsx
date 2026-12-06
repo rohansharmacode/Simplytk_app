@@ -2,55 +2,12 @@ import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Text, TextInput } from '@/components/text';
+import { Text } from '@/components/text';
 import { Card, Chip, Kicker } from '@/components/ui';
 import { Spacing, Tabular, toneColors, type Tone } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { scoreTone } from '@/lib/ai-tools';
 import { copyText } from '@/lib/open';
-
-/** A labelled text box. Multiline boxes grow to `minHeight`. */
-export function Field({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  multiline,
-  minHeight = 110,
-  hint,
-  keyboardType,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  placeholder?: string;
-  multiline?: boolean;
-  minHeight?: number;
-  hint?: string;
-  keyboardType?: 'default' | 'number-pad';
-}) {
-  const palette = usePalette();
-  return (
-    <View style={styles.field}>
-      <Text style={[styles.label, { color: palette.textSecondary }]}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholder={placeholder}
-        placeholderTextColor={palette.faint}
-        value={value}
-        onChangeText={onChangeText}
-        multiline={multiline}
-        keyboardType={keyboardType}
-        style={[
-          styles.input,
-          { color: palette.text, backgroundColor: palette.raised },
-          multiline && { minHeight, textAlignVertical: 'top', paddingTop: Spacing.three },
-        ]}
-      />
-      {hint ? <Text style={[styles.hint, { color: palette.faint }]}>{hint}</Text> : null}
-    </View>
-  );
-}
 
 /** A labelled row of chips to pick one option from, scrolling sideways when long. */
 export function Picker<T extends string>({
@@ -167,13 +124,6 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-  },
-  input: {
-    borderRadius: 12,
-    paddingHorizontal: Spacing.three,
-    minHeight: 46,
-    fontSize: 16,
-    lineHeight: 22,
   },
   hint: {
     fontSize: 13,

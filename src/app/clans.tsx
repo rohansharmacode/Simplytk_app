@@ -2,7 +2,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/community';
+
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
@@ -192,6 +193,7 @@ export default function ClansScreen() {
           <Card style={styles.card}>
             <Kicker>Join with a code</Kicker>
             <Field
+              variant="bare"
               label="Invite code or link"
               value={code}
               onChangeText={(text) => {
@@ -219,7 +221,7 @@ export default function ClansScreen() {
           </Card>
           <Card style={styles.card}>
             <Kicker>Start a clan</Kicker>
-            <Field label="Clan name" value={name} onChangeText={setName} maxLength={24} autoCapitalize="words" />
+            <Field variant="bare" label="Clan name" value={name} onChangeText={setName} maxLength={24} autoCapitalize="words" />
             <Button label="Start clan" busy={busy === 'create'} disabled={!name.trim()} onPress={() => void create()} />
           </Card>
         </>

@@ -3,7 +3,8 @@ import { SymbolView } from 'expo-symbols';
 import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, StyleSheet, View } from 'react-native';
 
-import { Field, Note, ScoreBadge } from '@/components/ai-tool';
+import { Note, ScoreBadge } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import {
@@ -14,10 +15,10 @@ import {
   openCaseLink,
   Steps,
   TextLink,
-  useCountdown,
 } from '@/components/tools/case-ui';
 import { Button, Card, Chip, Kicker, Screen, Title } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { useRun } from '@/hooks/use-run';
@@ -68,7 +69,9 @@ export default function CaseStructureScreen() {
   const regions = useMemo(() => optionsWithPrompts(data?.regions ?? [], prompts, 'region'), [data, prompts]);
   const pool = useMemo(() => filterPrompts(prompts, type, region), [prompts, type, region]);
   const seconds = data?.seconds ?? 120;
-  const left = useCountdown(seconds, `${prompt?.id}:${draws}`, phase === 'writing');
+  const left = Math.ceil(
+    useCountdown({ ms: seconds * 1000, resetKey: `${prompt?.id}:${draws}`, active: phase === 'writing', stepMs: 1000, resume: true }) / 1000,
+  );
 
   function draw() {
     const next = drawPrompt(pool, done);

@@ -2,7 +2,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/community';
+
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Kicker, Row, Screen, SectionHeader, Title } from '@/components/ui';
@@ -136,7 +137,7 @@ export default function FriendsScreen() {
         <>
           <Card style={styles.card}>
             <Kicker>Add a friend</Kicker>
-            <Field label="Search usernames" value={query} onChangeText={setQuery} autoCapitalize="none" onSubmitEditing={() => void search()} />
+            <Field variant="bare" label="Search usernames" value={query} onChangeText={setQuery} autoCapitalize="none" onSubmitEditing={() => void search()} />
             <Button variant="secondary" label="Search" busy={searching} disabled={!query.trim()} onPress={() => void search()} />
             {results ? (
               results.length ? (

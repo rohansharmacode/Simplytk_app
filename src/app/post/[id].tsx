@@ -2,7 +2,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { Action, CommentItem, Field, PostCard, ReportForm } from '@/components/community';
+import { Action, CommentItem, PostCard, ReportForm } from '@/components/community';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Kicker, Screen, SectionHeader, Title } from '@/components/ui';
@@ -195,7 +196,7 @@ export default function PostScreen() {
                 <Action label="Cancel" accessibilityLabel="Cancel the reply" onPress={() => setReplyTo(null)} />
               </View>
             ) : null}
-            <Field label="Your comment" placeholder="Add a comment" value={draft} onChangeText={setDraft} multiline maxLength={2000} />
+            <Field variant="bare" label="Your comment" placeholder="Add a comment" value={draft} onChangeText={setDraft} multiline maxLength={2000} />
             <Button label={replyTo ? 'Send reply' : 'Comment'} busy={sending} disabled={!draft.trim()} onPress={() => void send()} />
           </Card>
         </>

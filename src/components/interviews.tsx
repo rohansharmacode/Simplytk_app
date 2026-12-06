@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Card, Group, Kicker, Row } from '@/components/ui';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { answeredInModule, type PracticeModule } from '@/lib/interviews/university';
 import { openOutside } from '@/lib/open';
@@ -99,57 +99,6 @@ export function Faqs({ items }: { items: readonly { q: string; a: string }[] }) 
   );
 }
 
-/** A case exhibit as the interviewer hands it over: a titled table with an optional footnote. */
-export function ExhibitTable({
-  title,
-  columns,
-  rows,
-  note,
-}: {
-  title: string;
-  columns: string[];
-  rows: (string | number)[][];
-  note?: string;
-}) {
-  const palette = usePalette();
-  const cell = (value: string | number) =>
-    typeof value === 'number' ? new Intl.NumberFormat('en-GB').format(value) : value;
-  return (
-    <View style={[styles.exhibit, { backgroundColor: palette.raised }]} accessibilityLabel={`Exhibit: ${title}`}>
-      <Text style={[styles.exhibitTitle, { color: palette.text }]}>{title}</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.exhibitScroll}>
-        <View>
-          <View style={styles.exhibitRow}>
-            {columns.map((column, i) => (
-              <Text
-                key={`${column}-${i}`}
-                style={[styles.exhibitHead, i === 0 ? styles.firstCol : styles.numCol, { color: palette.textSecondary }]}>
-                {column}
-              </Text>
-            ))}
-          </View>
-          {rows.map((row, r) => (
-            <View key={r} style={[styles.exhibitRow, { borderTopColor: palette.border, borderTopWidth: StyleSheet.hairlineWidth }]}>
-              {row.map((value, c) => (
-                <Text
-                  key={c}
-                  style={[
-                    styles.exhibitCell,
-                    c === 0 ? [styles.firstCol, styles.cellLabel] : [styles.numCol, Tabular],
-                    { color: palette.text },
-                  ]}>
-                  {cell(value)}
-                </Text>
-              ))}
-            </View>
-          ))}
-        </View>
-      </ScrollView>
-      {note ? <Text style={[styles.exhibitNote, { color: palette.textSecondary }]}>{note}</Text> : null}
-    </View>
-  );
-}
-
 /** One answer option of a multiple choice question, coloured once it is revealed. */
 export function OptionButton({
   letter,
@@ -222,16 +171,6 @@ const styles = StyleSheet.create({
   fact: { gap: 4 },
   faq: { gap: Spacing.one },
   faqQ: { fontSize: 16, lineHeight: 21, fontWeight: '700' },
-  exhibit: { borderRadius: Radius.small, paddingVertical: Spacing.three, gap: Spacing.two },
-  exhibitTitle: { fontSize: 15, fontWeight: '700', paddingHorizontal: Spacing.three },
-  exhibitScroll: { paddingHorizontal: Spacing.three },
-  exhibitRow: { flexDirection: 'row' },
-  exhibitHead: { fontSize: 12, fontWeight: '600', paddingVertical: 6 },
-  exhibitCell: { fontSize: 14, paddingVertical: 7 },
-  firstCol: { width: 150, paddingRight: Spacing.two },
-  numCol: { minWidth: 72, textAlign: 'right', paddingLeft: Spacing.two },
-  cellLabel: { fontWeight: '600' },
-  exhibitNote: { fontSize: 12, lineHeight: 17, paddingHorizontal: Spacing.three },
   option: {
     flexDirection: 'row',
     gap: Spacing.two,

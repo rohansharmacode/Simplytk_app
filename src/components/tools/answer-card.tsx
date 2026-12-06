@@ -2,7 +2,8 @@ import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Copyable, Field, Note, Points, ScoreBadge } from '@/components/ai-tool';
+import { Copyable, Note, Points, ScoreBadge } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import { Button, Card, type Icon } from '@/components/ui';
 import { Spacing } from '@/constants/theme';

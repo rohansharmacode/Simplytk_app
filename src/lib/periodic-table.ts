@@ -362,7 +362,7 @@ export type QuizScope = "first-20" | "first-36" | "all";
 /** What is shown and what is asked for. */
 export type QuizDirection = "symbol-to-name" | "name-to-symbol";
 
-export const QUIZ_SCOPES: Array<{ id: QuizScope; label: string; size: number }> = [
+export const QUIZ_SCOPES: { id: QuizScope; label: string; size: number }[] = [
   { id: "first-20", label: "First 20", size: 20 },
   { id: "first-36", label: "First 36", size: 36 },
   { id: "all", label: "All 118", size: 118 },
