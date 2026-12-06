@@ -1,12 +1,13 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { SiteWebView } from '@/components/site-webview';
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { openOutside, shareLink } from '@/lib/open';
+import { iosInAppSitePath } from '@/lib/web-pages';
 import { sitePathFromUrl, siteUrl } from '@/lib/site';
 
 /** Any simplytk.com page pushed over the tabs: More menu entries and deep links. */
@@ -38,12 +39,15 @@ export default function PageScreen() {
                 color={palette.tint}
                 onPress={() => void shareLink({ title, url })}
               />
-              <HeaderButton
-                label="Open in browser"
-                icon={{ ios: 'safari', android: 'open_in_browser' }}
-                color={palette.tint}
-                onPress={() => void openOutside(url, 'browser')}
-              />
+              {/* On iOS a simplytk.com page opens in this same web view (src/lib/open.ts), so the button would only open it twice. */}
+              {iosInAppSitePath(url, Platform.OS) ? null : (
+                <HeaderButton
+                  label="Open in browser"
+                  icon={{ ios: 'safari', android: 'open_in_browser' }}
+                  color={palette.tint}
+                  onPress={() => void openOutside(url, 'browser')}
+                />
+              )}
             </View>
           ),
         }}
