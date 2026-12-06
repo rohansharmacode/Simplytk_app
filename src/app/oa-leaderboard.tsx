@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { StatTiles } from '@/components/progress-panels';
 import { Text } from '@/components/text';
+import { UniBadge } from '@/components/uni-badge';
 import { Button, Card, Empty, Group, Kicker, Row, Screen, Segmented, Title } from '@/components/ui';
 import { Medals, Radius, Spacing, Tabular, Type } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
@@ -89,6 +90,7 @@ export default function OaLeaderboardScreen() {
                   key={`${uni.rank}-${uni.university}`}
                   rank={uni.rank}
                   name={uni.university}
+                  badge={uni.university}
                   sub={uni.members === 1 ? '1 player' : `${uni.members} players`}
                   score={pointsLabel(uni.points)}
                   isYou={uni.isYours}
@@ -180,6 +182,7 @@ function PlayersView({ board }: { board: OaPlayersBoard }) {
               rank={entry.rank}
               name={entry.username ?? 'Anonymous'}
               sub={entry.university ?? gamesLine(entry.gamesPlayed, board.games.length)}
+              subUniversity={entry.university}
               score={pointsLabel(entry.total)}
               isYou={entry.isYou}
             />
@@ -195,6 +198,7 @@ function PlayersView({ board }: { board: OaPlayersBoard }) {
               rank={entry.rank}
               name={entry.username ?? 'Anonymous'}
               sub={entry.university ?? gamesLine(entry.gamesPlayed, board.games.length)}
+              subUniversity={entry.university}
               score={pointsLabel(entry.total)}
               isYou={entry.isYou}
             />
@@ -231,10 +235,16 @@ function BoardRow({
   isYou,
   pinned,
   yours,
+  badge,
+  subUniversity,
 }: {
   rank: number;
   name: string;
   sub?: string | null;
+  /** A university row: its logo before the name. */
+  badge?: string;
+  /** A player's university, written as `sub`: its logo before that line. */
+  subUniversity?: string | null;
   score: string;
   isYou: boolean;
   pinned?: boolean;
@@ -256,12 +266,20 @@ function BoardRow({
           <Text style={[styles.rank, Tabular, { color: isYou ? palette.tint : palette.textSecondary }]}>{rank}</Text>
         )}
       </View>
+      {badge ? <UniBadge university={badge} size={28} /> : null}
       <View style={styles.name}>
         <Text style={[styles.username, { color: palette.text }]} numberOfLines={1}>
           {name}
           {isYou && !pinned ? (yours ? ' (yours)' : ' (you)') : ''}
         </Text>
-        {sub ? (
+        {sub && subUniversity ? (
+          <View style={styles.uniLine}>
+            <UniBadge university={subUniversity} size={16} />
+            <Text style={[styles.sub, styles.uniName, { color: palette.faint }]} numberOfLines={1}>
+              {sub}
+            </Text>
+          </View>
+        ) : sub ? (
           <Text style={[styles.sub, { color: palette.faint }]} numberOfLines={1}>
             {sub}
           </Text>
@@ -287,6 +305,8 @@ const styles = StyleSheet.create({
   name: { flex: 1, paddingVertical: Spacing.two },
   username: { ...Type.subhead, fontWeight: '500' },
   sub: { ...Type.caption, marginTop: 1 },
+  uniLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one + 2, marginTop: 2 },
+  uniName: { flexShrink: 1, marginTop: 0 },
   score: { ...Type.subhead, fontWeight: '600' },
   pinned: { borderTopWidth: StyleSheet.hairlineWidth },
 });

@@ -117,6 +117,9 @@ export const Medals = {
   ink: '#16181D',
 } as const;
 
+/** The white tile a firm or university logo sits on, in both schemes: logos are drawn for white. */
+export const LogoTileFill = '#FFFFFF';
+
 /**
  * The "Continue with Google" button's colours, from Google's sign-in branding guidelines:
  * the light theme (white fill, grey edge, near black text) and the dark one. The multicolour

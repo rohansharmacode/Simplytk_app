@@ -1416,6 +1416,18 @@ describe('Ranks', () => {
     expect(screen.getByLabelText('You: rank 2, UCL, 90 pts')).toBeTruthy();
   });
 
+  it('shows each university’s logo from simplytk.com, and its initials when it fails to load', async () => {
+    await launch('/ranks?board=universities');
+    const logo = screen.getByTestId('uni-logo-image:LSE');
+    expect(logo.props.source).toEqual({ uri: 'https://simplytk.com/uni-logos/lse.png' });
+    expect(screen.getAllByTestId('uni-logo:UCL').length).toBeGreaterThan(0);
+    await act(async () => {
+      fireEvent(logo, 'error');
+    });
+    expect(screen.getByTestId('uni-monogram:LSE')).toBeTruthy();
+    expect(screen.getAllByTestId('uni-logo:UCL').length).toBeGreaterThan(0);
+  });
+
   it('shows the weekly league from a link', async () => {
     await launch('/ranks?board=league');
     expect(screen.getByText('rohan (you)')).toBeTruthy();
