@@ -118,6 +118,16 @@ export const Medals = {
 } as const;
 
 /**
+ * The "Continue with Google" button's colours, from Google's sign-in branding guidelines:
+ * the light theme (white fill, grey edge, near black text) and the dark one. The multicolour
+ * "G" (assets/images/google-g.png) is the same on both and is never recoloured.
+ */
+export const GoogleButtonColors = {
+  light: { fill: '#FFFFFF', edge: '#747775', text: '#1F1F1F' },
+  dark: { fill: '#131314', edge: '#8E918F', text: '#E3E3E3' },
+} as const;
+
+/**
  * The weekly league's tier colours, as the website's TierBadge (src/components/league-card.tsx):
  * Tailwind's amber-800, slate-600, the site's gold-deep, sky-700 and violet-700 in light mode,
  * their 300 tints (and the dark gold-deep) in dark mode. For crests and the tier ladder; a
