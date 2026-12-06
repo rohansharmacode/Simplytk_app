@@ -49,6 +49,12 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
   and read as selected). Result card: caption, 64 pt tabular number, one detail line.
+- Assessment-style drills (a fixed set of items on one clock, like the site's OA drills):
+  `RunShell` with `RunStatus` (progress left, mono clock right), `SkipRow` and a review of
+  missed items in `ReviewCard`s under the result. A pick lights the right answer in
+  `tintSoft` and a wrong one in `dangerSoft`. Figures are drawn with `VectorArt` from shape
+  lists in `src/lib/drills/figures.ts` (no SVG library); their colours are content and stay
+  fixed in both schemes.
 
 ## Motion
 

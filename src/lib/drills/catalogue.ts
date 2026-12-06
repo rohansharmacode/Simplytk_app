@@ -43,12 +43,12 @@ export const DRILL_GROUPS: DrillGroup[] = [
     drills: [
       { slug: 'switch', title: 'Switch', blurb: 'Name the four digit operator that rearranged one row into another.' },
       { slug: 'operators', title: 'Operators', blurb: 'Run the shapes through the operators and fill the gap.' },
-      { slug: 'inductive-reasoning', title: 'Inductive Reasoning', blurb: 'Nine tiles, one breaks the hidden rule. Find it.' },
-      { slug: 'motion', title: 'Motion', blurb: 'Slide the blocks and get the ball to the exit in the fewest moves.' },
-      { slug: 'figure-series', title: 'Figure Series', blurb: 'Four figures in a row. Work out the rules and pick the fifth.' },
-      { slug: 'logical-statements', title: 'Logical Statements', blurb: 'Always, sometimes or never true?' },
-      { slug: 'verbal-statements', title: 'Verbal Statements', blurb: 'Six tabs of text about one company: true, false or cannot say.' },
-      { slug: 'situational-strengths', title: 'Situational Strengths', blurb: 'Rank four responses to a spring week scenario.' },
+      { slug: 'inductive-reasoning', title: 'Inductive Reasoning', blurb: 'Nine tiles, one breaks the hidden rule. Find it.', native: true },
+      { slug: 'motion', title: 'Motion', blurb: 'Slide the blocks and get the ball to the exit in the fewest moves.', native: true },
+      { slug: 'figure-series', title: 'Figure Series', blurb: 'Four figures in a row. Work out the rules and pick the fifth.', native: true },
+      { slug: 'logical-statements', title: 'Logical Statements', blurb: 'Always, sometimes or never true?', native: true },
+      { slug: 'verbal-statements', title: 'Verbal Statements', blurb: 'Six tabs of text about one company: true, false or cannot say.', native: true },
+      { slug: 'situational-strengths', title: 'Situational Strengths', blurb: 'Rank four responses to a spring week scenario.', native: true },
       { slug: 'capp-style-assessment', title: 'Capp-Style Assessment', blurb: 'One sitting in the reported shape of the Rothschild & Co OA.' },
       { slug: 'balloons', title: 'Balloons', blurb: 'Pump for five cents, collect before it bursts.' },
       { slug: 'pymetrics-style-games', title: 'Pymetrics-Style Games', blurb: 'Nine short games in the pymetrics format.' },
@@ -62,6 +62,9 @@ export const DRILL_GROUPS: DrillGroup[] = [
       { slug: 'sequence-memory', title: 'Sequence Memory', blurb: 'Repeat a growing pattern of squares in order.', native: true },
       { slug: 'visual-memory', title: 'Visual Memory', blurb: 'Memorise flashed tiles on a grid that keeps growing.', native: true },
       { slug: 'chimp-test', title: 'Chimp Test', blurb: 'Numbers appear, then hide. Tap them in ascending order.', native: true },
+      // In the site's nav (Cognitive) though not on /explore; played natively here.
+      { slug: 'grid-gap', title: 'Grid Gap', blurb: 'Fill the question mark: no shape repeats in a row or column.', native: true },
+      { slug: 'digit-match', title: 'Digit Match', blurb: 'Pick the exact copy of the code before the clock runs out.', native: true },
     ],
   },
 ];

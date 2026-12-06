@@ -66,6 +66,19 @@ describe('hrefForSitePath', () => {
   it('opens drills the app has natively in the app', () => {
     expect(hrefForSitePath('/mental-maths')).toBe('/play/mental-maths');
     expect(hrefForSitePath('/fast-fractions?ref=email')).toBe('/play/fast-fractions');
+    // The reasoning drills.
+    for (const slug of [
+      'inductive-reasoning',
+      'motion',
+      'figure-series',
+      'logical-statements',
+      'verbal-statements',
+      'situational-strengths',
+      'digit-match',
+      'grid-gap',
+    ]) {
+      expect(hrefForSitePath(`/${slug}`)).toBe(`/play/${slug}`);
+    }
     // Not ported yet: the site's page.
     expect(hrefForSitePath('/sequences')).toBe(page('/sequences'));
   });
