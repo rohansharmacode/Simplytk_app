@@ -193,6 +193,23 @@ text on iOS.
   the only one, on a flat `Card`: a sentence case `Kicker` caption, the `score` number
   counting up, the detail lines, then the best, or a trophy and "New personal best" in green
   text (a label, not a pill). Never draw a result card by hand.
+- Profile pictures (`src/components/avatar.tsx`): `Avatar` is the website's AvatarCircle, the
+  chosen colour's gradient (`AvatarGradients`, the site's fixed stops, the same in both
+  schemes) with the initials or an emoji in white, or the uploaded photo over it, which falls
+  back to the initials if it fails to load. `MyAvatar` is the student's own; `AccountButton`
+  puts it in Home's bar in place of the person glyph (30 pt in the bar, 42 pt off it). More's
+  account card shows it at 48 pt and Account settings at 72 pt, beside Choose a photo and
+  Remove photo (secondary buttons), over two rows of 40 pt round choices: the colours (a
+  2 pt `tint` ring on the chosen one) and the initials and emoji (`tintSoft` fill on the
+  chosen one).
+- University badges (`src/components/uni-badge.tsx`): `UniBadge` is the site's badge, the
+  university's own icon on a white tile (`LogoTileFill`, hairline `hair` edge, corners 22% of
+  its size) or its monogram in `tint` on `tintSoft` where there is none or it fails to load.
+  28 pt before the name on a university board's row, 16 pt before a player's university line.
+  Hidden from screen readers, as the name is written beside it.
+- The Google button on sign-in follows Google's branding, not the app's: the multicolour "G"
+  (`assets/images/google-g.png`) beside "Continue with Google" on `GoogleButtonColors` (white
+  with a grey edge, or Google's dark fill in dark mode), the Apple button's height and corners.
 - League tiers (`src/components/tier-crest.tsx`): `TierCrest` is the site's medal as a line
   icon in the tier's colour on a round tile of its 14% tint, shaped like an `IconTile`, no ring
   (`TierColors` in theme.ts, the website's TierBadge colours), read out as "Gold league, tier 3
