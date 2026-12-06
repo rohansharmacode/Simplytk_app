@@ -10,7 +10,7 @@ import { placeNumbers } from '@/lib/drills/chimp-test';
 import { drawCaseExhibits } from '@/lib/interviews/case-exhibits';
 import { drawCaseMathsQuestions } from '@/lib/interviews/case-maths';
 import { shareFile } from '@/lib/files';
-import { openOutside } from '@/lib/open';
+import { openOutside, shareLink } from '@/lib/open';
 import { syncPushToken } from '@/lib/push';
 import * as Session from '@/lib/session';
 import { setSessionForTests } from '@/lib/session';
@@ -571,6 +571,30 @@ describe('Tracker', () => {
     expect(app.getPathname()).toBe(`/opening/${ID}`);
     await press('Apply on the firm’s site');
     expect(openOutside).toHaveBeenCalledWith('https://careers.gs.com/spring', 'browser');
+  });
+
+  it('holds the same actions in the card menu and its screen reader actions', async () => {
+    const { app } = await launch('/tracker');
+    const card = screen.getByLabelText(/^Goldman Sachs Spring Week 2027, /);
+    expect(card.props.accessibilityActions.map((action: { name: string }) => action.name)).toEqual(['star', 'apply', 'share']);
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText('Menu: Share')[0]);
+    });
+    expect(shareLink).toHaveBeenCalledWith({
+      title: 'Goldman Sachs Spring Week 2027',
+      url: expect.stringMatching(new RegExp(`^https://simplytk\\.com/openings/.+-${ID}$`)),
+    });
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText('Menu: Open apply link')[0]);
+    });
+    expect(openOutside).toHaveBeenCalledWith('https://careers.gs.com/spring', 'browser');
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText('Menu: Star')[0]);
+    });
+    await flush();
+    expect(Queries.star).toHaveBeenCalledWith(ID);
+    expect(screen.getAllByLabelText('Menu: Unstar').length).toBeGreaterThan(0);
+    expect(app.getPathname()).toBe('/tracker');
   });
 });
 

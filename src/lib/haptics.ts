@@ -27,3 +27,10 @@ export function hapticFinished() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(ignore);
   }
 }
+
+/** Android's long-press tick, for a menu opened by holding (iOS menus make their own). */
+export function hapticLongPress() {
+  if (Platform.OS === 'android') {
+    Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press).catch(ignore);
+  }
+}

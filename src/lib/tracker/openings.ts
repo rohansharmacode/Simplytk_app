@@ -3,6 +3,8 @@
  * order openings are shown in. The queries that use it are in ./queries.ts.
  */
 
+import { SITE_ORIGIN } from '@/lib/site';
+
 /** The markets simplytk.com tracks (scraper/region.ts on the website). */
 export const REGIONS = ['uk', 'us', 'in', 'ch', 'gcc', 'au', 'de', 'nl', 'sg', 'hk'] as const;
 export type Region = (typeof REGIONS)[number];
@@ -171,4 +173,20 @@ export function isOpeningId(value: string): boolean {
 export function openingIdFromSlug(slug: string): string | null {
   const id = slug.slice(-36);
   return isOpeningId(id) ? id.toLowerCase() : null;
+}
+
+function slugPart(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/g, '');
+}
+
+/** The opening's page on simplytk.com, for sharing (src/lib/opening-slug.ts there). */
+export function openingUrl(opening: { id: string; title: string; companies: { slug: string } | null }) {
+  const readable = [opening.companies?.slug ?? 'opening', slugPart(opening.title)].filter(Boolean).join('-');
+  return `${SITE_ORIGIN}/openings/${readable}-${opening.id}`;
 }

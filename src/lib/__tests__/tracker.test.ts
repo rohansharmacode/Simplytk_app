@@ -7,6 +7,7 @@ import {
   DEFAULT_FILTERS,
   firmSearchTerm,
   openingIdFromSlug,
+  openingUrl,
   typeLabel,
   upcomingStarred,
 } from '../tracker/openings';
@@ -92,5 +93,15 @@ describe('openingIdFromSlug', () => {
       '0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b',
     );
     expect(openingIdFromSlug('citadel-quant')).toBeNull();
+  });
+});
+
+describe('openingUrl', () => {
+  it('builds the shared page link, which reads back to the same id', () => {
+    const id = '0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b';
+    const url = openingUrl({ id, title: 'Spring Week & Insight 2027', companies: { slug: 'gs' } });
+    expect(url).toBe(`https://simplytk.com/openings/gs-spring-week-and-insight-2027-${id}`);
+    expect(openingIdFromSlug(url.split('/openings/')[1])).toBe(id);
+    expect(openingUrl({ id, title: '', companies: null })).toBe(`https://simplytk.com/openings/opening-${id}`);
   });
 });
