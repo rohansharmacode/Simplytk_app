@@ -3,15 +3,17 @@ import { useCallback } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY, REFRESH_ERROR_TEXT } from '@/components/load-state';
+import { RepNote } from '@/components/mascot/rep';
 import { FirmLogo } from '@/components/opening-card';
 import { openStageSheet, useSheetHandoff } from '@/components/stage-sheet';
 import { Text } from '@/components/text';
-import { Button, Empty, Group, Hero, HeroStats, Kicker, Loading, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Loading, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { usePalette } from '@/hooks/use-palette';
 import { useLoad } from '@/hooks/use-load';
 import { describe, fetchApplications, removeApplication, setStage, type Application } from '@/lib/applications/queries';
 import { starredFirst } from '@/lib/applications/edit';
 import { funnel, groupByStage, STAGE_LABELS, STAGE_TONES, stageOf, type ApplicationStage } from '@/lib/applications/stages';
+import { firstApplicationCue } from '@/lib/mascot';
 import { openOutside } from '@/lib/open';
 import { hideSplash } from '@/lib/splash';
 import { deadlineLabel } from '@/lib/tracker/openings';
@@ -93,6 +95,7 @@ export default function ApplicationsScreen() {
   const now = new Date();
   const counts = data ? funnel(data) : null;
   const sections = data ? groupByStage(data) : [];
+  const firstApplication = data ? firstApplicationCue(data.length) : null;
 
   // The stage sheet for one row, with the row's other actions under the stages.
   function edit(application: Application) {
@@ -187,41 +190,49 @@ export default function ApplicationsScreen() {
           }
         />
       ) : (
-        sections.map((section) => (
-          <View key={section.key} style={styles.section}>
-            <SectionHeader
-              title={section.title}
-              icon={SECTION_ICONS[section.key]}
-              tone={STAGE_TONES[stageOf(section.rows[0])]}
-              count={section.rows.length}
-            />
-            <Group>
-              {starredFirst(section.rows).map((application) => {
-                const info = describe(application);
-                const stage = stageOf(application);
-                const deadline =
-                  stage === 'not_started' && application.jobs?.deadline ? deadlineLabel(application.jobs.deadline, now).text : null;
-                return (
-                  <Row
-                    key={application.id}
-                    leading={
-                      <FirmLogo
-                        size={36}
-                        opening={{ companies: application.jobs?.companies ?? { name: info.firm, logo_url: null } }}
-                      />
-                    }
-                    title={info.firm}
-                    subtitle={[application.starred ? 'Starred' : null, info.title, deadline].filter(Boolean).join(' · ')}
-                    // The stage opens the quick stage sheet; the row opens everything else.
-                    pill={{ label: STAGE_LABELS[stage], tone: STAGE_TONES[stage], onPress: () => edit(application) }}
-                    chevron
-                    onPress={() => router.push({ pathname: '/application/[id]', params: { id: application.id } })}
-                  />
-                );
-              })}
-            </Group>
-          </View>
-        ))
+        <>
+          {/* The first application in the tracker gets a cheer; after that the list speaks for itself. */}
+          {!events && firstApplication ? (
+            <Card>
+              <RepNote pose={firstApplication.pose} line={firstApplication.line} color={palette.text} />
+            </Card>
+          ) : null}
+          {sections.map((section) => (
+            <View key={section.key} style={styles.section}>
+              <SectionHeader
+                title={section.title}
+                icon={SECTION_ICONS[section.key]}
+                tone={STAGE_TONES[stageOf(section.rows[0])]}
+                count={section.rows.length}
+              />
+              <Group>
+                {starredFirst(section.rows).map((application) => {
+                  const info = describe(application);
+                  const stage = stageOf(application);
+                  const deadline =
+                    stage === 'not_started' && application.jobs?.deadline ? deadlineLabel(application.jobs.deadline, now).text : null;
+                  return (
+                    <Row
+                      key={application.id}
+                      leading={
+                        <FirmLogo
+                          size={36}
+                          opening={{ companies: application.jobs?.companies ?? { name: info.firm, logo_url: null } }}
+                        />
+                      }
+                      title={info.firm}
+                      subtitle={[application.starred ? 'Starred' : null, info.title, deadline].filter(Boolean).join(' · ')}
+                      // The stage opens the quick stage sheet; the row opens everything else.
+                      pill={{ label: STAGE_LABELS[stage], tone: STAGE_TONES[stage], onPress: () => edit(application) }}
+                      chevron
+                      onPress={() => router.push({ pathname: '/application/[id]', params: { id: application.id } })}
+                    />
+                  );
+                })}
+              </Group>
+            </View>
+          ))}
+        </>
       )}
 
       {error && data ? <Text style={[styles.error, { color: palette.danger }]}>{REFRESH_ERROR_TEXT}</Text> : null}

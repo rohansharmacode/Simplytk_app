@@ -5,11 +5,13 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Figure, Note, SummaryCard, WidgetCard } from '@/components/home-widgets/card';
 import { LiveWidget } from '@/components/home-widgets/live';
 import { openFeature } from '@/components/home-widgets/open-feature';
+import { RepNote } from '@/components/mascot/rep';
 import { OpeningCard } from '@/components/opening-card';
 import { StreakStrip } from '@/components/streak-strip';
 import { Text } from '@/components/text';
 import {
   Button,
+  Card,
   Carousel,
   Empty,
   Group,
@@ -29,6 +31,7 @@ import type { useDaily } from '@/lib/daily/store';
 import { WIDGETS, type WidgetSize } from '@/lib/home-widgets/layout';
 import { leagueSummary, loadingSummary, starredDeadlineSummary } from '@/lib/home-widgets/summaries';
 import { TIER_LABELS } from '@/lib/leaderboard';
+import { caughtUpCue, REP_MIN } from '@/lib/mascot';
 import { openOutside } from '@/lib/open';
 import { daysUntil, expectedStatus } from '@/lib/openings/expected';
 import { fetchExpected } from '@/lib/openings/queries';
@@ -131,9 +134,22 @@ function DailyWidget({ data }: { data: HomeData }) {
 }
 
 function AttentionWidget({ data }: { data: HomeData }) {
+  const palette = usePalette();
   const { streak } = data.daily;
   const attention = data.closingSoon.length + (data.streakAtRisk ? 1 : 0);
-  if (attention === 0) return null;
+  if (attention === 0) {
+    // Nothing closing and today played: a small Rep says so, once the stars are in.
+    const clear = data.starredLoaded && streak ? caughtUpCue(attention, streak.playedToday) : null;
+    if (!clear) return null;
+    return (
+      <View style={styles.section}>
+        <SectionHeader title="Needs attention" icon={{ ios: 'bell.fill', android: 'notifications' }} tone="amber" />
+        <Card>
+          <RepNote pose={clear.pose} line={clear.line} color={palette.textSecondary} size={REP_MIN} />
+        </Card>
+      </View>
+    );
+  }
   return (
     <View style={styles.section}>
       <SectionHeader title="Needs attention" icon={{ ios: 'bell.fill', android: 'notifications' }} tone="amber" count={attention} />
@@ -246,6 +262,7 @@ function StarredWidget({ data }: { data: HomeData }) {
       />
       {!data.starredLoaded ? null : upcoming.length === 0 ? (
         <Empty
+          mascot={false}
           title="Star the openings you want"
           body="They show here, nearest deadline first, and you get a notification before each one closes."
           action={<Button variant="secondary" label="Browse the tracker" onPress={() => router.navigate('/tracker')} />}

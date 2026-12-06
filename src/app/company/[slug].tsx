@@ -77,6 +77,7 @@ export default function CompanyScreen() {
           <SectionHeader title="Live openings" count={data.open.length} />
           {data.open.length === 0 ? (
             <Empty
+              mascot={false}
               title="Nothing live right now"
               body="Star this firm’s openings in the tracker when they appear, or send us a link we’re missing."
               action={<Button variant="secondary" label="Submit an opening" onPress={() => router.push('/submit-opening')} />}

@@ -21,12 +21,14 @@ import Reanimated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, wit
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardRoom } from '@/components/keyboard-room';
+import { Rep } from '@/components/mascot/rep';
 import { PressableScale } from '@/components/pressable-scale';
 import { CenteredText, Text } from '@/components/text';
 import { cardShadow, Press, Radius, Readable, Spacing, Tabular, type Tone, toneColors, Type } from '@/constants/theme';
 import { usePalette, useScheme } from '@/hooks/use-palette';
 import { isWide } from '@/lib/adaptive';
 import { hapticSelect } from '@/lib/haptics';
+import { emptyCue, emptyKindFor, RepSize, type EmptyKind } from '@/lib/mascot';
 
 /**
  * The pieces every native screen is built from: Apple's navigation (native tabs, large titles,
@@ -898,12 +900,33 @@ export function Stat({ value, label, color }: { value: string; label: string; co
   );
 }
 
-export function Empty({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
+/**
+ * A screen or list with nothing in it yet. Rep points the way above the title on a main empty
+ * state; a failed load or a page that isn't there stays plain (see `emptyCue`). Pass
+ * `mascot={false}` for an empty state inside a section or a small card, where Rep would crowd it.
+ */
+export function Empty({
+  title,
+  body,
+  action,
+  kind,
+  mascot = true,
+}: {
+  title: string;
+  body?: string;
+  action?: ReactNode;
+  /** What the empty state is about; read from the title when left out. */
+  kind?: EmptyKind;
+  mascot?: boolean;
+}) {
   const palette = usePalette();
+  const cue = emptyCue(kind ?? emptyKindFor(title));
+  const text = body ?? cue?.line;
   return (
     <Card style={styles.empty}>
+      {mascot && cue ? <Rep pose={cue.pose} size={RepSize.empty} style={styles.emptyRep} /> : null}
       <Text style={[styles.emptyTitle, { color: palette.text }]}>{title}</Text>
-      {body ? <Text style={[styles.body, { color: palette.textSecondary }]}>{body}</Text> : null}
+      {text ? <Text style={[styles.body, { color: palette.textSecondary }]}>{text}</Text> : null}
       {action}
     </Card>
   );
@@ -1305,6 +1328,10 @@ const styles = StyleSheet.create({
   empty: {
     alignItems: 'center',
     paddingVertical: Spacing.five,
+  },
+  emptyRep: {
+    alignSelf: 'center',
+    marginTop: -Spacing.two,
   },
   emptyTitle: {
     ...Type.headline,

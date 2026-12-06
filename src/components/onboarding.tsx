@@ -3,12 +3,14 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { Rep } from '@/components/mascot/rep';
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { IconTile, type Icon } from '@/components/ui';
 import { Moment, Press, Radius, Spacing, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { packRows, WIDGETS, type HomeLayout } from '@/lib/home-widgets/layout';
+import type { RepCue } from '@/lib/mascot';
 
 /**
  * The pieces of the first-launch setup (src/app/welcome.tsx), after the website's /welcome:
@@ -70,6 +72,24 @@ export function OptionCard({
         size={22}
       />
     </PressableScale>
+  );
+}
+
+/**
+ * Rep with a friendly line for the step, in a speech bubble on the card fill. Rep is decorative;
+ * the bubble's text is read out. Kept small, so the question stays the page's headline.
+ */
+export function RepSays({ cue, size = 88 }: { cue: RepCue; size?: number }) {
+  const palette = usePalette();
+  return (
+    <View style={styles.says}>
+      <Rep pose={cue.pose} size={size} />
+      <View style={[styles.bubble, { backgroundColor: palette.surface }]}>
+        {/* The bubble's tail, pointing back at Rep. */}
+        <View style={[styles.tail, { backgroundColor: palette.surface }]} />
+        <Text style={[styles.bubbleText, { color: palette.text }]}>{cue.line}</Text>
+      </View>
+    </View>
   );
 }
 
@@ -142,6 +162,32 @@ export function HomePreview({ layout }: { layout: HomeLayout }) {
 }
 
 const styles = StyleSheet.create({
+  says: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  bubble: {
+    flex: 1,
+    minWidth: 0,
+    borderRadius: Radius.card,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+  },
+  tail: {
+    position: 'absolute',
+    left: -5,
+    top: '50%',
+    marginTop: -6,
+    width: 12,
+    height: 12,
+    borderRadius: 2,
+    transform: [{ rotate: '45deg' }],
+  },
+  bubbleText: {
+    ...Type.subhead,
+    fontWeight: '500',
+  },
   option: {
     minHeight: 52,
     flexDirection: 'row',

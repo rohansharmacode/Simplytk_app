@@ -4,7 +4,7 @@ import { BackHandler, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { Easing, FadeInLeft, FadeInRight, ReduceMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { HomePreview, OptionCard, StepProgress } from '@/components/onboarding';
+import { HomePreview, OptionCard, RepSays, StepProgress } from '@/components/onboarding';
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Button, Kicker, useLargeText } from '@/components/ui';
@@ -12,6 +12,7 @@ import { Press, Spacing, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hapticFinished } from '@/lib/haptics';
 import { WIDGETS, type HomeLayout } from '@/lib/home-widgets/layout';
+import { onboardingCue } from '@/lib/mascot';
 import { saveLayout } from '@/lib/home-widgets/store';
 import {
   AIM_OPTIONS,
@@ -154,6 +155,7 @@ export default function WelcomeScreen() {
         contentContainerStyle={[styles.content, styles.column, { paddingBottom: Spacing.six }]}
         showsVerticalScrollIndicator={false}>
         <Animated.View key={step} entering={direction === 'forward' ? forward : backward} style={styles.step}>
+          <RepSays cue={onboardingCue(step, { redo: !!saved })} />
           <View style={styles.heading}>
             <Kicker color={palette.tint}>{eyebrow}</Kicker>
             <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>

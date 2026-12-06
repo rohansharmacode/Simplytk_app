@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { LOAD_ERROR_TEXT } from '@/components/load-state';
+import { RepNote } from '@/components/mascot/rep';
 import { StreakStrip } from '@/components/streak-strip';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Loading, Row, Screen, SectionHeader, Title } from '@/components/ui';
@@ -10,6 +11,7 @@ import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { formatDuration } from '@/lib/daily/answers';
 import { refreshDaily, useDaily } from '@/lib/daily/store';
+import { streakCue } from '@/lib/mascot';
 import { hideSplash } from '@/lib/splash';
 
 /** Today's challenge: start it, or see how it went, with the streak underneath. */
@@ -32,6 +34,8 @@ export default function DailyScreen() {
   }
 
   const result = daily?.result ?? null;
+  // Rep under the week: a cheer for a streak kept today, kind words for one that was missed.
+  const streakNote = streak ? streakCue(streak) : null;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -93,6 +97,7 @@ export default function DailyScreen() {
             {streak.atRisk ? (
               <Text style={[styles.body, { color: palette.warning }]}>Play today to keep your streak.</Text>
             ) : null}
+            {streakNote ? <RepNote pose={streakNote.pose} line={streakNote.line} color={palette.textSecondary} /> : null}
           </Card>
         </>
       ) : null}

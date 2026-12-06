@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BadgeWall, CvScoreCard, QuestCard, ReadinessCard, WeeklyTargetCard } from '@/components/progress-panels';
+import { RepNote } from '@/components/mascot/rep';
 import { StreakStrip } from '@/components/streak-strip';
 import { TierCrest } from '@/components/tier-crest';
 import { Text } from '@/components/text';
@@ -14,6 +15,7 @@ import { fetchApplications } from '@/lib/applications/queries';
 import { funnel } from '@/lib/applications/stages';
 import { refreshDaily, useDaily } from '@/lib/daily/store';
 import { progressFrom } from '@/lib/dashboard/progress';
+import { streakCue } from '@/lib/mascot';
 import { fetchCvScores } from '@/lib/dashboard/queries';
 import { sentThisWeek, weeklyTargetOf } from '@/lib/dashboard/weekly-target';
 import { TIER_LABELS, timeLeft, zoneLabel } from '@/lib/leaderboard';
@@ -65,6 +67,8 @@ export default function ProgressScreen() {
   const starred = upcomingStarred(stars.list ?? [], now);
   const closingSoon = starred.filter((o) => o.deadline && daysLeft(o.deadline, now) >= 0 && daysLeft(o.deadline, now) <= 7).length;
   const played = streak ? streak.week.filter((d) => d.played).length : null;
+  // A missed streak gets Rep's kind word in the streak's card; a kept one speaks for itself here.
+  const missed = streak ? streakCue(streak) : null;
   const summary = progress.data ? progressFrom(progress.data) : null;
   // The target lives on the student's focus, so it shows once they have one (as on the site).
   const weeklyTarget = progress.data ? weeklyTargetOf(progress.data.focus) : undefined;
@@ -81,6 +85,7 @@ export default function ProgressScreen() {
         </Text>
         {/* The week sits in the streak's own card, as on the site's streak panel. */}
         {streak ? <StreakStrip streak={streak} height={30} /> : null}
+        {missed?.pose === 'sad' ? <RepNote pose="sad" line={missed.line} color={palette.textSecondary} /> : null}
         <HeroStats
           stats={[
             { value: streak ? String(streak.best) : '–', label: 'Best streak' },

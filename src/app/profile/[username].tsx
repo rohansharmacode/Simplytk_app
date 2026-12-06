@@ -101,7 +101,7 @@ export default function ProfileScreen() {
           )}
 
           {isEmptyProfile(data) ? (
-            <Empty title="Nothing here yet" body={`${data.username} hasn’t played a ranked drill or added anything to show.`} />
+            <Empty mascot={false} title="Nothing here yet" body={`${data.username} hasn’t played a ranked drill or added anything to show.`} />
           ) : null}
 
           {data.games ? (

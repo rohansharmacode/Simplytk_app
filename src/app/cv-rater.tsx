@@ -222,7 +222,7 @@ export default function CvRaterScreen() {
             <>
               <SectionHeader title="Your CVs" icon={{ ios: 'folder.fill', android: 'folder' }} count={locker.length} />
               {locker.length === 0 ? (
-                <Empty title="No CVs saved yet" body="Rated CVs are saved here." />
+                <Empty mascot={false} title="No CVs saved yet" body="Rated CVs are saved here." />
               ) : (
                 <>
                   <Note text={fileAction.error} tone="error" />

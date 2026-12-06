@@ -7,12 +7,13 @@ import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withS
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LOAD_ERROR_TEXT } from '@/components/load-state';
+import { Rep } from '@/components/mascot/rep';
 import { CountUpText, SettleIn } from '@/components/motion';
 import { NumberPad, type PadKey } from '@/components/number-pad';
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Button, Card, Kicker, Loading } from '@/components/ui';
-import { Moment, MonoFont, Press, Radius, Spacing, Tabular } from '@/constants/theme';
+import { Moment, MonoFont, Press, Radius, Spacing, Tabular, Type } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import {
@@ -27,6 +28,7 @@ import {
 } from '@/lib/daily/answers';
 import { refreshDaily } from '@/lib/daily/store';
 import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
+import { dailyDoneCue, RepSize } from '@/lib/mascot';
 import {
   getDaily,
   SiteApiMissing,
@@ -399,26 +401,34 @@ function SkipButton({ onPress }: { onPress: () => void }) {
 
 function Finished({ result, problems, number }: { result: DailyResult; problems: DailyProblem[]; number: number }) {
   const palette = usePalette();
+  const cheer = dailyDoneCue(result.score, result.total);
   return (
     <ScrollView contentContainerStyle={styles.finished}>
-      <Kicker>{`Daily #${number} · done`}</Kicker>
-      <View style={styles.scoreRow}>
-        <CountUpText
-          value={result.score}
-          style={[styles.score, Tabular, { color: palette.text }]}
-          accessibilityLabel={`${result.score} out of ${result.total}`}
-        />
-        {/* The score's label already says "out of"; the reader skips the visible "/total". */}
-        <Text
-          style={[styles.score, Tabular, { color: palette.text }]}
-          accessibilityElementsHidden
-          importantForAccessibility="no">
-          /{result.total}
-        </Text>
+      {/* Rep cheers beside the score, the line under it says how the set went. */}
+      <View style={styles.finishedHead}>
+        <View style={styles.finishedScore}>
+          <Kicker>{`Daily #${number} · done`}</Kicker>
+          <View style={styles.scoreRow}>
+            <CountUpText
+              value={result.score}
+              style={[styles.score, Tabular, { color: palette.text }]}
+              accessibilityLabel={`${result.score} out of ${result.total}`}
+            />
+            {/* The score's label already says "out of"; the reader skips the visible "/total". */}
+            <Text
+              style={[styles.score, Tabular, { color: palette.text }]}
+              accessibilityElementsHidden
+              importantForAccessibility="no">
+              /{result.total}
+            </Text>
+          </View>
+        </View>
+        <Rep pose={cheer.pose} size={RepSize.result} />
       </View>
       <Text style={[styles.messageText, Tabular, { color: palette.textSecondary }]}>
         in {formatDuration(result.durationMs)}. Your score is on today’s leaderboard.
       </Text>
+      <Text style={[styles.cheer, { color: palette.text }]}>{cheer.line}</Text>
       <View style={styles.strip} accessibilityLabel={`${result.score} right out of ${result.total}`}>
         {/* The marks land one after another as the score counts, 20 ms apart. */}
         {result.detail.map((mark, i) => (
@@ -588,6 +598,19 @@ const styles = StyleSheet.create({
   finished: {
     paddingVertical: Spacing.four,
     gap: Spacing.three,
+  },
+  finishedHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  finishedScore: {
+    flex: 1,
+    gap: Spacing.one,
+  },
+  cheer: {
+    ...Type.callout,
+    fontWeight: '500',
   },
   scoreRow: {
     flexDirection: 'row',
