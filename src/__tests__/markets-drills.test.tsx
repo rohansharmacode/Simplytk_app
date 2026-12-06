@@ -78,5 +78,47 @@ it('pot odds plays through', async () => {
   await fireEvent.changeText(screen.getByLabelText('Your answer as a percentage'), '999');
   await act(async () => { jest.advanceTimersByTime(121000); });
   expect(screen.getByText('SKIPPED')).toBeTruthy();
-  expect(screen.getByText('Again')).toBeTruthy();
+  expect(screen.getByText('Play again')).toBeTruthy();
+});
+
+// A tap that lands after the deadline, before the clock's timer has fired, must not count.
+describe('taps after time is up', () => {
+  it('make a market forfeits a late quote', async () => {
+    await render(<MakeMarketDrill />);
+    await fireEvent.press(screen.getByText('Easy'));
+    await fireEvent.press(screen.getByText('Start'));
+    await fireEvent.changeText(screen.getByLabelText('Bid, the price you buy at'), '12');
+    await fireEvent.changeText(screen.getByLabelText('Ask, the price you sell at'), '15');
+    jest.setSystemTime(Date.now() + 46_000);
+    await fireEvent.press(screen.getByText('Quote'));
+    expect(screen.getByText('Out of time. Round forfeited.')).toBeTruthy();
+  });
+
+  it('dice markets passes a late trade', async () => {
+    await render(<DiceMarketsDrill />);
+    await fireEvent.press(screen.getByText('Start'));
+    jest.setSystemTime(Date.now() + 16_000);
+    await fireEvent.press(screen.getByText('Buy'));
+    expect(screen.getByText(/· Pass$/)).toBeTruthy();
+  });
+
+  it('fermi misses a late lock in', async () => {
+    await render(<FermiDrill />);
+    await fireEvent.press(screen.getByText('Start'));
+    await fireEvent.changeText(screen.getByLabelText('Lower bound'), '1');
+    await fireEvent.changeText(screen.getByLabelText('Upper bound'), '10,000,000,000,000');
+    jest.setSystemTime(Date.now() + 46_000);
+    await fireEvent.press(screen.getByText('Lock in'));
+    expect(screen.getByText('Missed · +0')).toBeTruthy();
+  });
+
+  it('pot odds ignores a late skip', async () => {
+    await render(<PotOddsDrill />);
+    await fireEvent.press(screen.getByText('Start'));
+    jest.setSystemTime(Date.now() + 121_000);
+    await fireEvent.press(screen.getByText('Skip'));
+    await act(async () => { jest.advanceTimersByTime(121_000); });
+    expect(screen.getByText('Play again')).toBeTruthy();
+    expect(screen.queryByText('SKIPPED')).toBeNull();
+  });
 });

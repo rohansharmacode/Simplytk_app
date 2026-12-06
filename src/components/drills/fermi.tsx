@@ -77,7 +77,11 @@ export function FermiDrill() {
   const reveal = (lowBound: number, highBound: number) => {
     if (!question || phase !== 'answering') return;
     Keyboard.dismiss();
-    const result = scoreFermiAnswer(question, lowBound, highBound);
+    // Locked in after the deadline, before the clock's timer fired: still out of time.
+    const late = deadline !== null && Date.now() >= deadline;
+    const result = late
+      ? scoreFermiAnswer(question, Number.NaN, Number.NaN)
+      : scoreFermiAnswer(question, lowBound, highBound);
     setLast(result);
     if (result.captured) {
       setCaptures((n) => n + 1);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BATTERY_GAMES } from '@/components/drills/battery-games';
 import { Text } from '@/components/text';
@@ -37,6 +38,7 @@ type Props = {
 export function BatteryRun({ slug, intro, strongRun, games }: Props) {
   const palette = usePalette();
   const headerInset = useHeaderInset();
+  const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>('intro');
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<BatteryResult[]>([]);
@@ -97,7 +99,7 @@ export function BatteryRun({ slug, intro, strongRun, games }: Props) {
         <ScrollView
           key={index}
           style={styles.flex}
-          contentContainerStyle={styles.board}
+          contentContainerStyle={[styles.board, { paddingBottom: Spacing.six + insets.bottom }]}
           keyboardShouldPersistTaps="handled">
           <Game onDone={finishGame} seconds={game.seconds} />
         </ScrollView>

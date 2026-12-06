@@ -76,7 +76,11 @@ export function PotOddsDrill() {
     setInput('');
   };
 
+  // Past the deadline, before the clock's timer fires to end the run: nothing counts.
+  const outOfTime = () => deadline === null || Date.now() >= deadline;
+
   const onChangeText = (text: string) => {
+    if (outOfTime()) return;
     const digits = cleanPercent(text);
     if (digits !== '' && shouldAdvance(digits, problem.band)) {
       hapticCorrect();
@@ -89,6 +93,7 @@ export function PotOddsDrill() {
 
   /** Give up on this one: it goes in the review and the next one comes up. */
   const skip = () => {
+    if (outOfTime()) return;
     setMisses((m) => addMiss(m, problem));
     moveOn();
   };
@@ -178,7 +183,7 @@ export function PotOddsDrill() {
         'A maths drill, not a gambling product. Nothing is staked and nothing is won.',
       ]}
       bestNote={best !== null ? `Your best: ${best}` : 'No score yet'}
-      startLabel={phase === 'finished' ? 'Again' : 'Start'}
+      startLabel={phase === 'finished' ? 'Play again' : 'Start'}
       onStart={start}
     />
   );

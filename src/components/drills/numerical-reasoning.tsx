@@ -98,7 +98,8 @@ export function NumericalReasoningDrill() {
     // An event handler, never called while rendering; the compiler can't tell here.
     // eslint-disable-next-line react-hooks/purity
     const now = Date.now();
-    if (phase !== 'playing' || !problem || !acceptsAnswer(lastAnswer.current, now)) return;
+    // Out of time, the clock's next tick ends the run; nothing counts in between.
+    if (phase !== 'playing' || !problem || now >= endsAt.current || !acceptsAnswer(lastAnswer.current, now)) return;
     lastAnswer.current = now;
     const next = answerNumerical(tally, problem, picked);
     if (index + 1 >= problems.length) {

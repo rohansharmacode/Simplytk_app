@@ -1,5 +1,6 @@
 /** Plays the native Arctic Shores-Style Tasks battery and each of its tasks on fake timers. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ArcticShoresStyleTasksDrill } from '@/components/drills/arctic-shores-style-tasks';
 import { ArrowsTask } from '@/components/drills/arctic/arctic-arrows';
@@ -24,7 +25,13 @@ import {
   generateArcticSession,
   type ArcticSession,
 } from '@/lib/drills/site/arctic-tasks';
-import type { ComponentType } from 'react';
+import type { ComponentType, ReactNode } from 'react';
+
+/** The play screens pad their scroll views by the home indicator's inset. */
+const SAFE_METRICS = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } };
+const Safe = ({ children }: { children: ReactNode }) => (
+  <SafeAreaProvider initialMetrics={SAFE_METRICS}>{children}</SafeAreaProvider>
+);
 
 // Each test runs a whole task on fake timers, which can pass 5 seconds when every suite runs at once.
 jest.setTimeout(30_000);
@@ -173,7 +180,7 @@ it('plays team sales and prediction to the end', async () => {
 });
 
 it('runs the battery from the setup card through every brief to a result', async () => {
-  await render(<ArcticShoresStyleTasksDrill />);
+  await render(<ArcticShoresStyleTasksDrill />, { wrapper: Safe });
   expect(screen.getByText('Twelve tasks, about 25 minutes')).toBeTruthy();
   await fireEvent.press(screen.getByText('Start'));
   expect(screen.getByText('TASK 1 OF 12')).toBeTruthy();

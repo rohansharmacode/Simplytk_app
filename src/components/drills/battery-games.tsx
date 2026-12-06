@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type AccessibilityActionEvent, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
 import { Text } from '@/components/text';
@@ -127,6 +127,13 @@ function useClock(seconds: number, points: () => number, onDone: (points: number
   }, [seconds]);
 }
 
+/**
+ * The timing games act on touch down, which a screen reader's double tap never sends, so
+ * their panels take the activate action too.
+ */
+const ACTIVATE = [{ name: 'activate' as const }];
+const isActivate = (event: AccessibilityActionEvent) => event.nativeEvent.actionName === 'activate';
+
 /* -------------------------------------------------------------------- Number Box */
 
 const OPERATORS: readonly (readonly [NumberBoxOperator, string, string])[] = [
@@ -245,7 +252,7 @@ export function NumberBoxGame({ onDone, seconds }: BatteryGameProps) {
       </View>
       <View style={styles.footerRow}>
         <Status>{feedback ?? `${solved} solved`}</Status>
-        <Pressable accessibilityRole="button" onPress={skip} hitSlop={12}>
+        <Pressable accessibilityRole="button" onPress={skip} hitSlop={8} style={styles.linkButton}>
           <Text style={[styles.link, { color: palette.tint }]}>Skip this one</Text>
         </Pressable>
       </View>
@@ -659,6 +666,8 @@ export function IndicatorGame({ onDone }: BatteryGameProps) {
   const [live, setLive] = useState(false);
   const [correct, setCorrect] = useState(0);
   const [message, setMessage] = useState('Wait for green.');
+  // The round a hit was counted for: two fingers landing in one frame count once.
+  const hitRound = useRef(-1);
   const finish = useEffectEvent(() => onDone(correct * INDICATOR_POINTS_PER_HIT));
 
   useEffect(() => {
@@ -684,12 +693,13 @@ export function IndicatorGame({ onDone }: BatteryGameProps) {
   }, [round]);
 
   const tap = () => {
-    if (round >= INDICATOR_ROUNDS) return;
+    if (round >= INDICATOR_ROUNDS || hitRound.current === round) return;
     if (!live) {
       hapticWrong();
       setMessage('Too early. Wait for green.');
       return;
     }
+    hitRound.current = round;
     hapticCorrect();
     setLive(false);
     setCorrect((n) => n + 1);
@@ -703,6 +713,8 @@ export function IndicatorGame({ onDone }: BatteryGameProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={live ? 'Panel is green, tap now' : 'Panel is not green yet'}
+        accessibilityActions={ACTIVATE}
+        onAccessibilityAction={(event) => isActivate(event) && tap()}
         onPressIn={tap}
         style={[styles.panel, { backgroundColor: live ? palette.success : palette.muted }]}>
         <Text style={[styles.panelLabel, { color: live ? palette.onTint : palette.textSecondary }]}>
@@ -779,6 +791,8 @@ export function TrialStream({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Respond"
+        accessibilityActions={ACTIVATE}
+        onAccessibilityAction={(event) => isActivate(event) && respond()}
         onPressIn={respond}
         style={[styles.trialPanel, { backgroundColor: background }]}>
         {index < total ? renderTrial(index) : null}
@@ -870,6 +884,8 @@ export function ActivateGame({ onDone }: BatteryGameProps) {
   const [trackWidth, setTrackWidth] = useState(0);
   const startedAt = useRef(0);
   const duration = useRef(2000);
+  // The round already judged: a second finger in the same frame doesn't score it again.
+  const judged = useRef(-1);
   const finish = useEffectEvent(() => onDone(score));
 
   useEffect(() => {
@@ -898,7 +914,8 @@ export function ActivateGame({ onDone }: BatteryGameProps) {
   }, [round]);
 
   const judge = () => {
-    if (round >= ACTIVATE_ROUNDS) return;
+    if (round >= ACTIVATE_ROUNDS || judged.current === round) return;
+    judged.current = round;
     const error = performance.now() - startedAt.current - duration.current;
     const points = activatePoints(error);
     if (points > 0) hapticCorrect();
@@ -924,6 +941,8 @@ export function ActivateGame({ onDone }: BatteryGameProps) {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Now"
+        accessibilityActions={ACTIVATE}
+        onAccessibilityAction={(event) => isActivate(event) && judge()}
         onPressIn={judge}
         style={({ pressed }) => [styles.bigAction, { backgroundColor: palette.tint }, pressed && styles.pressed]}>
         <Text style={[styles.bigActionLabel, { color: palette.onTint }]}>Now</Text>
@@ -975,6 +994,10 @@ const styles = StyleSheet.create({
   link: {
     fontSize: 14,
     fontWeight: '600',
+  },
+  linkButton: {
+    minHeight: 44,
+    justifyContent: 'center',
   },
   disabled: {
     opacity: 0.4,

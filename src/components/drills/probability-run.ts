@@ -55,6 +55,9 @@ export function useQuizRun<T>({ slug, clock, generate, answerOf, revealMs, score
   const revealTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const runDeadline = useRef(0);
   const chainedDeadline = useRef<number | null>(null);
+  // The deadline the clock on screen runs to, so a tap that lands after it, before the
+  // clock's next tick has ended the run or skipped the question, is not counted.
+  const clockDeadline = useRef(0);
   const perQuestion = clock.kind === 'question';
   const clockMs = clock.seconds * 1000;
 
@@ -87,6 +90,7 @@ export function useQuizRun<T>({ slug, clock, generate, answerOf, revealMs, score
     prepared.current = null;
     chainedDeadline.current = null;
     runDeadline.current = Date.now() + clockMs;
+    clockDeadline.current = runDeadline.current;
     update(() => startQuizRun(items));
     setLeft(clock.seconds);
     setResult(null);
@@ -124,6 +128,7 @@ export function useQuizRun<T>({ slug, clock, generate, answerOf, revealMs, score
       chainedDeadline.current = null;
       deadline = chained !== null && chained > now ? chained : now + clockMs;
     }
+    clockDeadline.current = deadline;
     let over = false;
     const tick = () => {
       if (over) return;
@@ -149,10 +154,12 @@ export function useQuizRun<T>({ slug, clock, generate, answerOf, revealMs, score
     };
   }, [phase, runId, clockKey, perQuestion, clockMs, update]);
 
+  const outOfTime = () => Date.now() >= clockDeadline.current;
+
   const pick = (option: string) => {
     const current = runRef.current;
     const item = currentItem(current);
-    if (phase !== 'playing' || item === undefined || current.picked !== null) return;
+    if (phase !== 'playing' || item === undefined || current.picked !== null || outOfTime()) return;
     const picked = pickQuizAnswer(current, option, answerOf);
     if (revealMs === null) {
       // No feedback until the end, so no haptic that would give the answer away.
@@ -170,7 +177,7 @@ export function useQuizRun<T>({ slug, clock, generate, answerOf, revealMs, score
   };
 
   const skip = () => {
-    if (phase !== 'playing' || runRef.current.picked !== null) return;
+    if (phase !== 'playing' || runRef.current.picked !== null || outOfTime()) return;
     if (perQuestion) setLeft(clock.seconds);
     update(skipQuiz);
   };

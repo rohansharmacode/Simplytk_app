@@ -99,6 +99,11 @@ export function MakeMarketDrill() {
 
   const sendQuote = () => {
     if (!game || phase !== 'quoting') return;
+    // A quote sent after the deadline, before the clock's timer has fired, is still a forfeit.
+    if (deadline !== null && Date.now() >= deadline) {
+      timeUp();
+      return;
+    }
     const check = checkQuote(bid, ask);
     if (!check.ok) {
       setError(check.error);

@@ -164,7 +164,8 @@ export function CappStyleAssessmentDrill() {
   /** Records the item on screen (an answer, or null for a skip) and serves the next one. */
   const settle = (answer: string | null) => {
     const now = Date.now();
-    if (phase !== 'playing' || !item || !acceptsAnswer(lastAnswer.current, now)) return;
+    // Out of time, the clock's next tick ends the run; nothing counts in between.
+    if (phase !== 'playing' || !item || now >= endsAt.current || !acceptsAnswer(lastAnswer.current, now)) return;
     lastAnswer.current = now;
     const seconds = Math.round((now - itemStartedAt.current) / 1000);
     let next: CappRun;
