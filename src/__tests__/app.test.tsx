@@ -599,6 +599,71 @@ describe('My applications', () => {
     await flush();
     expect(Applications.trackOpening).toHaveBeenCalledWith(ID, 'applied');
   });
+
+  it('forgets the tracker row once the star goes, and a stage pick then makes it again', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.mocked(Queries.fetchStarred).mockResolvedValue([OPENING] as never);
+    jest.mocked(Applications.fetchApplicationForJob).mockResolvedValue(APPLICATION as never);
+    // The row is only gone once the unstar is saved; a lookup before then still finds it.
+    let saved!: () => void;
+    jest.mocked(Queries.unstar).mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          saved = () => {
+            jest.mocked(Applications.fetchApplicationForJob).mockResolvedValue(null);
+            resolve();
+          };
+        }),
+    );
+    await launch(`/opening/${ID}`);
+    expect(screen.getByText('In your tracker: Applied')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText('Remove star')[0]);
+    });
+    await flush();
+    await answerAlert('Remove from tracker?', 'Remove');
+    expect(screen.queryByText('In your tracker: Applied')).toBeNull();
+    await act(async () => saved());
+    await flush();
+
+    await press('Track application');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Interview' }));
+    });
+    await flush();
+    expect(Applications.setStage).not.toHaveBeenCalled();
+    expect(Applications.trackOpening).toHaveBeenCalledWith(ID, 'interview');
+  });
+
+  it('waits for the stage sheet to close before an alert or a push on iOS', async () => {
+    const os = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+    try {
+      jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+      const { app } = await launch('/applications');
+      const openRow = async () => {
+        await act(async () => {
+          fireEvent.press(screen.getAllByText('Applied').at(-1)!);
+        });
+        await flush();
+      };
+
+      await openRow();
+      await press('Remove from tracker');
+      expect(Alert.alert).not.toHaveBeenCalled();
+      await flush(700);
+      expect(Alert.alert).toHaveBeenCalledWith('Remove from your tracker?', 'Goldman Sachs', expect.any(Array));
+
+      await openRow();
+      await press('See the opening');
+      expect(app.getPathname()).toBe('/applications');
+      await flush(700);
+      expect(app.getPathname()).toBe(`/opening/${ID}`);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+    }
+  });
 });
 
 describe('boards', () => {

@@ -4,7 +4,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { FirmLogo } from '@/components/opening-card';
-import { StageSheet } from '@/components/stage-sheet';
+import { StageSheet, useSheetHandoff } from '@/components/stage-sheet';
 import { Text } from '@/components/text';
 import { Button, Empty, Group, Hero, HeroStats, Kicker, Loading, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { usePalette } from '@/hooks/use-palette';
@@ -35,6 +35,12 @@ export default function ApplicationsScreen() {
   const { data: all, error, refreshing, refresh, reload, setData } = useLoad(fetchApplications);
   const data = all?.filter((row) => (row.kind === 'event') === events);
   const [editing, setEditing] = useState<Application | null>(null);
+  const sheet = useSheetHandoff();
+  // Hides the sheet; an Alert or a push after this waits for it to finish closing.
+  function close() {
+    setEditing(null);
+    sheet.closing();
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -44,7 +50,7 @@ export default function ApplicationsScreen() {
   );
 
   async function pick(application: Application, stage: ApplicationStage) {
-    setEditing(null);
+    close();
     const before = all;
     // Show the move straight away; put it back if the save fails.
     setData((rows) =>
@@ -59,13 +65,14 @@ export default function ApplicationsScreen() {
       void reload();
     } catch (failure) {
       setData(before);
-      Alert.alert('Couldn’t save that', failure instanceof Error ? failure.message : String(failure));
+      const message = failure instanceof Error ? failure.message : String(failure);
+      sheet.after(() => Alert.alert('Couldn’t save that', message));
     }
   }
 
   function remove(application: Application) {
-    setEditing(null);
-    Alert.alert('Remove from your tracker?', describe(application).firm, [
+    close();
+    sheet.after(() => Alert.alert('Remove from your tracker?', describe(application).firm, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
@@ -81,7 +88,7 @@ export default function ApplicationsScreen() {
           }
         },
       },
-    ]);
+    ]));
   }
 
   const now = new Date();
@@ -174,7 +181,8 @@ export default function ApplicationsScreen() {
         subtitle={editingInfo?.title}
         current={editing ? stageOf(editing) : null}
         onPick={(stage) => editing && void pick(editing, stage)}
-        onClose={() => setEditing(null)}
+        onClose={close}
+        onDismiss={sheet.onDismiss}
         actions={[
           ...(editing?.job_id
             ? [
@@ -182,8 +190,8 @@ export default function ApplicationsScreen() {
                   label: 'See the opening',
                   onPress: () => {
                     const id = editing.job_id!;
-                    setEditing(null);
-                    router.push({ pathname: '/opening/[id]', params: { id } });
+                    close();
+                    sheet.after(() => router.push({ pathname: '/opening/[id]', params: { id } }));
                   },
                 },
               ]
