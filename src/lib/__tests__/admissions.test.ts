@@ -52,7 +52,7 @@ jest.mock('expo-sqlite/kv-store', () => ({
 }));
 
 const banks = allAdmissionsBanks();
-const EM_DASH = /—/;
+const EM_DASH = /\u2014/;
 const EN_DASH = /–/;
 
 // Ported from the website's src/lib/__tests__/admissions-practice.test.ts. Its check against
