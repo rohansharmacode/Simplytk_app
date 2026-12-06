@@ -37,6 +37,11 @@ function secondsSince(since: number) {
   return Math.round((Date.now() - since) / 1000);
 }
 
+/** Whether the paper started at `startedAt` has run out of time. */
+function timeIsUp(startedAt: number) {
+  return Date.now() >= startedAt + WONDERLIC.seconds * 1000;
+}
+
 type Finished = SprintOutcome & {
   exam: boolean;
   departures: number;
@@ -138,7 +143,8 @@ export function WonderlicStyleTestDrill() {
   }, [phase, examRun]);
 
   const answer = (choice: number | null) => {
-    if (phase !== 'playing' || over.current) return;
+    // An answer after 12:00 but before the next clock tick does not count.
+    if (phase !== 'playing' || over.current || timeIsUp(startedAt.current)) return;
     const next = answerSprint(run, choice);
     // Kept even on the last question, so the review shows that answer too.
     setRun(next);

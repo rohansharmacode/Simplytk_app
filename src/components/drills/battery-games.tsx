@@ -741,6 +741,7 @@ export function TrialStream({
   intervalMs,
   prompt,
   renderTrial,
+  trialLabel,
   above,
 }: {
   onDone: (points: number) => void;
@@ -749,6 +750,8 @@ export function TrialStream({
   intervalMs: number;
   prompt: string;
   renderTrial: (index: number) => ReactNode;
+  /** What the trial shows, read by a screen reader after "Respond", e.g. "Letter K". */
+  trialLabel: (index: number) => string;
   /** A line over the panel that follows the trial, e.g. the rule in force. */
   above?: (index: number) => ReactNode;
 }) {
@@ -790,7 +793,7 @@ export function TrialStream({
       {above && index < total ? above(index) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Respond"
+        accessibilityLabel={index < total ? `Respond. ${trialLabel(index)}` : 'Respond'}
         accessibilityActions={ACTIVATE}
         onAccessibilityAction={(event) => isActivate(event) && respond()}
         onPressIn={respond}
@@ -820,6 +823,7 @@ export function CollectGame({ onDone }: BatteryGameProps) {
       intervalMs={TRIAL_INTERVAL_MS.collect}
       prompt="Respond when the letter is the same as the one two back. Nothing else."
       renderTrial={(index) => <TrialText>{trials[index].item}</TrialText>}
+      trialLabel={(index) => `Letter ${trials[index].item}`}
     />
   );
 }
@@ -846,6 +850,7 @@ export function ConnectGame({ onDone }: BatteryGameProps) {
           <Text style={[styles.caption, { color: palette.textSecondary }]}>{trials[index].rule.toUpperCase()}S</Text>
         </View>
       )}
+      trialLabel={(index) => `Letter ${trials[index].letter}. Rule now: respond on a ${trials[index].rule}`}
     />
   );
 }
@@ -861,6 +866,7 @@ export function SynchroniseGame({ onDone }: BatteryGameProps) {
       intervalMs={TRIAL_INTERVAL_MS.synchronise}
       prompt={`Respond to every digit except ${WITHHOLD_DIGIT}. Responding is the habit; withholding is the test.`}
       renderTrial={(index) => <TrialText>{trials[index].digit}</TrialText>}
+      trialLabel={(index) => `Digit ${trials[index].digit}`}
     />
   );
 }

@@ -1,7 +1,7 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { Alert, AppState, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { ToggleRow } from '@/components/community';
 import { Options, Statements } from '@/components/tmua-logic/item-view';
@@ -102,6 +102,8 @@ export default function TmuaLogicScreen() {
   const [remaining, setRemaining] = useState(0);
   const [departures, setDepartures] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
+  /** Set once the player confirms leaving, so the back action can go through. */
+  const [leaving, setLeaving] = useState(false);
 
   /** The settings this run was started with; the lobby's may change before the next. */
   const [runConfig, setRunConfig] = useState<RunConfig>({ exam: false, focused: false, extra: 0, seconds: 0 });
@@ -194,9 +196,12 @@ export default function TmuaLogicScreen() {
     return () => subscription.remove();
   }, [phase, runConfig.exam]);
 
+  /** A tap after 0:00 but before the next clock tick does not count. */
+  const outOfTime = () => Date.now() >= endsAt.current;
+
   const pick = (label: string) => {
     const item = currentItem(run);
-    if (!item || run.picked !== null) return;
+    if (!item || run.picked !== null || outOfTime()) return;
     if (label === item.answer) hapticCorrect();
     else hapticWrong();
     setRun(pickAnswer(run, label));
@@ -208,7 +213,7 @@ export default function TmuaLogicScreen() {
   };
 
   const skip = () => {
-    if (run.picked !== null) return;
+    if (run.picked !== null || outOfTime()) return;
     setRun(skipItem(run));
   };
 
@@ -217,6 +222,23 @@ export default function TmuaLogicScreen() {
     setExtra(next);
     setExtraTime(next);
   };
+
+  // The header and Android back buttons ask before a run in progress is thrown away.
+  usePreventRemove(phase === 'playing' && !leaving, ({ repeat }) => {
+    Alert.alert('Leave the test?', 'This run will not count.', [
+      { text: 'Keep going', style: 'cancel' },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: () => {
+          clearReveal();
+          ended.current = true;
+          setLeaving(true);
+          repeat();
+        },
+      },
+    ]);
+  });
 
   // While a run plays, a stray swipe from the edge must not throw away twenty minutes.
   const screenOptions = (

@@ -146,7 +146,7 @@ export function LevelStatus({ value, label, children }: { value: string | number
   const palette = usePalette();
   return (
     <View style={styles.status} accessibilityLiveRegion="polite">
-      <Text style={[styles.statusValue, { color: palette.text }]} accessibilityLabel={label}>
+      <Text style={[styles.statusValue, { color: palette.text }]} accessibilityLabel={`${label} ${value}`}>
         {value}
       </Text>
       {children}

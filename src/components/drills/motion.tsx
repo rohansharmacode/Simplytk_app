@@ -162,7 +162,8 @@ function MotionRun({ run }: { run: Run }) {
   const move = (played: MotionMove): boolean => {
     const g = game.current;
     const current = puzzles[g.index];
-    if (!current || g.settled || g.over) return false;
+    // A move after time is up but before the next clock tick does not count.
+    if (!current || g.settled || g.over || Date.now() >= endsAt) return false;
     if (g.tokens.length >= MOTION_MAX_TOKENS) return false;
     const next = applyMove(current, g.positions, played);
     if (!next) return false;
@@ -194,7 +195,7 @@ function MotionRun({ run }: { run: Run }) {
     const g = game.current;
     const current = puzzles[g.index];
     // A second tap before the next puzzle has drawn must not skip that one unseen.
-    if (!current || g.settled || g.over || g.index !== index) return;
+    if (!current || g.settled || g.over || g.index !== index || Date.now() >= endsAt) return;
     g.tally = { ...g.tally, skipped: g.tally.skipped + 1 };
     g.review = [...g.review, { puzzle: current, moves: null }];
     setTally(g.tally);

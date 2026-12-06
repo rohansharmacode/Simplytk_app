@@ -207,6 +207,8 @@ function SituationalRun({ run }: { run: Run }) {
     const item = items[g.index];
     // A second tap before the next scenario has drawn must not answer that one.
     if (!item || g.over || g.index !== index || order.length !== SITUATIONAL_RESPONSE_COUNT) return;
+    // An answer after time is up but before the next clock tick does not count.
+    if (Date.now() >= endsAt) return;
     const earned = scoreSituationalAnswer(item, order.join(RANKING_SEPARATOR));
     const exact = earned >= SITUATIONAL_POINTS_PER_ITEM;
     g.tally = { ...g.tally, score: g.tally.score + earned, exact: g.tally.exact + (exact ? 1 : 0) };
@@ -218,7 +220,7 @@ function SituationalRun({ run }: { run: Run }) {
   const skip = () => {
     const g = game.current;
     const item = items[g.index];
-    if (!item || g.over || g.index !== index) return;
+    if (!item || g.over || g.index !== index || Date.now() >= endsAt) return;
     g.tally = { ...g.tally, skipped: g.tally.skipped + 1 };
     g.review = [...g.review, { item, order: null, points: 0, seconds: secondsOnItem() }];
     setTally(g.tally);

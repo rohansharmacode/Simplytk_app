@@ -1883,7 +1883,7 @@ describe('Sequence Memory', () => {
     await flush(680);
     expect(screen.getByText('Repeat 0/1')).toBeTruthy();
     await tap(screen.getByLabelText(first));
-    expect(screen.getByLabelText('Level').props.children).toBe(2);
+    expect(screen.getByLabelText('Level 2').props.children).toBe(2);
     expect(screen.getByText('Watch')).toBeTruthy();
 
     await flush(180);
@@ -1914,7 +1914,7 @@ describe('Visual Memory', () => {
     expect(litTiles(/^Tile \d+$/)).toEqual([]);
     for (const target of targets) await tap(screen.getByLabelText(target));
     await flush(350);
-    expect(screen.getByLabelText('Level').props.children).toBe(2);
+    expect(screen.getByLabelText('Level 2').props.children).toBe(2);
     expect(screen.getAllByLabelText(/^Tile \d+$/)).toHaveLength(16);
 
     const level2 = litTiles(/^Tile \d+$/);
@@ -1948,7 +1948,7 @@ describe('Chimp Test', () => {
       const index = left.findIndex((cell) => cell.number === number);
       await tap(screen.getAllByLabelText('Hidden number')[index]);
     }
-    expect(screen.getByLabelText('Numbers').props.children).toBe(5);
+    expect(screen.getByLabelText('Numbers 5').props.children).toBe(5);
 
     await tap(screen.getByLabelText('Number 3'));
     expect(screen.getByText('Strikes 1/3')).toBeTruthy();
