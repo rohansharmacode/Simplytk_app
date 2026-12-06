@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ResultCard as SharedResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -91,19 +92,16 @@ export function ResultCard({
   bestLine: string;
   newBest: boolean;
 }) {
-  const palette = usePalette();
   return (
-    <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.hair }]}>
-      <Text style={[styles.caption, { color: palette.textSecondary }]}>{caption.toUpperCase()}</Text>
-      <View style={styles.scoreRow} accessible accessibilityLabel={`Final score ${value} ${unit}`}>
-        <Text style={[styles.bigScore, { color: palette.text }]}>{value}</Text>
-        <Text style={[styles.unit, { color: palette.textSecondary }]}>{unit}</Text>
-      </View>
-      <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>{detail}</Text>
-      <Text style={[styles.body, { color: newBest ? palette.success : palette.textSecondary }]}>
-        {newBest ? 'New personal best' : bestLine}
-      </Text>
-    </View>
+    <SharedResultCard
+      caption={caption}
+      value={value}
+      suffix={unit}
+      accessibilityLabel={`Final score ${value} ${unit}`}
+      lines={[detail]}
+      best={bestLine}
+      newBest={newBest}
+    />
   );
 }
 
@@ -197,9 +195,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.4,
   },
-  centered: {
-    textAlign: 'center',
-  },
   reveal: {
     borderRadius: Radius.card,
     borderWidth: StyleSheet.hairlineWidth,
@@ -232,28 +227,6 @@ const styles = StyleSheet.create({
   },
   notes: {
     gap: Spacing.two,
-  },
-  card: {
-    alignItems: 'center',
-    padding: Spacing.five,
-    gap: Spacing.one,
-    borderRadius: Radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  scoreRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.one,
-  },
-  bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
-    ...Tabular,
-  },
-  unit: {
-    fontSize: 24,
-    fontWeight: '600',
-    ...Tabular,
   },
   statusBar: {
     flexDirection: 'row',

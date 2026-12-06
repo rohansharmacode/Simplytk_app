@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -89,20 +90,15 @@ export function ItemRunShell({ slug, intro, rules, example, resultLabel, outOf, 
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
-        <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.caption, { color: palette.textSecondary }]}>{resultLabel.toUpperCase()}</Text>
-          <View style={styles.scoreRow} accessible accessibilityLabel={`Final score ${result.score} out of ${outOf}`}>
-            <Text style={[styles.bigScore, { color: palette.text }]}>{result.score}</Text>
-            <Text style={[styles.outOf, { color: palette.textSecondary }]}>/{outOf}</Text>
-          </View>
-          <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>{result.detail}</Text>
-          {result.note ? (
-            <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>{result.note}</Text>
-          ) : null}
-          <Text style={[styles.body, { color: result.newBest ? palette.success : palette.textSecondary }]}>
-            {result.newBest ? 'New personal best' : best !== null ? `Your best: ${best}` : 'No score this time'}
-          </Text>
-        </View>
+        <ResultCard
+          caption={resultLabel}
+          value={result.score}
+          suffix={`/${outOf}`}
+          accessibilityLabel={`Final score ${result.score} out of ${outOf}`}
+          lines={[result.detail, result.note]}
+          best={best !== null ? `Your best: ${best}` : 'No score this time'}
+          newBest={result.newBest}
+        />
       ) : (
         <View style={styles.intro}>
           <Text style={[styles.body, { color: palette.text }]}>{intro}</Text>
@@ -231,39 +227,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
-  caption: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-  },
   note: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  centered: {
-    textAlign: 'center',
-  },
-  card: {
-    alignItems: 'center',
-    padding: Spacing.five,
-    gap: Spacing.one,
-    borderRadius: Radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  scoreRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.one,
-  },
-  bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
-    ...Tabular,
-  },
-  outOf: {
-    fontSize: 24,
-    fontWeight: '600',
-    ...Tabular,
   },
   start: {
     alignItems: 'center',

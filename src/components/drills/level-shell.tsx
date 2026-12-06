@@ -1,8 +1,10 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Button } from '@/components/ui';
+import { Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -91,23 +93,14 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
-        <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Text style={[styles.caption, { color: palette.textSecondary }]}>{resultLabel.toUpperCase()}</Text>
-          <View style={styles.scoreRow}>
-            <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${result.value}`}>
-              {result.value}
-            </Text>
-            {unit ? <Text style={[styles.unit, { color: palette.textSecondary }]}>{unit}</Text> : null}
-          </View>
-          <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>{result.detail}</Text>
-          <Text style={[styles.body, { color: result.newBest ? palette.success : palette.textSecondary }]}>
-            {result.newBest
-              ? 'New personal best'
-              : best !== null
-                ? `Your best: ${withUnit(best)}`
-                : 'No score this time'}
-          </Text>
-        </View>
+        <ResultCard
+          caption={resultLabel}
+          value={result.value}
+          suffix={unit}
+          lines={[result.detail]}
+          best={best !== null ? `Your best: ${withUnit(best)}` : 'No score this time'}
+          newBest={result.newBest}
+        />
       ) : (
         <View style={styles.intro}>
           <Text style={[styles.body, { color: palette.text }]}>{intro}</Text>
@@ -123,18 +116,7 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
         </View>
       )}
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={start}
-        style={({ pressed }) => [
-          styles.start,
-          { backgroundColor: palette.tint },
-          pressed && { transform: [{ scale: 0.97 }] },
-        ]}>
-        <Text style={[styles.startLabel, { color: palette.onTint }]}>
-          {phase === 'done' ? 'Play again' : 'Start'}
-        </Text>
-      </Pressable>
+      <Button label={phase === 'done' ? 'Play again' : 'Start'} onPress={start} />
 
       <Text style={[styles.note, { color: palette.textSecondary }]}>
         Practice run: your best is saved on this phone. Ranked runs and leaderboards are on
@@ -177,47 +159,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
-  caption: {
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.4,
-  },
   note: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  centered: {
-    textAlign: 'center',
-  },
-  card: {
-    alignItems: 'center',
-    padding: Spacing.five,
-    gap: Spacing.one,
-    borderRadius: Radius.card,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  scoreRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: Spacing.one,
-  },
-  bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
-    ...Tabular,
-  },
-  unit: {
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  start: {
-    alignItems: 'center',
-    paddingVertical: Spacing.four,
-    borderRadius: Radius.pill,
-  },
-  startLabel: {
-    fontSize: 17,
-    fontWeight: '700',
   },
   status: {
     flexDirection: 'row',
