@@ -918,7 +918,7 @@ describe('daily challenge', () => {
     expect(screen.getByText('Hot is to cold as up is to?')).toBeTruthy();
     await flush(500);
     await act(async () => {
-      fireEvent(screen.getByText('Down'), 'pressIn');
+      fireEvent.press(screen.getByText('Down'));
     });
     await flush(300);
 

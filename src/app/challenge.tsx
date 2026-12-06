@@ -257,7 +257,7 @@ function Run({
             <Pressable
               key={option}
               accessibilityRole="button"
-              onPressIn={() => answer(option)}
+              onPress={() => answer(option)}
               style={({ pressed }) => [
                 styles.option,
                 {
