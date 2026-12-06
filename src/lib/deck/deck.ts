@@ -96,6 +96,28 @@ export function swipeOutcome(input: {
   return dx > 0 ? 'saved' : 'skipped';
 }
 
+/**
+ * How far a drag is toward filing the card, 0 to 1: 1 is the distance a release files at
+ * without a flick (a third of the width sideways, a quarter of the height up). Drives the
+ * stamp's fade and the card behind growing into place. Runs on the UI thread.
+ */
+export function dragProgress(input: { dx: number; dy: number; width: number; height: number }): number {
+  'worklet';
+  const { dx, dy, width, height } = input;
+  const side = Math.abs(dx) / Math.max(80, width * 0.35);
+  const up = Math.max(0, -dy) / Math.max(80, height * 0.25);
+  return Math.min(1, Math.max(side, up));
+}
+
+/**
+ * What a release here would file with no flick, or null: the stamp snaps on and the phone
+ * ticks once when this turns from null to an outcome mid-drag. Runs on the UI thread.
+ */
+export function dragIntent(input: { dx: number; dy: number; width: number; height: number }): SwipeOutcome | null {
+  'worklet';
+  return swipeOutcome({ ...input, vx: 0, vy: 0 });
+}
+
 /** The tilt of a card mid-drag, in degrees; capped so it never reads as spinning. */
 export function dragRotation(dx: number, width: number): number {
   'worklet';
