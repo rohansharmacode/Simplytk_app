@@ -379,8 +379,10 @@ function ShortcutWidget({ id, data }: { id: string; data: HomeData }) {
 }
 
 const styles = StyleSheet.create({
+  // Grows to its row's height beside a taller neighbour; flexGrow (not flex) so a full-width
+  // card in the scroll view keeps its own height.
   card: {
-    flex: 1,
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.two,
