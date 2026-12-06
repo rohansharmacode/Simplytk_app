@@ -119,7 +119,7 @@ text on iOS.
 - `Card`, `Button`, `Chip`, `Segmented`, `Pill`, `Stat`, `Empty`, `Loading`.
 - A filter row on iOS and Android is one horizontal `Chip` row. The few filters everybody
   uses are chips; the rest sit behind one menu chip at its start (`ChipFace` inside @expo/ui's
-  `MenuView`), which names what is set ("UK · This week"), turns blue when it differs from the
+  `MenuView`), which names what is set ("UK +1 · Closing soonest · 2 filters"), turns blue when it differs from the
   default and ends with a chevron. The menu holds inline sections with ticks, a submenu for a
   long list and "Clear filters". A chip that clears a filter has `trailing`
   `xmark.circle.fill`. `MenuView` never fires on the web, so there every filter stays in view:

@@ -3,9 +3,7 @@ import Storage from 'expo-sqlite/kv-store';
 import { emptyBook, parseBook, type GradeBook } from '@/lib/grades';
 import { getSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import type { Opening } from '@/lib/tracker/queries';
-import { OPENING_COLUMNS } from '@/lib/tracker/queries';
-import { DEGREE_APPRENTICESHIP_FRAGMENTS } from '@/lib/universities/apprenticeship-level';
+import { fetchOpeningsList, type TrackerPage } from '@/lib/tracker/queries';
 
 /**
  * The Universities section's reads and writes, straight from the website's database under
@@ -58,24 +56,10 @@ export async function saveGradeBook(book: GradeBook, where: StoredBook['where'])
 // ---- Degree apprenticeships: the pre-uni tracker's degree-level rows ---------------------
 
 /**
- * Every open UK degree apprenticeship, soonest deadline first, as
+ * A page of the open UK degree apprenticeships (`page` counts from 0), as
  * simplytk.com/pre-uni-tracker/degree-apprenticeships lists them: apprenticeships whose
- * title names a degree level.
+ * title names a degree level, newest first, 25 a page.
  */
-export async function fetchDegreeApprenticeships(now = new Date()): Promise<Opening[]> {
-  const since = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const { data, error } = await supabase
-    .from('jobs')
-    .select(OPENING_COLUMNS)
-    .eq('status', 'open')
-    .eq('region', 'uk')
-    .is('variant_of', null)
-    .eq('programme_type', 'apprenticeship')
-    .or(DEGREE_APPRENTICESHIP_FRAGMENTS.map((fragment) => `title.ilike.%${fragment}%`).join(','))
-    .order('deadline', { ascending: true, nullsFirst: false })
-    .order('first_seen_at', { ascending: false })
-    .limit(200);
-  if (error) throw new Error(error.message);
-  // Some rows stay marked open after their deadline; leave those out, as the tracker does.
-  return ((data ?? []) as unknown as Opening[]).filter((job) => !job.deadline || new Date(job.deadline).getTime() >= since);
+export function fetchDegreeApprenticeships(page = 0): Promise<TrackerPage> {
+  return fetchOpeningsList({ view: 'preuni', programme: ['apprenticeship'], apprenticeshipLevel: 'degree' }, page);
 }

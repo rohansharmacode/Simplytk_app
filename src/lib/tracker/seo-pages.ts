@@ -1,4 +1,5 @@
 import { isRegion, TYPES, type Filters, type OpeningType, type Region } from './openings';
+import { isSector } from './site/tracker';
 
 /**
  * The website's tracker landing pages (/internship-tracker/us, /internship-tracker/sector/law,
@@ -84,13 +85,13 @@ export function hasTrackerLink(link: TrackerLink): boolean {
 export function filtersFromLink(link: TrackerLink, current: Filters): Filters {
   const region = isRegion(link.region) ? link.region : current.region;
   const type = (TYPES as readonly string[]).includes(link.type ?? '') ? (link.type as OpeningType) : null;
-  const sector = link.sector && SECTOR_NAMES[link.sector] ? link.sector : undefined;
+  const sector = isSector(link.sector) ? link.sector : undefined;
   return {
     stage: 'uni',
     region,
     types: type ? [type] : [],
-    firm: typeof link.firm === 'string' ? link.firm.slice(0, 60) : '',
-    deadline: 'any',
-    ...(sector ? { sector } : {}),
+    // A firm link searches the board for the firm, as the site's search box does.
+    q: typeof link.firm === 'string' ? link.firm.slice(0, 60) : '',
+    ...(sector ? { sectors: [sector] } : {}),
   };
 }

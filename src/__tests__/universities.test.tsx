@@ -67,7 +67,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   resetAdmissionsProgress();
   jest.mocked(Queries.fetchGradeBook).mockResolvedValue({ book: emptyBook(), where: 'account' });
-  jest.mocked(Queries.fetchDegreeApprenticeships).mockResolvedValue([
+  jest.mocked(Queries.fetchDegreeApprenticeships).mockResolvedValue({ total: 1, pageCount: 1, rows: [
     {
       id: '11111111-1111-1111-1111-111111111111',
       title: 'Technology Degree Apprenticeship 2027',
@@ -81,7 +81,7 @@ beforeEach(() => {
       visa_sponsorship: null,
       companies: { name: 'Acme Bank', slug: 'acme-bank', logo_url: null },
     },
-  ]);
+  ] });
 });
 
 afterEach(async () => {
