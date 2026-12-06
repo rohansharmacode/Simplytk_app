@@ -212,6 +212,7 @@ const APP_ROUTES = [
   '/diary',
   '/stacks',
   '/focus',
+  '/study',
   // The interview and CV tools.
   '/written-answers',
   '/outreach',

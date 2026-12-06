@@ -1038,3 +1038,21 @@ export type ContributionExtract = {
 /** An opening the tracker is missing. `email` falls back to the account's on the site. */
 export const submitContribution = (input: { url: string; notes?: string; email?: string }) =>
   call<{ ok: true; extracted: ContributionExtract | null }>('POST', '/api/app/contributions', input);
+
+// ---- Study time (preview routes) ---------------------------------------------------------------
+
+/**
+ * Study time on simplytk.com, in the same log as the website's focus timer (/focus). Pure
+ * parsing and the queue's rules are in src/lib/study.ts.
+ */
+export const getStudyStats = () => call<unknown>('GET', withZone('/api/app/study'));
+
+/** One session; `id` is the phone's, so an upload sent twice is one row on the site. */
+export const logStudySession = (body: { id: string; startedAt: string; minutes: number; subject?: string; tz?: string }) =>
+  call<{ session: { id: string; minutes: number; day: string; subject: string } }>('POST', '/api/app/study/sessions', body);
+
+export const getStudyBoard = (period: 'week' | 'all') =>
+  call<unknown>('GET', withZone('/api/app/study/leaderboard', { period }));
+
+/** Show (or stop showing) the student's study time to friends who share theirs. */
+export const setStudySharing = (share: boolean) => call<{ sharing: boolean }>('POST', '/api/app/study/sharing', { share });

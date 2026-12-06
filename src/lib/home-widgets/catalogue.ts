@@ -320,6 +320,13 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
         icon: { ios: 'pencil.line', android: 'edit_note' },
       },
       {
+        id: 'study',
+        label: 'Study time',
+        line: 'Time your study, race friends',
+        href: '/study',
+        icon: { ios: 'timer', android: 'timer' },
+      },
+      {
         id: 'study-coach',
         label: 'Study coach',
         line: 'Ask about any topic',

@@ -203,7 +203,16 @@ text on iOS.
   each board is a flat card with hairlines between rows and your row in `tintSoft`.
   The overall OA leaderboard (`src/app/oa-leaderboard.tsx`) draws its rows the same way:
   rank (medals for the top three), name over a `caption` line, points in blue, your own row
-  pinned in the footer. A third board should move that row into a shared component.
+  pinned in the footer. Those rows are `BoardTable` and `BoardRow`
+  (`src/components/board-table.tsx`), shared with the friends study board; a new ranking
+  table uses them.
+- Study time (`/study`): one timer `Card` (the stopwatch in `MonoFont` at the `score` size,
+  the subject under it, Start, then Pause or Resume beside a secondary "Stop and save", and
+  Discard as a red text link), three `StatTiles` (Today in `tint`, This week, Total), a card
+  with the study streak's number in amber and 14 thin day bars (today in `tint`, other days
+  at half strength, the weekday's initial under each), then the friends board: a sharing
+  `ToggleRow`, `Segmented` week or all time, one `headline` line naming who to catch, and a
+  `BoardTable`.
 - The quest road (`/quest`): one flat card of eight rows, each university's own colour as a
   small dot (dimmed while ahead), the current row in `tintSoft` with "Here" in blue, reached
   ones "Reached" in `success`. An unlock is a `Hero` that settles in (`SettleIn`) with one
