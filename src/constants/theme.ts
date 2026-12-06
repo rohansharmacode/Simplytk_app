@@ -117,6 +117,38 @@ export const Medals = {
   ink: '#16181D',
 } as const;
 
+/** The white tile a firm or university logo sits on, in both schemes: logos are drawn for white. */
+export const LogoTileFill = '#FFFFFF';
+
+/**
+ * The "Continue with Google" button's colours, from Google's sign-in branding guidelines:
+ * the light theme (white fill, grey edge, near black text) and the dark one. The multicolour
+ * "G" (assets/images/google-g.png) is the same on both and is never recoloured.
+ */
+export const GoogleButtonColors = {
+  light: { fill: '#FFFFFF', edge: '#747775', text: '#1F1F1F' },
+  dark: { fill: '#131314', edge: '#8E918F', text: '#E3E3E3' },
+} as const;
+
+/**
+ * The colours a profile picture can be, as the website's AVATAR_COLORS
+ * (src/components/profile-avatar.tsx): fixed two-stop gradients, the same in both schemes,
+ * with the initial or emoji in white on top.
+ */
+export const AvatarGradients = {
+  blue: ['#3b82f6', '#4f46e5'],
+  violet: ['#8b5cf6', '#c026d3'],
+  rose: ['#f43f5e', '#db2777'],
+  amber: ['#fbbf24', '#f97316'],
+  emerald: ['#34d399', '#0d9488'],
+  sky: ['#38bdf8', '#0891b2'],
+  slate: ['#64748b', '#334155'],
+  lime: ['#a3e635', '#16a34a'],
+} as const;
+
+/** White on an avatar's gradient, as the site draws it. */
+export const AvatarInk = '#FFFFFF';
+
 /**
  * The weekly league's tier colours, as the website's TierBadge (src/components/league-card.tsx):
  * Tailwind's amber-800, slate-600, the site's gold-deep, sky-700 and violet-700 in light mode,

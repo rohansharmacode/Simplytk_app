@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { SettleIn } from '@/components/motion';
 import { TierCrest, TierLadder } from '@/components/tier-crest';
+import { UniBadge } from '@/components/uni-badge';
 import { Button, Card, Empty, Loading, Screen, Segmented, Title } from '@/components/ui';
 import { Medals, Radius, Spacing, Tabular, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -265,6 +266,7 @@ function Row({
           </Text>
         )}
       </View>
+      {which === 'universities' && entry.username ? <UniBadge university={entry.username} size={28} /> : null}
       <View style={styles.name}>
         <Text style={[styles.username, { color: palette.text }]} numberOfLines={1}>
           {name}
@@ -272,6 +274,13 @@ function Row({
         </Text>
         {zone && (pinned || zone !== 'stay') ? (
           <Text style={[styles.sub, { color: zoneColor }]}>{zoneLabel(zone, tier ?? 'bronze')}</Text>
+        ) : !entry.detail && entry.university ? (
+          <View style={styles.uniLine}>
+            <UniBadge university={entry.university} size={16} />
+            <Text style={[styles.sub, styles.uniName, { color: palette.faint }]} numberOfLines={1}>
+              {entry.university}
+            </Text>
+          </View>
         ) : sub ? (
           <Text style={[styles.sub, { color: palette.faint }]} numberOfLines={1}>
             {sub}
@@ -326,6 +335,16 @@ const styles = StyleSheet.create({
   sub: {
     ...Type.caption,
     marginTop: 1,
+  },
+  uniLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one + 2,
+    marginTop: 2,
+  },
+  uniName: {
+    flexShrink: 1,
+    marginTop: 0,
   },
   score: {
     ...Type.subhead,

@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { AccountButton } from '@/components/avatar';
 import { GestureScrollView } from '@/components/gesture-scroll-view';
 import { EditGrid } from '@/components/home-widgets/edit-grid';
 import { HomeWidget, type HomeData } from '@/components/home-widgets/widgets';
@@ -22,6 +23,7 @@ import {
 import { editLayout, finishEditing, startEditing, useHomeLayout } from '@/lib/home-widgets/store';
 import { ensureLaunchPass, useLaunchPass } from '@/lib/launch-pass/store';
 import { markOnboardingOffered, shouldOfferOnboarding } from '@/lib/onboarding/store';
+import { refreshProfileSometimes, useProfile } from '@/lib/profile-store';
 import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
 import { loadStars, useStars } from '@/lib/stars';
@@ -75,11 +77,14 @@ function confirmReset() {
  */
 export default function HomeScreen() {
   const session = useSession();
+  const profile = useProfile();
   const stars = useStars();
   const daily = useDaily();
   const { saved, draft } = useHomeLayout();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  // Each return to Home: the live cards reload what is more than a minute old.
+  const [focusKey, setFocusKey] = useState(0);
   const [dragging, setDragging] = useState(false);
   // Side by side, small cards cut off their numbers and notes at a large text size.
   const largeText = useLargeText();
@@ -90,6 +95,9 @@ export default function HomeScreen() {
     useCallback(() => {
       hideSplash();
       void refreshDaily();
+      // A picture or name changed on the website shows here too.
+      refreshProfileSometimes();
+      setFocusKey((key) => key + 1);
     }, []),
   );
 
@@ -120,7 +128,7 @@ export default function HomeScreen() {
 
   const now = new Date();
   const upcoming = useMemo(() => upcomingStarred(stars.list ?? [], new Date()), [stars.list]);
-  const name = (session?.user.user_metadata?.full_name as string | undefined)?.split(' ')[0];
+  const name = profile.displayName?.split(' ')[0];
 
   if (draft) {
     const editItems = visibleItems(draft, Platform.OS);
@@ -157,6 +165,8 @@ export default function HomeScreen() {
     closingSoon,
     streakAtRisk: !!daily.streak?.atRisk && !daily.daily?.result,
     refreshKey,
+    focusKey,
+    userId,
     onEdit: startEditing,
   };
   const items = visibleItems(saved, Platform.OS);
@@ -174,11 +184,7 @@ export default function HomeScreen() {
               onPress={() => router.navigate(`/tracker?search=${Date.now()}`)}
             />
             <GlassButton icon={{ ios: 'slider.horizontal.3', android: 'tune' }} label="Edit Home" onPress={startEditing} />
-            <GlassButton
-              icon={{ ios: 'person.crop.circle', android: 'account_circle' }}
-              label="Account"
-              onPress={() => router.push('/account')}
-            />
+            <AccountButton onPress={() => router.push('/account')} />
           </>
         }
       />

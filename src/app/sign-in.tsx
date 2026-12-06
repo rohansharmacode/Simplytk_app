@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
 import { Button, Chip, Segmented } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { GoogleButtonColors, Radius, Spacing } from '@/constants/theme';
 import { usePalette, useScheme } from '@/hooks/use-palette';
 import { GOOGLE_RETURN_URL, googleSignInUrl, googleSessionError, readOAuthReturn } from '@/lib/google';
 import { openOutside } from '@/lib/open';
@@ -331,7 +331,7 @@ export default function SignInScreen() {
               />
             ) : null}
             {canSignInWithGoogle() ? (
-              <OutlineButton label="Continue with Google" onPress={signInWithGoogle} />
+              <GoogleButton onPress={signInWithGoogle} />
             ) : null}
             <OutlineButton label="Use email or phone" onPress={() => { setShowForm(true); setError(null); }} />
             <View style={[styles.links, styles.centred]}>
@@ -357,6 +357,30 @@ function OutlineButton({ label, onPress }: { label: string; onPress: () => void 
         pressed && { opacity: 0.6 },
       ]}>
       <Text style={[styles.outlineLabel, { color: palette.text }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Google's own button, as its sign-in branding asks: the multicolour "G" on a white button
+ * with a grey edge (dark fill in dark mode), "Continue with Google" beside it, the same height
+ * and corners as the Sign in with Apple button above it.
+ */
+function GoogleButton({ onPress }: { onPress: () => void }) {
+  const colors = GoogleButtonColors[useScheme()];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Continue with Google"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.outline,
+        styles.google,
+        { borderColor: colors.edge, backgroundColor: colors.fill },
+        pressed && { opacity: 0.6 },
+      ]}>
+      <Image source={require('@/assets/images/google-g.png')} style={styles.googleMark} accessibilityIgnoresInvertColors />
+      <Text style={[styles.outlineLabel, { color: colors.text }]}>Continue with Google</Text>
     </Pressable>
   );
 }
@@ -394,6 +418,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  google: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+  },
+  googleMark: {
+    width: 20,
+    height: 20,
   },
   outlineLabel: {
     fontSize: 17,

@@ -184,6 +184,32 @@ Notes:
   log is posted to `/api/app/learn`, which marks it again and saves it to the account. A
   review is drawn from the phone's progress, so the site can refuse an exercise it doesn't
   have due; the finish screen then says so and the phone keeps its copy.
+- **Profile picture and name.** No route: the app writes them where the site's account
+  page does (`src/components/profile-avatar.tsx` there), straight from the phone under the
+  student's own sign-in (`src/lib/profile-store.ts`). The picture is `user_metadata.avatar`,
+  `{ color, glyph, image }` with the site's eight colours and eleven emoji, saved with
+  `auth.updateUser`; a photo is cropped to the centred square, scaled to 256 px and saved
+  again as a JPEG on the phone (`src/lib/profile-photo.ts`), uploaded to the public
+  `avatars` bucket at `<user id>/<timestamp>.jpg` (the bucket's storage policies only let a
+  student write, list and remove in their own folder; it takes JPEG and WebP up to 512 KB),
+  and the student's earlier files there are removed once the account points at the new one.
+  Only that bucket's public addresses are drawn (`parseAvatarChoice` in `src/lib/profile.ts`,
+  as the site's `isOwnAvatarUrl`). The name is `user_metadata.full_name`, which the site
+  greets you by on its dashboard and in its emails; only the student sees it. Both show at
+  once and go back if the save fails; saving what is already saved sends nothing. Account
+  settings reads the account again when it opens, and Home every five minutes at most, so a
+  change made on the site shows here. A Google sign-in may set `full_name` again from the
+  Google account, as it does on the site.
+- **Username.** Still `POST /api/app/account`, the site's own rename (format, blocked and
+  reserved names, the 30-day wait, whether the name is taken, and a limit on attempts so the
+  "taken" answer can't be used to look names up). The app checks the format and the
+  reserved names first in the site's words (`usernameProblem` in
+  `src/lib/community/account.ts`) and never asks whether a name is free. Saving the name
+  already saved is not sent.
+- **University logos.** The boards draw `https://simplytk.com/uni-logos/<file>`, the files
+  the site's `UniBadge` uses, by its own university-to-file map (copied into
+  `src/lib/universities/logos.ts`; a university the site adds later shows its monogram
+  until the copy is updated). SVG files and failed loads show the monogram.
 - **Account deletion.** Account settings deletes the account after the student types
   DELETE, then signs out. A 409 (a plan bought on the site could not be cancelled) keeps
   the account and its message is shown. Nothing about plans is shown otherwise.

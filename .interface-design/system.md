@@ -193,6 +193,23 @@ text on iOS.
   the only one, on a flat `Card`: a sentence case `Kicker` caption, the `score` number
   counting up, the detail lines, then the best, or a trophy and "New personal best" in green
   text (a label, not a pill). Never draw a result card by hand.
+- Profile pictures (`src/components/avatar.tsx`): `Avatar` is the website's AvatarCircle, the
+  chosen colour's gradient (`AvatarGradients`, the site's fixed stops, the same in both
+  schemes) with the initials or an emoji in white, or the uploaded photo over it, which falls
+  back to the initials if it fails to load. `MyAvatar` is the student's own; `AccountButton`
+  puts it in Home's bar in place of the person glyph (30 pt in the bar, 42 pt off it). More's
+  account card shows it at 48 pt and Account settings at 72 pt, beside Choose a photo and
+  Remove photo (secondary buttons), over two rows of 40 pt round choices: the colours (a
+  2 pt `tint` ring on the chosen one) and the initials and emoji (`tintSoft` fill on the
+  chosen one).
+- University badges (`src/components/uni-badge.tsx`): `UniBadge` is the site's badge, the
+  university's own icon on a white tile (`LogoTileFill`, hairline `hair` edge, corners 22% of
+  its size) or its monogram in `tint` on `tintSoft` where there is none or it fails to load.
+  28 pt before the name on a university board's row, 16 pt before a player's university line.
+  Hidden from screen readers, as the name is written beside it.
+- The Google button on sign-in follows Google's branding, not the app's: the multicolour "G"
+  (`assets/images/google-g.png`) beside "Continue with Google" on `GoogleButtonColors` (white
+  with a grey edge, or Google's dark fill in dark mode), the Apple button's height and corners.
 - League tiers (`src/components/tier-crest.tsx`): `TierCrest` is the site's medal as a line
   icon in the tier's colour on a round tile of its 14% tint, shaped like an `IconTile`, no ring
   (`TierColors` in theme.ts, the website's TierBadge colours), read out as "Gold league, tier 3
@@ -239,7 +256,16 @@ text on iOS.
   full width). A summary card is a centred `Card` (`WidgetCard`): a blue `Kicker`, a `title1`
   figure with a `subhead` unit, a `footnote` note; a shortcut card is an `IconTile`, the name
   in `headline` and its one line. Any More feature can be a card (the catalogue is one list
-  for both). Edit Home (a glass button in the bar, or a hold on a card) shows every card as
+  for both). A feature with stored state is a live card (`SummaryCard`,
+  `src/components/home-widgets/card.tsx`, wording in `src/lib/home-widgets/summaries.ts`): the
+  card's name as the blue `Kicker`, then the student's own figure (the last CV score, lessons
+  done) or a `headline` in its place (the next firm, the quest world), and one `footnote`
+  line; a large card adds up to three more `footnote` facts. A figure or headline takes
+  `danger`, `warning` or `success` only for a date about to pass or a result (a day's habits
+  done). Before anything is stored it says so in words ("Not rated yet") with what to do
+  first, never a zero dressed as a score; while loading a dash; when the data can't be read
+  the feature's own line. Cards share their sources (`src/lib/home-widgets/cache.ts`) and
+  reload on a return to Home when older than a minute. Edit Home (a glass button in the bar, or a hold on a card) shows every card as
   a tile of one height on the `surface` fill with the `hair` edge, a red remove button at its
   top left and a blue size toggle at its top right; the bar's checkmark is Done, then a
   primary Add widget and a secondary Reset to default. The Add widget sheet is a page sheet

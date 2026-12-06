@@ -5,13 +5,50 @@ import type { PublicProfile } from '@/lib/site-api';
  * (src/lib/account.ts, src/lib/profile.ts and src/lib/username-moderation.ts there).
  */
 
-const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
+export const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
+export const USERNAME_MAX = 20;
 export const HEADLINE_MAX = 80;
 export const RENAME_COOLDOWN_DAYS = 30;
 
-/** Null when a username may be sent; the site also screens it. */
+/** The site's USERNAME_FORMAT_MESSAGE. */
+export const USERNAME_FORMAT_MESSAGE =
+  'Usernames are 3 to 20 characters: letters, numbers and underscores only, no spaces. Join words with an underscore, like first_last.';
+const RESERVED_MESSAGE = 'That username is reserved. Pick another one.';
+
+// The site's impersonation guard (src/lib/text-moderation.ts there). Its list of abusive terms
+// is left to the site, which screens every name it is sent and answers with its own message.
+const RESERVED_SUBSTRINGS = ['simplytk', 'tanuj', 'kakumani'];
+const RESERVED_SEGMENTS = new Set(['admin', 'administrator', 'moderator', 'support', 'staff', 'official', 'system']);
+const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '6': 'g', '7': 't', '8': 'b', '9': 'g' };
+
+/** Lowercase, digits read as the letters they stand in for, everything else dropped. */
+function normaliseLetters(input: string): string {
+  let out = '';
+  for (const ch of input.toLowerCase()) {
+    const mapped = LEET[ch] ?? ch;
+    if (mapped >= 'a' && mapped <= 'z') out += mapped;
+  }
+  return out;
+}
+
+/**
+ * Null when a username may be sent, otherwise why not, in the site's words. The site checks
+ * again, and alone knows whether the name is taken: it answers "That username is taken, try
+ * another one." and limits how often it is asked, so the app never looks names up itself.
+ */
 export function usernameProblem(raw: string): string | null {
-  return USERNAME_PATTERN.test(raw.trim()) ? null : 'Usernames are 3 to 20 letters, numbers or underscores.';
+  const username = raw.trim();
+  if (!USERNAME_PATTERN.test(username)) return USERNAME_FORMAT_MESSAGE;
+  const whole = normaliseLetters(username);
+  if (RESERVED_SUBSTRINGS.some((reserved) => whole.includes(reserved))) return RESERVED_MESSAGE;
+  const segments = username.toLowerCase().split('_').map(normaliseLetters).filter(Boolean);
+  if (segments.some((segment) => RESERVED_SEGMENTS.has(segment))) return RESERVED_MESSAGE;
+  return null;
+}
+
+/** True when a typed username is the one already saved, so saving it would change nothing. */
+export function sameUsername(current: string | null, typed: string): boolean {
+  return current !== null && current === typed.trim();
 }
 
 export function headlineProblem(raw: string): string | null {

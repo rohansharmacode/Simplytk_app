@@ -3,11 +3,13 @@ import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Platform, StyleSheet, View } from 'react-native';
 
+import { Avatar } from '@/components/avatar';
 import { openFeature } from '@/components/home-widgets/open-feature';
 import { Text } from '@/components/text';
 import { Card, Group, Kicker, Row, Screen, Title, Wordmark } from '@/components/ui';
 import { Spacing, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useProfile } from '@/lib/profile-store';
 import { useSession } from '@/lib/session';
 import { FEATURE_SECTIONS, featureShown } from '@/lib/home-widgets/catalogue';
 import { hideSplash } from '@/lib/splash';
@@ -21,14 +23,9 @@ export default function MoreScreen() {
   // mount eagerly, so this has to wait for focus rather than mount.)
   useFocusEffect(hideSplash);
 
-  const name = (session?.user.user_metadata?.full_name as string | undefined) ?? 'Your account';
+  const profile = useProfile();
+  const name = profile.displayName ?? 'Your account';
   const contact = session?.user.email ?? session?.user.phone ?? '';
-  const initials = name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 
   return (
     <Screen>
@@ -36,9 +33,7 @@ export default function MoreScreen() {
 
       <Card style={styles.profile} onPress={() => router.push('/account')} accessibilityLabel={`${name}, account settings`}>
         <View style={styles.profileRow}>
-          <View style={[styles.avatar, { backgroundColor: palette.tintSoft }]}>
-            <Text style={[styles.avatarText, { color: palette.tint }]}>{initials}</Text>
-          </View>
+          <Avatar choice={profile.avatar} initials={profile.initials} size={48} />
           <View style={styles.profileText}>
             <Text style={[styles.profileName, { color: palette.text }]} numberOfLines={1}>
               {name}
@@ -100,16 +95,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    ...Type.headline,
   },
   profileText: {
     flex: 1,

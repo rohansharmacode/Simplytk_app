@@ -23,10 +23,14 @@ import * as Deck from '@/lib/deck/queries';
 import * as Queries from '@/lib/tracker/queries';
 import { mountedWebViews, resetWebViews, type MockWebView } from '@/test/mock-webview';
 import Storage from 'expo-sqlite/kv-store';
-import { defaultLayout, LAYOUT_KEY, layoutKeyFor, parseLayout, serialiseLayout } from '@/lib/home-widgets/layout';
+import { featureShown } from '@/lib/home-widgets/catalogue';
+import { defaultLayout, LAYOUT_KEY, layoutKeyFor, parseLayout, serialiseLayout, WIDGETS } from '@/lib/home-widgets/layout';
 import { resetHomeLayoutForTests } from '@/lib/home-widgets/store';
+import { resetWidgetCache } from '@/lib/home-widgets/cache';
 import { makeRecord, onboardingKeyFor, parseRecord, serialiseRecord } from '@/lib/onboarding/answers';
 import { resetOnboardingForTests } from '@/lib/onboarding/store';
+import { pickProfilePhoto } from '@/lib/profile-photo';
+import { resetProfileForTests } from '@/lib/profile-store';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories can't import
 jest.mock('react-native-webview', () => require('@/test/mock-webview'));
@@ -78,9 +82,26 @@ jest.mock('@/lib/supabase', () => ({
       verifyOtp: jest.fn(() => Promise.resolve({ data: { session: {} }, error: null })),
       setSession: jest.fn(() => Promise.resolve({ data: { session: {} }, error: null })),
       signOut: jest.fn(() => Promise.resolve({ error: null })),
+      getUser: jest.fn(() => Promise.resolve({ data: { user: null }, error: null })),
+      updateUser: jest.fn((attributes: { data: Record<string, unknown> }) =>
+        Promise.resolve({ data: { user: { id: 'user-1', user_metadata: { full_name: 'Rohan Sharma', ...attributes.data } } }, error: null }),
+      ),
+    },
+    storage: {
+      from: jest.fn(() => mockAvatars),
     },
   },
 }));
+// The avatars bucket, the same object each call so a test can read what was sent to it.
+const mockAvatars = {
+  upload: jest.fn(() => Promise.resolve({ data: { path: 'p' }, error: null })),
+  getPublicUrl: jest.fn((path: string) => ({
+    data: { publicUrl: `https://kfrlrioicoltydcmkpoi.supabase.co/storage/v1/object/public/avatars/${path}` },
+  })),
+  list: jest.fn(() => Promise.resolve({ data: [{ name: 'old.jpg' }], error: null })),
+  remove: jest.fn(() => Promise.resolve({ data: [], error: null })),
+};
+jest.mock('@/lib/profile-photo', () => ({ pickProfilePhoto: jest.fn(() => Promise.resolve(new ArrayBuffer(8))) }));
 jest.mock('@/lib/tracker/queries', () => ({
   PAGE_SIZE: 30,
   fetchOpenings: jest.fn(),
@@ -106,6 +127,7 @@ jest.mock('@/lib/applications/queries', () => ({
 }));
 jest.mock('@/lib/dashboard/queries', () => ({
   ...jest.requireActual('@/lib/dashboard/queries'),
+  fetchCvScores: jest.fn(),
   addRound: jest.fn(() => Promise.resolve()),
   updateRound: jest.fn(() => Promise.resolve()),
   removeRound: jest.fn(() => Promise.resolve()),
@@ -335,6 +357,7 @@ const SET_UP = serialiseRecord(makeRecord('done', { aims: [], sectors: [], year:
 beforeEach(() => {
   resetWebViews();
   jest.clearAllMocks();
+  resetProfileForTests();
   setSessionForTests(SESSION);
   Storage.setItemSync(onboardingKeyFor('user-1'), SET_UP);
   // The preview routes answer as if the account is not in the preview, unless a test says so.
@@ -345,6 +368,7 @@ beforeEach(() => {
   jest.mocked(SiteApi.getDiaryDay).mockRejectedValue(missing('/api/app/diary'));
   jest.mocked(SiteApi.submitContribution).mockRejectedValue(missing('/api/app/contributions'));
   jest.mocked(SiteApi.getProgress).mockRejectedValue(missing('/api/app/progress'));
+  jest.mocked(DashboardQueries.fetchCvScores).mockResolvedValue([]);
   jest.mocked(Queries.fetchOpenings).mockResolvedValue({ rows: [OPENING], total: 1, pageCount: 1 } as never);
   jest.mocked(Queries.fetchOpening).mockResolvedValue(OPENING as never);
   jest.mocked(Queries.fetchStarred).mockResolvedValue([]);
@@ -827,6 +851,97 @@ describe('Edit Home', () => {
     });
     await flush();
     expect(screen.getByText('Start challenge')).toBeTruthy();
+  });
+});
+
+describe('Live Home cards', () => {
+  const HOME_KEY = layoutKeyFor('user-1');
+  function homeWith(items: { id: string; size: 'small' | 'large' }[]) {
+    Storage.setItemSync(HOME_KEY, JSON.stringify({ version: 1, items }));
+    resetHomeLayoutForTests();
+  }
+  beforeEach(() => resetWidgetCache());
+  afterEach(() => {
+    Storage.setItemSync(HOME_KEY, serialiseLayout(defaultLayout()));
+    resetHomeLayoutForTests();
+    resetWidgetCache();
+  });
+
+  it('shows the last CV score, when it was rated and the change, and opens the CV Rater', async () => {
+    jest.mocked(DashboardQueries.fetchCvScores).mockResolvedValue([
+      { score: 64, created_at: '2026-10-01T09:00:00Z', target_role: null },
+      { score: 72, created_at: new Date().toISOString(), target_role: 'IB analyst' },
+    ]);
+    jest.mocked(SiteApi.getCvRater).mockRejectedValue(new SiteApi.SiteApiMissing('/api/app/cv-rater'));
+    homeWith([{ id: 'cv-rater', size: 'large' }]);
+    const { app } = await launch();
+    expect(screen.getByLabelText('CV Rater, last score 72 out of 100, Rated today · +8')).toBeTruthy();
+    // A large card adds what the rating was for and the best.
+    expect(screen.getByText('For IB analyst')).toBeTruthy();
+    expect(screen.getByText('Best 72 across 2 ratings')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/^CV Rater, last score/));
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/cv-rater');
+  });
+
+  it('says so when nothing is stored yet, instead of a number', async () => {
+    jest.mocked(DashboardQueries.fetchCvScores).mockResolvedValue([]);
+    homeWith([
+      { id: 'cv-rater', size: 'small' },
+      { id: 'tmua-logic', size: 'small' },
+    ]);
+    await launch();
+    expect(screen.getByLabelText(/^CV Rater, Not rated yet\./)).toBeTruthy();
+    expect(screen.getByLabelText(/^TMUA Logic and Proof, Not tried yet\./)).toBeTruthy();
+  });
+
+  it('reads the journey snapshot once for every card built on it', async () => {
+    jest.mocked(SiteApi.getProgress).mockResolvedValue({
+      journey: {
+        tests: { sessions: 9, latestAt: new Date().toISOString(), latestGame: 'mental_maths', dailyPlays: 0, dailyAt: null, duels: 0 },
+        applications: { coverLetters: 2, coverLetterAt: new Date().toISOString(), outreachSent: 0, outreachAt: null, applied: 0 },
+        week: { sessions: 3 },
+      },
+      awards: null,
+      focus: null,
+    } as never);
+    homeWith([
+      { id: 'drills', size: 'small' },
+      { id: 'quest', size: 'small' },
+      { id: 'cover-letter', size: 'small' },
+    ]);
+    const { app } = await launch();
+    expect(screen.getByLabelText('Drills, last played Mental Maths, Today · 3 runs this week')).toBeTruthy();
+    expect(screen.getByLabelText(/^Quest, Oxbridge, \d+% of the way to /)).toBeTruthy();
+    expect(screen.getByLabelText('Cover Letter AI, 2 letters, Last today')).toBeTruthy();
+    // Once for the three cards, and once for the Progress tab, which mounts with the others.
+    expect(SiteApi.getProgress).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/^Quest, /));
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/quest');
+  });
+
+  it('shows the feature’s own line when its data can’t be read', async () => {
+    homeWith([{ id: 'drills', size: 'small' }]);
+    await launch();
+    // The snapshot route answers "missing" in these tests.
+    expect(screen.getByLabelText('Drills, Online test practice against the clock')).toBeTruthy();
+  });
+
+  it('gives every live card in the picker a card on Home', async () => {
+    // Home's own cards (the challenge, the starred list) have their own tests.
+    const live = [...WIDGETS.values()].filter(
+      (widget) => widget.live && (widget.feature || widget.id === 'quest') && featureShown(widget, Platform.OS),
+    );
+    homeWith(live.map((widget) => ({ id: widget.id, size: widget.sizes[0] })));
+    await launch();
+    for (const widget of live) {
+      expect(screen.getAllByLabelText(new RegExp(`^${widget.title.replace(/[()]/g, '\\$&')}(,|$)`)).length).toBeGreaterThan(0);
+    }
   });
 });
 
@@ -1420,6 +1535,18 @@ describe('Ranks', () => {
     expect(screen.getByLabelText('You: rank 2, UCL, 90 pts')).toBeTruthy();
   });
 
+  it('shows each university’s logo from simplytk.com, and its initials when it fails to load', async () => {
+    await launch('/ranks?board=universities');
+    const logo = screen.getByTestId('uni-logo-image:LSE');
+    expect(logo.props.source).toEqual({ uri: 'https://simplytk.com/uni-logos/lse.png' });
+    expect(screen.getAllByTestId('uni-logo:UCL').length).toBeGreaterThan(0);
+    await act(async () => {
+      fireEvent(logo, 'error');
+    });
+    expect(screen.getByTestId('uni-monogram:LSE')).toBeTruthy();
+    expect(screen.getAllByTestId('uni-logo:UCL').length).toBeGreaterThan(0);
+  });
+
   it('shows the weekly league from a link', async () => {
     await launch('/ranks?board=league');
     expect(screen.getByText('rohan (you)')).toBeTruthy();
@@ -1971,6 +2098,36 @@ describe('Account settings', () => {
     await type('GitHub link', 'rohan');
     await press('Save GitHub');
     expect(SiteApi.saveProfileLink).toHaveBeenCalledWith('github', 'rohan');
+  });
+
+  it('does not ask the site to save the username already saved', async () => {
+    await launch('/account');
+    await type('New username', 'rohan');
+    expect(screen.getByText('Change username')).toBeTruthy();
+    await press('Change username');
+    expect(SiteApi.saveUsername).not.toHaveBeenCalled();
+  });
+
+  it('shows a new username at once and puts the old one back when the site refuses it', async () => {
+    let refuse: (failure: Error) => void = () => {};
+    jest.mocked(SiteApi.saveUsername).mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+    await launch('/account');
+    await type('New username', 'taken_name');
+    await press('Change username');
+    expect(screen.getByText('You are taken_name on the boards, in the community and to friends.')).toBeTruthy();
+    await act(async () => refuse(new SiteApi.SiteApiError('That username is taken, try another one.', 400)));
+    await flush();
+    expect(screen.getByText('You are rohan on the boards, in the community and to friends.')).toBeTruthy();
+    expect(screen.getByLabelText('New username').props.value).toBe('taken_name');
+    expect(Alert.alert).toHaveBeenCalledWith('Couldn’t change your username', 'That username is taken, try another one.', expect.anything());
+  });
+
+  it('refuses a malformed username before asking the site', async () => {
+    await launch('/account');
+    await type('New username', 'rohan k');
+    await press('Change username');
+    expect(SiteApi.saveUsername).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith('Pick another username', expect.stringMatching(/^Usernames are 3 to 20 characters/));
   });
 
   /** Account settings, then each step of deleting the account up to the final alert. */
@@ -2765,5 +2922,137 @@ describe('Health & Fitness and Self-improvement', () => {
     await flush(300);
     expect(screen.getByText('10 min logged')).toBeTruthy();
     expect(screen.getByText('Recent sessions')).toBeTruthy();
+  });
+});
+
+describe('Profile picture and name', () => {
+  const BUCKET = 'https://kfrlrioicoltydcmkpoi.supabase.co/storage/v1/object/public/avatars/';
+  const PHOTO = `${BUCKET}user-1/1700000000000.jpg`;
+
+  beforeEach(() => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.mocked(SiteApi.getAccount).mockResolvedValue(ACCOUNT);
+    jest.mocked(SiteApi.getProfileSettings).mockResolvedValue(PROFILE_SETTINGS);
+  });
+
+  function signedInWith(metadata: Record<string, unknown>) {
+    setSessionForTests({ ...(SESSION as object), user: { id: 'user-1', user_metadata: metadata } } as never);
+  }
+
+  it('shows the account’s photo at the top of Home, and the initials when it fails to load', async () => {
+    signedInWith({ full_name: 'Rohan Sharma', avatar: { color: 'rose', glyph: null, image: PHOTO } });
+    await launch('/');
+    expect(screen.getByLabelText('Account')).toBeTruthy();
+    const images = screen.getAllByTestId('avatar-image');
+    expect(images[0].props.source).toEqual({ uri: PHOTO });
+    await act(async () => {
+      for (const image of images) fireEvent(image, 'error');
+    });
+    expect(screen.queryAllByTestId('avatar-photo')).toHaveLength(0);
+    expect(screen.getAllByText('RS').length).toBeGreaterThan(0);
+  });
+
+  it('shows the initials when the account has no picture, and never a photo from another host', async () => {
+    signedInWith({ full_name: 'Rohan Sharma', avatar: { color: 'blue', glyph: null, image: 'https://evil.example/a.jpg' } });
+    await launch('/');
+    expect(screen.queryAllByTestId('avatar-photo')).toHaveLength(0);
+    expect(screen.getAllByTestId('avatar-initials').length).toBeGreaterThan(0);
+  });
+
+  it('saves a colour to the account’s metadata, as the website does, and only once', async () => {
+    await launch('/account');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Rose'));
+    });
+    await flush();
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ data: { avatar: { color: 'rose', glyph: null, image: null } } });
+    expect(screen.getByLabelText('Rose').props.accessibilityState).toMatchObject({ selected: true });
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Rose'));
+    });
+    await flush();
+    expect(supabase.auth.updateUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a new picture at once and puts the old one back when the save fails', async () => {
+    let answer: (result: unknown) => void = () => {};
+    jest.mocked(supabase.auth.updateUser).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)) as never);
+    await launch('/account');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('🦊'));
+    });
+    expect(screen.getByLabelText('🦊').props.accessibilityState).toMatchObject({ selected: true });
+    await act(async () => answer({ data: { user: null }, error: { message: 'offline' } }));
+    await flush();
+    expect(screen.getByLabelText('Your initials').props.accessibilityState).toMatchObject({ selected: true });
+    expect(Alert.alert).toHaveBeenCalledWith('Couldn’t save your picture', 'Couldn’t save your picture. Check your connection and try again.');
+  });
+
+  it('uploads a photo to the student’s own folder, saves it on the account and clears the old one', async () => {
+    await launch('/account');
+    await press('Choose a photo');
+    await flush();
+    expect(pickProfilePhoto).toHaveBeenCalled();
+    expect(supabase.storage.from).toHaveBeenCalledWith('avatars');
+    const [path, , options] = jest.mocked(mockAvatars.upload).mock.calls[0] as unknown as [string, ArrayBuffer, object];
+    expect(path).toMatch(/^user-1\/\d+\.jpg$/);
+    expect(options).toEqual({ contentType: 'image/jpeg' });
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ data: { avatar: { color: 'blue', glyph: null, image: `${BUCKET}${path}` } } });
+    expect(mockAvatars.list).toHaveBeenCalledWith('user-1');
+    expect(mockAvatars.remove).toHaveBeenCalledWith(['user-1/old.jpg']);
+    expect(screen.getByText('Change photo')).toBeTruthy();
+  });
+
+  it('changes nothing when the photo picker is cancelled', async () => {
+    jest.mocked(pickProfilePhoto).mockResolvedValueOnce(null);
+    await launch('/account');
+    await press('Choose a photo');
+    expect(mockAvatars.upload).not.toHaveBeenCalled();
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  it('keeps the old photo when the upload fails, and says so plainly', async () => {
+    jest.mocked(mockAvatars.upload).mockResolvedValueOnce({ data: null, error: { message: 'Payload too large' } } as never);
+    await launch('/account');
+    await press('Choose a photo');
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith('Couldn’t change your photo', 'Couldn’t upload that picture. Check your connection and try again.');
+  });
+
+  it('saves the name where the website greets you from, and keeps the typed one if it fails', async () => {
+    await launch('/account');
+    await type('Name', '  Ada   Lovelace ');
+    await press('Save name');
+    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ data: { full_name: 'Ada Lovelace' } });
+    expect(screen.getByLabelText('Name').props.value).toBe('Ada Lovelace');
+
+    jest.mocked(supabase.auth.updateUser).mockResolvedValueOnce({ data: { user: null }, error: { message: 'offline' } } as never);
+    await type('Name', 'Grace Hopper');
+    await press('Save name');
+    expect(screen.getByLabelText('Name').props.value).toBe('Grace Hopper');
+    expect(Alert.alert).toHaveBeenCalledWith('Couldn’t save your name', 'Couldn’t save your name. Check your connection and try again.');
+  });
+
+  it('does not save a name that has not changed, or an empty one', async () => {
+    await launch('/account');
+    await type('Name', 'Rohan Sharma ');
+    await press('Save name');
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled();
+    await type('Name', '   ');
+    await press('Save name');
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith('Check your name', 'Enter your name.');
+  });
+
+  it('picks up a picture changed on the website when Account settings opens', async () => {
+    jest.mocked(supabase.auth.getUser).mockResolvedValue({
+      data: { user: { id: 'user-1', user_metadata: { full_name: 'Rohan Sharma', avatar: { color: 'lime', glyph: '🚀', image: null } } } },
+      error: null,
+    } as never);
+    await launch('/account');
+    await flush();
+    expect(screen.getByLabelText('🚀').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByLabelText('Lime').props.accessibilityState).toMatchObject({ selected: true });
   });
 });
