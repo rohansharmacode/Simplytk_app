@@ -102,7 +102,7 @@ export function CountUpText({
  * Settles its child in after a result's count: fades up from 0.9 (220 ms, 160 ms in). For the
  * "New personal best" badge and the Daily Challenge's marks.
  */
-export function SettleIn({ children, delay = Moment.badgeDelayMs, style }: { children: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
+export function SettleIn({ children, delay = Moment.badgeDelayMs, style }: { children?: ReactNode; delay?: number; style?: StyleProp<ViewStyle> }) {
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.set(withDelay(delay, withTiming(1, { duration: Moment.badgeMs, easing: ease, reduceMotion: ReduceMotion.System }), ReduceMotion.System));
