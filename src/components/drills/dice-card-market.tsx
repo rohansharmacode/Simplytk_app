@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import {
@@ -114,7 +114,11 @@ export function MarketGame({ kind }: { kind: MarketGameKind }) {
     setPhase('deciding');
   };
 
+  // One finish per run: a second tap on the last Next before the re-render must not post the score twice.
+  const finishedRef = useRef(false);
+
   const start = () => {
+    finishedRef.current = false;
     setSettings(active);
     setVariant(setupVariant);
     setBalance(MARKET_GAME_START_BALANCE);
@@ -149,6 +153,8 @@ export function MarketGame({ kind }: { kind: MarketGameKind }) {
 
   const nextRound = () => {
     if (roundNumber >= settings.rounds) {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
       const saved = savedBalance(balance);
       const newBest = variant !== null && recordScore(config.slug, variant, saved);
       // The site ranks the Medium setup only, a custom one set to match included.

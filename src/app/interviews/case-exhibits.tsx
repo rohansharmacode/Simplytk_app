@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { OptionButton, SiteLink } from '@/components/interviews';
@@ -50,7 +50,11 @@ export default function CaseExhibitsScreen() {
   const best = getBestScore(SLUG, variant);
   const exhibit = exhibits[index];
 
+  // One finish per run: a second tap on the last Next before the re-render must not post the score twice.
+  const finishedRef = useRef(false);
+
   const start = () => {
+    finishedRef.current = false;
     setExhibits(drawCaseExhibits(CASE_EXHIBIT_QUESTIONS));
     setIndex(0);
     setScore(0);
@@ -74,6 +78,8 @@ export default function CaseExhibitsScreen() {
 
   const next = () => {
     if (index + 1 >= exhibits.length) {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
       setNewBest(recordScore(SLUG, variant, score));
       // Saved on simplytk.com as the drill page saves it: its ranked setup only.
       if (ranked) site.submitScore(SITE_GAMES['case-exhibits'], Math.max(0, score));

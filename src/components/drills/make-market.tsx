@@ -81,7 +81,11 @@ export function MakeMarketDrill() {
     setPhase('quoting');
   };
 
+  // One finish per run: a second tap on the last Next before the re-render must not post the score twice.
+  const finishedRef = useRef(false);
+
   const start = () => {
+    finishedRef.current = false;
     const fresh = createGame(MM_PRESETS[difficulty]);
     setGame(fresh);
     setPlayed(difficulty);
@@ -129,6 +133,8 @@ export function MakeMarketDrill() {
   const next = () => {
     if (!game) return;
     if (game.history.length >= game.settings.rounds) {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
       const score = scoreGame(game);
       const variant = played;
       const newBest = recordScore(SLUG, variant, score.score);

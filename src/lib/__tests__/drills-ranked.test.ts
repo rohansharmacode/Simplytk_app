@@ -149,7 +149,7 @@ describe('result lines', () => {
 
   it('never uses a long dash', () => {
     const lines = [savedLine({ best: 1, scored: 1, unranked: true }), failedLine('x'), savedLine({ best: 1, scored: 2, unranked: false })];
-    for (const line of lines) expect(line).not.toMatch(/—/);
+    for (const line of lines) expect(line).not.toMatch(/\u2014/);
   });
 });
 

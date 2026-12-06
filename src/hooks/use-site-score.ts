@@ -100,8 +100,12 @@ export function useDrillSession(request: DrillSessionRequest | null) {
 
   return useCallback((): DrillSession | null => {
     const fresh = held && held.key === key && Date.now() - held.at < SESSION_MAX_AGE_MS ? held.session : null;
-    setHeld(null);
-    setGeneration((n) => n + 1);
+    // Nothing held for this key yet: its fetch may still be in flight, so leave it to land.
+    // Otherwise the held session is used or stale, and the next one is fetched.
+    if (held && held.key === key) {
+      setHeld(null);
+      setGeneration((n) => n + 1);
+    }
     return fresh;
   }, [held, key]);
 }

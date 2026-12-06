@@ -70,7 +70,11 @@ export function FermiDrill() {
     setPhase('answering');
   };
 
+  // One finish per run: a second tap on the last Next before the re-render must not post the score twice.
+  const finishedRef = useRef(false);
+
   const start = () => {
+    finishedRef.current = false;
     setRun({ questions: questionCount, seconds });
     setQuestions(drawFermiQuestions(questionCount));
     setIndex(0);
@@ -109,6 +113,8 @@ export function FermiDrill() {
 
   const next = () => {
     if (index + 1 >= questions.length) {
+      if (finishedRef.current) return;
+      finishedRef.current = true;
       const variant = fermiVariant(run.questions, run.seconds);
       const newBest = recordScore(SLUG, variant, score);
       // The site ranks its own setup only: that many questions at that many seconds.
