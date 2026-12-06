@@ -73,19 +73,19 @@ describe('dragRotation', () => {
 
 describe('flyOutDuration', () => {
   it('leaves at the release speed: three times distance over speed', () => {
-    // 300 pt at 4 pt/ms: 3 * 300 / 4 = 225 ms.
-    expect(flyOutDuration(300, 4)).toBe(225);
-    expect(flyOutDuration(-300, 4)).toBe(225);
+    // 300 pt at 5 pt/ms: 3 * 300 / 5 = 180 ms.
+    expect(flyOutDuration(300, 5)).toBe(180);
+    expect(flyOutDuration(-300, 5)).toBe(180);
   });
 
-  it('never goes faster than 150 ms or slower than 300 ms', () => {
-    expect(flyOutDuration(300, 50)).toBe(150);
-    expect(flyOutDuration(600, 1)).toBe(300);
+  it('never goes faster than 120 ms or slower than a 220 ms tap', () => {
+    expect(flyOutDuration(300, 50)).toBe(120);
+    expect(flyOutDuration(600, 1)).toBe(220);
   });
 
   it('takes the slowest when the release is still or moving the other way', () => {
-    expect(flyOutDuration(300, 0)).toBe(300);
-    expect(flyOutDuration(300, -2)).toBe(300);
-    expect(flyOutDuration(300, Number.NaN)).toBe(300);
+    expect(flyOutDuration(300, 0)).toBe(220);
+    expect(flyOutDuration(300, -2)).toBe(220);
+    expect(flyOutDuration(300, Number.NaN)).toBe(220);
   });
 });

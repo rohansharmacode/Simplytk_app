@@ -110,12 +110,13 @@ export const FLY_OUT_MS = 220;
  * How long a released card takes to fly off under an ease-out cubic curve, so it leaves at
  * the speed the finger let go of it. That curve starts at three times its average speed, so
  * the duration is three times the remaining distance over the release speed, held between
- * 150 and 300 ms. `remaining` in points, `speed` in points per millisecond toward where the
- * card is going; a release that is not moving that way takes the slowest. Runs on the UI thread.
+ * 120 ms and a button tap's 220 ms, so a flick never slows down. `remaining` in points, `speed` in points per millisecond toward where the
+ * card is going; a release that is not moving that way takes the tap's time. Runs on the UI thread.
  */
 export function flyOutDuration(remaining: number, speed: number): number {
   'worklet';
   const distance = Math.abs(remaining);
-  if (!(speed > 0) || !Number.isFinite(distance)) return 300;
-  return Math.max(150, Math.min(300, (3 * distance) / speed));
+  // Never slower than a button tap (220 ms): a flick must not slow down on release.
+  if (!(speed > 0) || !Number.isFinite(distance)) return 220;
+  return Math.max(120, Math.min(220, (3 * distance) / speed));
 }
