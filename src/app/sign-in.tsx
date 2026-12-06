@@ -202,6 +202,7 @@ export default function SignInScreen() {
         {formOpen ? (
           <>
             <Segmented
+              bleed={false}
               options={[
                 ['email', 'Email'],
                 ['phone', 'Phone'],

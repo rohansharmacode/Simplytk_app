@@ -53,8 +53,10 @@ Numbers that change use `Tabular`. Timers only use `MonoFont`.
 - Depth: none on the page. Cards and groups are their `surface` fill on `background`, as the
   site's cards ("no outline, no shadow"). `cardShadow` is only for things that float: the swipe
   deck's card and round buttons, a thumb.
-- Rules: no grey line between sections or around cards. The only hairline is between rows of
-  a `Group` (`border`, `hairlineWidth`), an Apple pattern the site has no phone version of.
+- Rules: no grey line between sections or around cards. The only hairlines are between rows of
+  a `Group` (`border`, `hairlineWidth`), an Apple pattern the site has no phone version of, and
+  the 1 pt `hair` edge on a `Card` with `onPress`: a phone has no hover to show where a tappable
+  card ends, so it wears the site's `border-border`, as the site's standalone tappable cards do.
 
 ## Components (reuse, do not reinvent)
 
@@ -74,6 +76,10 @@ Numbers that change use `Tabular`. Timers only use `MonoFont`.
   filters (a region, a category, a deadline window). Text choices, the chosen one heavier with a
   2 pt blue line that slides (200 ms, ease-out). Chips are only for filters where several can be
   on (programme types).
+  Two or three short choices (labels up to 32 characters in all) share the width equally; a
+  longer row scrolls, with a fade at the trailing edge while choices are off screen. A
+  scrolling row bleeds to the screen's edges by default; pass `bleed={false}` inside a card, a
+  sheet or a narrow row.
 - `Group` of `Row`s: inset grouped list with a coloured `IconTile`, title, subtitle, and a
   chevron when it pushes or opens a page. No chevron when it leaves the app.
 - `Card`, `Button`, `Chip`, `Segmented`, `Pill`, `Stat`, `Empty`, `Loading`.

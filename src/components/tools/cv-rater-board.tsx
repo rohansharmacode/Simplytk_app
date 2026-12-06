@@ -82,6 +82,7 @@ export function ScoreBoards({
       <SectionHeader title="Leaderboard" icon={{ ios: 'trophy.fill', android: 'trophy' }} />
       <Card style={styles.card}>
         <Segmented
+          bleed={false}
           options={[
             ['players', 'Players'],
             ['unis', 'Universities'],

@@ -470,6 +470,8 @@ export function Card({
   // The site's card: its own fill on the page, no outline and no shadow.
   const base = [styles.card, { backgroundColor: palette.surface }, style];
   if (!onPress) return <View style={base}>{children}</View>;
+  // A phone has no hover, so a card you can tap also gets the site's 1 px border-border edge,
+  // the one its standalone tappable cards wear, to show where the target ends.
   return (
     <PressableScale
       accessibilityRole="button"
@@ -478,7 +480,7 @@ export function Card({
       onAccessibilityAction={(event) => actions?.find((action) => action.name === event.nativeEvent.actionName)?.onPress()}
       onPress={onPress}
       scaleTo={Press.cardScale}
-      style={base}>
+      style={[base, styles.cardEdge, { borderColor: palette.hair }]}>
       {children}
     </PressableScale>
   );
@@ -674,19 +676,26 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
  * The one switch for views, periods and single-choice filters, as the site's `TextTabs`: text
  * choices, the chosen one in the text colour and a heavier weight with a blue line under it.
  * The line slides to a new choice in 200 ms, ease-out, on the UI thread (Reduce Motion jumps),
- * and the change ticks. A row too wide for the screen scrolls sideways.
+ * and the change ticks. Two or three short choices share the width equally; a longer row
+ * scrolls sideways, with a fade at the trailing edge while more choices are off screen.
+ * `bleed` (on by default, for the screen column) lets a scrolling row run to the screen's
+ * edges; pass `bleed={false}` inside a card, a sheet or any narrower container.
  */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  bleed = true,
 }: {
   options: readonly (readonly [T, string])[];
   value: T;
   onChange: (value: T) => void;
+  bleed?: boolean;
 }) {
   const palette = usePalette();
+  const fill = segmentsFit(options);
   const [layouts, setLayouts] = useState<Partial<Record<T, { x: number; width: number }>>>({});
+  const [overflow, setOverflow] = useState({ view: 0, content: 0, x: 0 });
   const lineX = useSharedValue(0);
   const lineWidth = useSharedValue(0);
   const target = layouts[value];
@@ -708,48 +717,88 @@ export function Segmented<T extends string>({
     opacity: lineWidth.get() > 0 ? 1 : 0,
     transform: [{ translateX: lineX.get() + lineWidth.get() / 2 - 50 }, { scaleX: lineWidth.get() / 100 }],
   }));
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.tabsScroll}
-      contentContainerStyle={styles.tabs}>
-      <View accessibilityRole="tablist" style={styles.tabsRow}>
-        {options.map(([option, label]) => {
-          const selected = option === value;
-          return (
-            <PressableScale
-              key={option}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              onLayout={(event) => {
-                const { x, width } = event.nativeEvent.layout;
-                setLayouts((current) =>
-                  current[option]?.x === x && current[option]?.width === width ? current : { ...current, [option]: { x, width } },
-                );
-              }}
-              // The chosen tab does nothing on a tap, so it gives no feedback; the others dim
-              // like a link and tick as the selection moves.
-              onPress={() => {
-                if (selected) return;
-                hapticSelection();
-                onChange(option);
-              }}
-              scaleTo={1}
-              opacityTo={selected ? 1 : Press.dim}
-              style={styles.tab}>
-              <Text
-                numberOfLines={1}
-                style={[styles.tabLabel, selected && styles.tabLabelSelected, { color: selected ? palette.text : palette.textSecondary }]}>
-                {label}
-              </Text>
-            </PressableScale>
-          );
-        })}
-        <Reanimated.View pointerEvents="none" style={[styles.tabLine, { backgroundColor: palette.tint }, line]} />
-      </View>
-    </ScrollView>
+  const row = (
+    <View accessibilityRole="tablist" style={[styles.tabsRow, fill && styles.tabsRowFill]}>
+      {options.map(([option, label]) => {
+        const selected = option === value;
+        return (
+          <PressableScale
+            key={option}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onLayout={(event) => {
+              const { x, width } = event.nativeEvent.layout;
+              setLayouts((current) =>
+                current[option]?.x === x && current[option]?.width === width ? current : { ...current, [option]: { x, width } },
+              );
+            }}
+            // The chosen tab does nothing on a tap, so it gives no feedback; the others dim
+            // like a link and tick as the selection moves.
+            onPress={() => {
+              if (selected) return;
+              hapticSelection();
+              onChange(option);
+            }}
+            scaleTo={1}
+            opacityTo={selected ? 1 : Press.dim}
+            style={[styles.tab, fill && styles.tabFill]}>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.tabLabel,
+                fill && styles.tabLabelFill,
+                selected && styles.tabLabelSelected,
+                { color: selected ? palette.text : palette.textSecondary },
+              ]}>
+              {label}
+            </Text>
+          </PressableScale>
+        );
+      })}
+      <Reanimated.View pointerEvents="none" style={[styles.tabLine, { backgroundColor: palette.tint }, line]} />
+    </View>
   );
+  if (fill) return <View style={styles.tabsFill}>{row}</View>;
+  // The fade blends into whatever the row sits on: the screen in the column, a card's fill inside one.
+  const fadeColor = bleed ? palette.background : palette.surface;
+  const more = overflow.content - (overflow.x + overflow.view) > 1;
+  return (
+    <View style={[styles.tabsScroll, bleed && styles.tabsBleed]}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={bleed && styles.tabsBleedContent}
+        scrollEventThrottle={32}
+        onLayout={(event) => {
+          const view = event.nativeEvent.layout.width;
+          setOverflow((current) => (current.view === view ? current : { ...current, view }));
+        }}
+        onContentSizeChange={(content) => setOverflow((current) => (current.content === content ? current : { ...current, content }))}
+        onScroll={(event) => {
+          const x = event.nativeEvent.contentOffset.x;
+          // Only a change in whether more is off screen re-renders.
+          setOverflow((current) =>
+            current.content - (current.x + current.view) > 1 === current.content - (x + current.view) > 1 ? current : { ...current, x },
+          );
+        }}>
+        {row}
+      </ScrollView>
+      {more ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[`${fadeColor}00`, fadeColor]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.tabsFade}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** Two or three short choices share the row equally; anything longer scrolls. */
+function segmentsFit(options: readonly (readonly [string, string])[]) {
+  return options.length <= 3 && options.reduce((sum, [, label]) => sum + label.length, 0) <= 32;
 }
 
 const TAB_SLIDE = { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
@@ -1046,6 +1095,9 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     gap: Spacing.three,
   },
+  cardEdge: {
+    borderWidth: 1,
+  },
   group: {
     borderRadius: Radius.card,
     overflow: 'hidden',
@@ -1114,24 +1166,47 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   tabsScroll: {
-    marginHorizontal: -Spacing.four,
     flexGrow: 0,
   },
-  tabs: {
+  // Runs the scrolling row out to the screen's edges, its first tab still on the column's edge.
+  tabsBleed: {
+    marginHorizontal: -Spacing.four,
+  },
+  tabsBleedContent: {
     paddingHorizontal: Spacing.four,
+  },
+  tabsFade: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: 32,
+  },
+  tabsFill: {
+    alignSelf: 'stretch',
   },
   tabsRow: {
     flexDirection: 'row',
     gap: Spacing.five,
+  },
+  tabsRowFill: {
+    gap: Spacing.three,
   },
   // 44 pt tall: the minimum tap target, with the line along its bottom edge.
   tab: {
     minHeight: 44,
     justifyContent: 'center',
   },
+  tabFill: {
+    flex: 1,
+    alignItems: 'center',
+  },
   tabLabel: {
     fontSize: 15,
     fontWeight: '500',
+  },
+  tabLabelFill: {
+    textAlign: 'center',
   },
   tabLabelSelected: {
     fontWeight: '600',

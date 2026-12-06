@@ -92,7 +92,6 @@ export function CvRatingView({
             {rescored ? <Text style={[styles.heroLine, { color: palette.textSecondary }, styles.heroSmall]}>{rescored}</Text> : null}
             <View style={styles.heroAction}>
               <Button
-               
                 label="Share my score"
                 icon={{ ios: 'square.and.arrow.up', android: 'share' }}
                 onPress={() =>

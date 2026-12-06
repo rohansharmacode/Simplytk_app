@@ -46,7 +46,6 @@ export default function CasePrepScreen() {
           model answer afterwards and a debrief on what to fix first.
         </Text>
         <Button
-         
           label="Run a full case"
           icon={{ ios: 'play.fill', android: 'play_arrow' }}
           onPress={() => openCaseLink({ label: 'Case Interview', path: '/case-interview' })}

@@ -717,6 +717,7 @@ export default function QuantInterviewScreen() {
                 <Kicker>{chosen ? `${chosen.label} · ${chosen.rounds.length} rounds` : 'Length'}</Kicker>
                 {data.lengths.length ? (
                   <Segmented
+                    bleed={false}
                     options={data.lengths.map((l) => [l.key as QuantLength, splitLengthLabel(l.label).name] as const)}
                     value={length}
                     onChange={setLength}

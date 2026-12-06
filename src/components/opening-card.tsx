@@ -123,7 +123,7 @@ export function OpeningCard({
   const card = (
     <Card
       // The card's label replaces what it shows, so it carries the deadline too.
-      accessibilityLabel={`${firm} ${opening.title}, ${deadlineLabel(opening.deadline, now).text}`}
+      accessibilityLabel={`${firm} ${opening.title}, ${deadlineLabel(opening.deadline, now).text}${type ? `, ${type}` : ''}`}
       actions={[
         { name: 'star', label: starred ? 'Remove star' : 'Star for alerts', onPress: star },
         { name: 'apply', label: `Apply to ${firm}`, onPress: apply },
@@ -165,9 +165,18 @@ export function OpeningCard({
         <View style={styles.labels}>
           <DeadlinePill deadline={opening.deadline} now={now} />
           {type ? (
-            <Text style={[styles.pillLabel, styles.pillQuiet, styles.shrink, { color: palette.textSecondary }]} numberOfLines={1}>
-              {`· ${type}`}
-            </Text>
+            <>
+              {/* The dot only separates; a screen reader skips it. */}
+              <Text
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                style={[styles.pillLabel, styles.pillQuiet, styles.keep, { color: palette.textSecondary }]}>
+                ·
+              </Text>
+              <Text style={[styles.pillLabel, styles.pillQuiet, styles.shrink, { color: palette.textSecondary }]} numberOfLines={1}>
+                {type}
+              </Text>
+            </>
           ) : null}
         </View>
         <PressableScale
