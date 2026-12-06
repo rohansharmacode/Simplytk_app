@@ -944,3 +944,97 @@ export type LearnSaved = { xp: number; xpTotal: number };
 export const completeLearnOnSite = (
   body: ({ lessonId: string } | { track: string }) & { seconds: number; log: LearnLogEntry[] },
 ) => call<LearnSaved>('POST', '/api/app/learn', body);
+
+// ---- Overall OA leaderboard (preview routes) -------------------------------------------------
+
+export type OaBoardView = 'players' | 'unis' | 'clans';
+export type OaGame = { key: string; label: string; path: string };
+export type OaBoardEntry = {
+  rank: number;
+  username: string | null;
+  isYou: boolean;
+  total: number;
+  gamesPlayed: number;
+  university: string | null;
+  linkedin?: string | null;
+};
+export type OaGamePoints = { game: string; label: string; path: string; best: number | null; points: number; players: number };
+export type OaYou = { rank: number; username: string | null; total: number; gamesPlayed: number; breakdown: OaGamePoints[] };
+export type OaPlayersBoard = {
+  view: 'players';
+  period: BoardPeriod;
+  games: OaGame[];
+  maxPointsPerGame: number;
+  entries: OaBoardEntry[];
+  near: OaBoardEntry[];
+  totalPlayers: number;
+  you: OaYou | null;
+};
+export type OaUnisBoard = {
+  view: 'unis';
+  period: BoardPeriod;
+  games: OaGame[];
+  maxPointsPerGame: number;
+  unis: UniBoardEntry[];
+  yourUniversity: string | null;
+};
+export type OaClansBoard = { view: 'clans' } & Clans;
+export type OaBoard = OaPlayersBoard | OaUnisBoard | OaClansBoard;
+
+/** simplytk.com/oa-leaderboard, one view per call. `period` is ignored by the clans view. */
+export const getOaLeaderboard = (view: OaBoardView, period: BoardPeriod) =>
+  call<OaBoard>('GET', `/api/app/oa-leaderboard?view=${view}${view === 'clans' ? '' : `&period=${period}`}`);
+
+// ---- Habit tracker and diary (preview routes) --------------------------------------------------
+
+/** The habit fields the site's form sends, every one each time. */
+export type SiteHabitInput = {
+  name: string;
+  targetPerWeek: number;
+  category?: string;
+  weight?: number;
+  scheduleDays?: number[];
+  linkedSource?: string | null;
+  linkedCount?: number;
+};
+
+/** The student's live habits with their days. `today` is the phone's calendar day. */
+export const getHabits = (today: string, tzOffsetMinutes: number) =>
+  call<{ habits: unknown[] }>(
+    'GET',
+    `/api/app/habits?today=${encodeURIComponent(today)}&tzOffsetMinutes=${encodeURIComponent(String(tzOffsetMinutes))}`,
+  );
+export const addSiteHabit = (input: SiteHabitInput) => call<{ habit: { id: string } }>('POST', '/api/app/habits', input);
+export const updateSiteHabit = (id: string, input: SiteHabitInput) =>
+  call<{ habit: { id: string } }>('POST', '/api/app/habits/update', { id, ...input });
+export const archiveSiteHabit = (id: string) => call<{ ok: true }>('POST', '/api/app/habits/archive', { id });
+export const checkinSiteHabit = (habitId: string, day: string, status: 'done' | 'skipped' | 'none') =>
+  call<{ day: string; status: string }>('POST', '/api/app/habits/checkin', { habitId, day, status });
+
+export type SiteDiaryEntry = { id: string; day: string; body: string; mood: number | null; updatedAt: string };
+export type SiteDiarySummary = { id: string; day: string; preview: string; mood: number | null; updatedAt: string };
+
+export const getDiary = () => call<{ entries: SiteDiarySummary[] }>('GET', '/api/app/diary');
+export const getDiaryDay = (day: string) =>
+  call<{ entry: SiteDiaryEntry | null }>('GET', `/api/app/diary?day=${encodeURIComponent(day)}`);
+export const saveSiteDiary = (day: string, body: string, mood: number | null) =>
+  call<{ entry: SiteDiaryEntry }>('POST', '/api/app/diary', { day, body, mood });
+/** The POST form of deleting a day, as a DELETE with a body can be dropped on the way. */
+export const removeSiteDiary = (day: string) => call<{ ok: true }>('POST', '/api/app/diary/remove', { day });
+
+// ---- Submit an opening (preview route) ---------------------------------------------------------
+
+export type ContributionExtract = {
+  company: string | null;
+  title: string | null;
+  programme_type: string | null;
+  sector: string | null;
+  deadline: string | null;
+  eligibility: string | null;
+  role_type: string | null;
+  confidence: number | string | null;
+};
+
+/** An opening the tracker is missing. `email` falls back to the account's on the site. */
+export const submitContribution = (input: { url: string; notes?: string; email?: string }) =>
+  call<{ ok: true; extracted: ContributionExtract | null }>('POST', '/api/app/contributions', input);

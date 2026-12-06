@@ -15,8 +15,9 @@ the owner's go-ahead. README.md explains the structure. Before changing things, 
   tracker's filters and deadlines (`tracker/openings.ts`), the daily challenge's marking and
   keypad (`daily/answers.ts`), leaderboard wording (`leaderboard.ts`), phone sign-in's
   number parsing and error wording (`phone.ts`), reading Google sign-in's return (`google.ts`),
-  1v1 wording (`duels.ts`), the interview course's bands (`course.ts`) and the AI tools'
-  allowance lines, timers and counts (`ai-tools.ts`).
+  1v1 wording (`duels.ts`), the interview course's bands (`course.ts`), the AI tools'
+  allowance lines, timers and counts (`ai-tools.ts`) and the home screen widgets' lines and
+  timelines (`widgets/snapshot.ts`).
 - The bridge script is a string run inside web pages. Write it in ES5-style JavaScript and
   test it through `bridge.test.ts`, which executes it in a sandbox.
 - `docs/web-integration.md` and `docs/app-api.md` are the contract with the website. Update

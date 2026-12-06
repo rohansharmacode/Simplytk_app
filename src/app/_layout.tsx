@@ -24,6 +24,7 @@ import { clearStars, loadStars } from '@/lib/stars';
 import { clearDaily } from '@/lib/daily/store';
 // Importing this keeps the splash up until the first page has loaded.
 import { hideSplash } from '@/lib/splash';
+import { useWidgetSync } from '@/lib/widgets/sync';
 
 /** How long the splash may wait for the stored session and the fonts before it goes. */
 const SPLASH_LIMIT_MS = 4000;
@@ -69,6 +70,8 @@ export default function RootLayout() {
   const ready = session !== undefined && (fontsLoaded || !!fontError || waited);
 
   useNotificationRouting(ready);
+  // The home screen widgets follow the signed-in student (iOS builds with widgets only).
+  useWidgetSync(session === undefined ? undefined : userId);
 
   // A new student: their stars, and this device's token on their account if they allowed
   // notifications before. Signed out: nothing of the last student's stays on the device.
@@ -191,6 +194,7 @@ export default function RootLayout() {
           <Stack.Screen name="post/[id]" options={{ title: '' }} />
           <Stack.Screen name="new-post" options={{ title: '' }} />
           <Stack.Screen name="clans" options={{ title: '' }} />
+          <Stack.Screen name="oa-leaderboard" options={{ title: '' }} />
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
@@ -261,6 +265,7 @@ export default function RootLayout() {
           <Stack.Screen name="season" options={{ title: '' }} />
           <Stack.Screen name="detection" options={{ title: '' }} />
           <Stack.Screen name="rewards" options={{ title: '' }} />
+          <Stack.Screen name="quest" options={{ title: '' }} />
           <Stack.Screen name="practice" options={{ title: '' }} />
           <Stack.Screen name="track" options={{ title: '' }} />
           {/* Health & Fitness and Self-improvement */}

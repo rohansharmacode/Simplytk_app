@@ -199,6 +199,13 @@ text on iOS.
   in `text`, never in the tier colour.
 - Ranks: the League card (crest, tier, your place and time left, the ladder) over the table;
   each board is a flat card with hairlines between rows and your row in `tintSoft`.
+  The overall OA leaderboard (`src/app/oa-leaderboard.tsx`) draws its rows the same way:
+  rank (medals for the top three), name over a `caption` line, points in blue, your own row
+  pinned in the footer. A third board should move that row into a shared component.
+- The quest road (`/quest`): one flat card of eight rows, each university's own colour as a
+  small dot (dimmed while ahead), the current row in `tintSoft` with "Here" in blue, reached
+  ones "Reached" in `success`. An unlock is a `Hero` that settles in (`SettleIn`) with one
+  success haptic.
 - Home widgets (`src/components/home-widgets/`, logic in `src/lib/home-widgets/`): Home is an
   ordered list of cards, small (two to a row, at a large text size one per row) or large (the
   full width). A summary card is a centred `Card` (`WidgetCard`): a blue `Kicker`, a `title1`
@@ -222,6 +229,15 @@ text on iOS.
   the inputs, `Field`/`Choice`/`Stepper`/`DayPicker` take them, `BigStat`, `Facts` and
   `Table` give the answer, `Notice` holds a caution, `PrivacyLine` says where a log is kept,
   `RelatedTools` ends the page. Hubs list their tools with `ToolList` (`src/components/hub.tsx`).
+- iPhone home screen widgets (`src/widgets/`, SwiftUI through `@expo/ui`): the system
+  font (Inter is not in the widget extension) on Apple's text styles, `systemBackground`
+  behind. A `footnote` 500 label in `tint` at the top left (the `Kicker`), the subject in
+  `headline` 600 or the figure at 40/600 with `monospacedDigit`, a `subheadline` secondary
+  line, and one `footnote` 600 status line in an accent (`tint`; `danger` when a deadline is
+  today or tomorrow, `success` when today's challenge is done, amber for the streak's
+  flame). Hex values are the theme's, light and dark by `environment.colorScheme`. Medium
+  adds one secondary fact at the top right. Signed out: the label, "Sign in to simplytk" and
+  what will show there. The whole widget is one tap target to its screen.
 
 ## Motion
 

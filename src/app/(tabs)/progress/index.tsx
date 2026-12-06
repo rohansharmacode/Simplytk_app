@@ -129,7 +129,7 @@ export default function ProgressScreen() {
 
       {cvScores.data ? <CvScoreCard scores={cvScores.data} onPress={() => router.push('/cv-rater')} /> : null}
 
-      {summary ? <QuestCard summary={summary} /> : null}
+      {summary ? <QuestCard summary={summary} onPress={() => router.push('/quest')} /> : null}
       {summary ? <BadgeWall summary={summary} /> : null}
 
       <SectionHeader title="Keep going" icon={{ ios: 'bolt.fill', android: 'bolt' }} tone="amber" />
@@ -163,6 +163,15 @@ export default function ProgressScreen() {
             subtitle="Players and universities"
             chevron
             onPress={() => router.push('/ranks')}
+          />,
+          <Row
+            key="oa-board"
+            icon={{ ios: 'chart.bar.fill', android: 'bar_chart' }}
+            tone="blue"
+            title="Overall OA leaderboard"
+            subtitle="Every ranked game added up"
+            chevron
+            onPress={() => router.push('/oa-leaderboard')}
           />,
           <Row
             key="starred"

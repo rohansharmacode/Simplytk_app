@@ -24,7 +24,7 @@ export type FieldProps = {
   maxLength?: number;
   /** Default 'sentences', which also turns autocorrect on; anything else turns it off. */
   autoCapitalize?: 'none' | 'sentences' | 'characters' | 'words';
-  keyboardType?: 'default' | 'number-pad' | 'decimal-pad' | 'numbers-and-punctuation' | 'url';
+  keyboardType?: 'default' | 'number-pad' | 'decimal-pad' | 'numbers-and-punctuation' | 'url' | 'email-address';
   onSubmitEditing?: () => void;
   /** For screens that move the cursor here, e.g. Reply on a comment. */
   ref?: React.Ref<React.ComponentRef<typeof TextInput>>;

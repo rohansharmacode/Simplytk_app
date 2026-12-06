@@ -209,11 +209,14 @@ export function BadgeWall({ summary }: { summary: ProgressSummary }) {
 }
 
 /** Where the student is on the quest road: the university, its title and the next one. */
-export function QuestCard({ summary }: { summary: ProgressSummary }) {
+export function QuestCard({ summary, onPress }: { summary: ProgressSummary; onPress?: () => void }) {
   const palette = usePalette();
   const { quest } = summary;
   return (
-    <Card style={styles.card}>
+    <Card
+      style={styles.card}
+      onPress={onPress}
+      accessibilityLabel={`Quest: ${quest.kingdom.name}, ${quest.kingdom.title}, ${formatPoints(quest.points)} points. Opens the road.`}>
       <Kicker color={palette.tint}>Quest</Kicker>
       <View style={styles.scoreLine}>
         <View style={{ flex: 1 }}>
