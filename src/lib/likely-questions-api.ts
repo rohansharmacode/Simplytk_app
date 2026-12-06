@@ -2,7 +2,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 
 import { documentFileProblem, DOCUMENT_TYPES, isListId } from '@/lib/likely-questions';
-import { SITE_ORIGIN } from '@/lib/site';
+import { API_ORIGIN } from '@/lib/site';
 import { accessToken, call, SiteApiMissing, type AiQuota, type AiTier, type UploadedFile } from '@/lib/site-api';
 
 /**
@@ -128,7 +128,7 @@ export async function predictLikelyQuestions(input: LikelyRequest): Promise<Like
   const token = await accessToken();
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open('POST', `${SITE_ORIGIN}${PATH}`);
+    request.open('POST', `${API_ORIGIN}${PATH}`);
     request.timeout = RUN_TIMEOUT_MS;
     request.setRequestHeader('Accept', 'application/json');
     request.setRequestHeader('Content-Type', 'application/json');

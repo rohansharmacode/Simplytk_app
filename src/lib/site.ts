@@ -1,5 +1,10 @@
 /** Where the web app lives. Every tab and page in the app is a view onto this origin. */
 export const SITE_ORIGIN = 'https://simplytk.com';
+/**
+ * Where the app's /api/app calls go. simplytk.com unless a test build sets
+ * EXPO_PUBLIC_API_ORIGIN to a test deploy of the website; pages and links stay on simplytk.com.
+ */
+export const API_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN || SITE_ORIGIN;
 
 export const SITE_HOSTS = ['simplytk.com', 'www.simplytk.com'];
 

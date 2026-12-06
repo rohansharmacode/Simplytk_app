@@ -1,5 +1,5 @@
 import { getSession } from '@/lib/session';
-import { SITE_ORIGIN } from '@/lib/site';
+import { API_ORIGIN } from '@/lib/site';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -58,7 +58,7 @@ export class SiteApiError extends Error {
 
 export async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const token = await accessToken();
-  const response = await fetch(`${SITE_ORIGIN}${path}`, {
+  const response = await fetch(`${API_ORIGIN}${path}`, {
     method,
     headers: {
       Accept: 'application/json',
