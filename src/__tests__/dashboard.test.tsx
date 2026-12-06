@@ -305,7 +305,7 @@ beforeEach(() => {
   resetWebViews();
   jest.clearAllMocks();
   setSessionForTests(SESSION);
-  jest.mocked(Queries.fetchOpenings).mockResolvedValue([OPENING] as never);
+  jest.mocked(Queries.fetchOpenings).mockResolvedValue({ rows: [OPENING], total: 1, pageCount: 1 } as never);
   jest.mocked(Queries.fetchOpening).mockResolvedValue(OPENING as never);
   jest.mocked(Queries.fetchStarred).mockResolvedValue([]);
   jest.mocked(Deck.fetchDeck).mockResolvedValue([OPENING] as never);
@@ -498,7 +498,11 @@ describe('the dashboard, natively', () => {
     jest.mocked(Dashboard.fetchAlertSubscription).mockResolvedValue({ sectors: [], programme_types: [], regions: ['uk'], is_active: true });
     await launch('/alerts');
     expect(screen.getByText('Every sector')).toBeTruthy();
-    await press('Investment banking');
+    // The Tracker tab's filter menu, drawn as plain buttons under Jest, names it too.
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('Investment banking').at(-1)!);
+    });
+    await flush();
     await press('Save changes');
     expect(Dashboard.saveAlertSubscription).toHaveBeenCalledWith(
       expect.objectContaining({ sectors: ['investment_banking'], regions: ['uk'] }),

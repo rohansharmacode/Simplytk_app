@@ -159,7 +159,8 @@ describe('Legal and info pages', () => {
     expect(screen.queryByText('Paying us')).toBeNull();
     expect(screen.queryByText('Cancelling and refunds')).toBeNull();
     expect(screen.getByText('This app sells nothing, so the sections on paying and refunds are left out here.')).toBeTruthy();
-    expect(screen.getByText('Law')).toBeTruthy();
+    // The Tracker tab's filter menu, drawn as plain buttons under Jest, names it too.
+    expect(screen.getAllByText('Law').at(-1)).toBeTruthy();
   });
 
   it('opens the privacy policy’s links in the app and mail in the mail app', async () => {
@@ -194,7 +195,10 @@ describe('Legal and info pages', () => {
 
   it('builds the society embed from the filters picked', async () => {
     await launch('/societies');
-    await press('Law');
+    // The Tracker tab's filter menu, drawn as plain buttons under Jest, names it too.
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('Law').at(-1)!);
+    });
     await press('Copy the code');
     expect(copyText).toHaveBeenCalledWith(expect.stringContaining('https://simplytk.com/embed/tracker?sector=law&limit=10'));
   });
@@ -261,7 +265,8 @@ describe('Firm pages and tracker links', () => {
     });
     await launch('/company/goldman-sachs');
     expect(Companies.fetchCompanyPage).toHaveBeenCalledWith('goldman-sachs');
-    expect(screen.getByText('Investment banking')).toBeTruthy();
+    // The Tracker tab's filter menu, drawn as plain buttons under Jest, names it too.
+    expect(screen.getAllByText('Investment banking').at(-1)).toBeTruthy();
     expect(screen.getByLabelText(/^Goldman Sachs Spring Insight Week, /)).toBeTruthy();
     await press('Careers page');
     expect(openOutside).toHaveBeenCalledWith('https://www.goldmansachs.com/careers', 'browser');
@@ -272,7 +277,7 @@ describe('Firm pages and tracker links', () => {
     expect(screen.getByLabelText('Clear Law')).toBeTruthy();
     expect(screen.getByLabelText('Filters: US')).toBeTruthy();
     expect(Queries.fetchOpenings).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sector: 'law', region: 'us', types: [] }),
+      expect.objectContaining({ sectors: ['law'], region: 'us', types: [] }),
       0,
     );
   });

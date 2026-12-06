@@ -28,25 +28,24 @@ describe('trackerPageHref', () => {
 
 describe('filtersFromLink', () => {
   it('sets the linked filters and nothing else', () => {
-    const current = { ...DEFAULT_FILTERS, region: 'de' as const, deadline: 'week' as const, firm: 'old' };
+    const current = { ...DEFAULT_FILTERS, region: 'de' as const, deadlineSoon: true, q: 'old' };
     expect(filtersFromLink({ sector: 'law' }, current)).toEqual({
       stage: 'uni',
       region: 'de',
       types: [],
-      firm: '',
-      deadline: 'any',
-      sector: 'law',
+      q: '',
+      sectors: ['law'],
     });
     expect(filtersFromLink({ region: 'us', type: 'spring_week' }, current)).toMatchObject({
       region: 'us',
       types: ['spring_week'],
     });
-    expect(filtersFromLink({ firm: 'Goldman Sachs' }, current).firm).toBe('Goldman Sachs');
+    expect(filtersFromLink({ firm: 'Goldman Sachs' }, current).q).toBe('Goldman Sachs');
   });
 
   it('ignores values it does not know', () => {
     const next = filtersFromLink({ region: 'mars', type: 'party', sector: 'crypto' }, DEFAULT_FILTERS);
-    expect(next).toEqual({ stage: 'uni', region: 'uk', types: [], firm: '', deadline: 'any' });
+    expect(next).toEqual({ stage: 'uni', region: 'uk', types: [], q: '' });
     expect(hasTrackerLink({})).toBe(false);
     expect(hasTrackerLink({ firm: 'x' })).toBe(true);
   });

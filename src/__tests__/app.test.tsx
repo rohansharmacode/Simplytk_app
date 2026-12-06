@@ -300,7 +300,7 @@ beforeEach(() => {
   resetWebViews();
   jest.clearAllMocks();
   setSessionForTests(SESSION);
-  jest.mocked(Queries.fetchOpenings).mockResolvedValue([OPENING] as never);
+  jest.mocked(Queries.fetchOpenings).mockResolvedValue({ rows: [OPENING], total: 1, pageCount: 1 } as never);
   jest.mocked(Queries.fetchOpening).mockResolvedValue(OPENING as never);
   jest.mocked(Queries.fetchStarred).mockResolvedValue([]);
   jest.mocked(Deck.fetchDeck).mockResolvedValue([OPENING] as never);
@@ -537,21 +537,29 @@ describe('Tracker', () => {
   it('lists openings and filters them', async () => {
     await launch('/tracker');
     expect(screen.getByText('Spring Week 2027')).toBeTruthy();
-    expect(Queries.fetchOpenings).toHaveBeenLastCalledWith(
-      { region: 'uk', types: [], firm: '', deadline: 'any' },
-      0,
-    );
+    expect(Queries.fetchOpenings).toHaveBeenLastCalledWith({ region: 'uk', types: [], q: '' }, 0);
     // The first "Spring week" is the filter chip; cards below show the type too.
     await act(async () => {
       fireEvent.press(screen.getAllByText('Spring week')[0]);
     });
     await flush();
-    await press('Closing this week');
-    await press('US');
+    await press('Deadline soon');
+    await press('Closing soonest');
+    // The first "US" picks the lead market; the second, under More markets, adds one.
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('US')[0]);
+    });
+    await flush();
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('Switzerland')[1]);
+    });
+    await flush();
+    await press('Risk');
     expect(Queries.fetchOpenings).toHaveBeenLastCalledWith(
-      { region: 'us', types: ['spring_week'], firm: '', deadline: 'week' },
+      { region: 'us', markets: ['ch'], types: ['spring_week'], q: '', deadlineSoon: true, sort: 'deadline', roles: ['Risk'] },
       0,
     );
+    expect(screen.getByLabelText('Filters: US +1 · Closing soonest · 2 filters')).toBeTruthy();
   });
 
   it('stars an opening, and asks for notifications the first time', async () => {
