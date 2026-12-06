@@ -192,7 +192,8 @@ text on iOS.
   and read as selected). A finished run is `ResultCard` (`src/components/drills/result-card.tsx`),
   the only one, on a flat `Card`: a sentence case `Kicker` caption, the `score` number
   counting up, the detail lines, then the best, or a trophy and "New personal best" in green
-  text (a label, not a pill). Never draw a result card by hand.
+  text (a label, not a pill), with Rep cheering above the caption and one line under the
+  badge. Never draw a result card by hand.
 - Profile pictures (`src/components/avatar.tsx`): `Avatar` is the website's AvatarCircle, the
   chosen colour's gradient (`AvatarGradients`, the site's fixed stops, the same in both
   schemes) with the initials or an emoji in white, or the uploaded photo over it, which falls
@@ -277,7 +278,7 @@ text on iOS.
   check circle, `tintSoft` fill and a 1.5 pt `tint` edge when picked, two to a row for short
   labels unless the text is large), then Back as a text link beside a primary Continue that
   stays disabled until the step has an answer. Steps slide in 220 ms ease-out from the side
-  they come from. The last step shows `HomePreview`, Home in miniature, over the cards as
+  they come from. Above each step's heading Rep says one line in a speech bubble (`RepSays`). The last step shows `HomePreview`, Home in miniature, over the cards as
   `OptionCard`s with their icon tile.
 - Tools (calculators, logs, trackers): `src/components/tool-kit.tsx`. `StepCard` numbers
   the inputs, `Field`/`Choice`/`Stepper`/`DayPicker` take them, `BigStat`, `Facts` and
@@ -366,3 +367,41 @@ and still (end state at once) under Reduce Motion:
   120 ms) with one selection tick when it crosses; the card behind grows 0.95 to 1 with the
   drag; a short release springs home with the finger's velocity (200 ms perceptual spring,
   damping 0.85).
+
+## Mascot
+
+Rep (`src/components/mascot/rep.tsx`, logic in `src/lib/mascot.ts`) is the app's guide: the
+logo's dumbbell stood on end, the top plate its head, a gold sweatband its one accent. It is
+for moments, never chrome, so the calm system above stays intact. Colours are `MascotColors`
+in theme.ts (the logo blue and its shades, `Medals` gold, ink for the face), the same drawing
+on both grounds; the dark one drops the floor shadow. Rep is decorative and hidden from
+screen readers: the line beside it carries the message.
+
+- Poses: `wave` (hello), `point` (this way), `celebrate` (a win), `sad` (a missed streak, kind,
+  with a small brave smile). `src/lib/mascot.ts` picks the pose and the line for each moment;
+  screens never choose their own.
+- Where it appears: the first-launch questions (`RepSays`, 88 pt, a line per step in a
+  `surface` bubble), a main `Empty` state (`point`, 96 pt, above the title), a drill's new
+  personal best (`ResultCard`, 112 pt), the daily challenge's result (112 pt beside the score,
+  `wave` on a tough day), the streak card on Daily and the Progress hero when a streak was
+  missed (`RepNote`, 56 pt, `sad`), Daily's week when the streak was kept, the first
+  application in the tracker, and Home's Needs attention when nothing does and today is
+  played (48 pt).
+- Where it never appears: tab bars, navigation bars, buttons, list rows, chips, toasts, a
+  failed load or a page that isn't there (`Empty` reads the title: "Couldn't load", "not
+  found", "Coming to the app soon" stay plain), and an `Empty` inside a section or a small card
+  (`mascot={false}`). One Rep per screen.
+- Sizes: 48 to 240 pt (`repSize` clamps), in steps by place (`RepSize`): 48 to 56 beside a
+  line, 88 on onboarding, 96 in an empty state, 112 on a result. Below 48 the face stops
+  reading.
+- Copy: one short sentence or two, plain UK English, encouraging, never guilt ("Missed a day?
+  It happens. Play today and start a fresh streak."). No exclamation marks, no em dashes.
+- Motion (`REP_MOTION`), transforms and opacity only on the UI thread, each move under 300 ms
+  and ease-out: a 180 ms pop from 0.92 on the feet as Rep appears; `wave` swings its arm about
+  the shoulder (three 240 ms moves); `point` nudges its arm (240 ms) and twinkles its sparkles
+  (280 ms); `celebrate` hops 10 units (260 ms) with the floor shadow narrowing and the
+  sparkles and confetti twinkling; `sad` tilts its head 5 degrees once (220 ms); open eyes
+  blink (120 ms). A loop rests 2.6 s between moves (blinks 3.4 s) and stops after four
+  rounds, and while its screen is hidden or the app is in the background. Under Reduce Motion
+  Rep shows the finished pose and nothing moves. Haptics stay with the event (a finish, a
+  best), never with Rep.
