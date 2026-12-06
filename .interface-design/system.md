@@ -5,9 +5,12 @@ The incumbent system, recorded from the code (`src/constants/theme.ts`,
 
 ## Direction
 
-Apple's own apps (Music, App Store, Mail) in simplytk.com's colours. Calm grey ground,
-white hairline cards, one blue. The game layer (crests, tiers, points) shows in content
-and motion, never in custom controls.
+Apple's navigation (native tabs, large titles, Liquid Glass buttons) around simplytk.com's own
+look, so the app and the site read as one product. Calm grey ground, flat white cards with no
+outline or shadow, one blue that means "act here". Where the site has a mobile pattern (text
+tabs, stat cards, plain coloured labels, its buttons) the app uses it; where it has none (tab
+bar, large titles, grouped lists, context menus) the app keeps Apple's. The game layer (crests,
+tiers, points) shows in content and motion, never in custom controls.
 
 ## Navigation
 
@@ -20,27 +23,38 @@ and motion, never in custom controls.
 ## Colour
 
 Tokens in `Colors` (light and dark). `tint` #2B54E8 (dark #7492FF) is the only accent for
-interactive things. `success`, `warning`, `danger` only for urgency and results. Hero cards
-use the logo blue (`heroFrom` to `heroTo`). Never a raw hex in a screen.
+interactive things. `success`, `warning`, `danger` only for urgency and results;
+amber also marks the streak, as on the site. Icon tiles are blue unless they say something is
+urgent. Never a raw hex in a screen.
 
 Contrast is WCAG AA in both schemes: 4.5:1 for text, 3:1 for large text and icons. Every
 text token passes on `background`, `surface` and `raised`, and each accent passes on its own
 `*Soft` fill (each `*Soft` is its base colour at low alpha; recompute it when the base
 changes). Text or an icon on a solid `tint`, `success`, `warning` or `danger` fill is
-`onTint` (white in light mode, near black in dark mode), never a hard-coded white. On the hero
-card, use `onHero.text` and `onHero.secondary` (92% white). Leaderboard medals are
+`onTint` (white in light mode, near black in dark mode), never a hard-coded white. On the blue
+hero card (Home only), use `onHero.text` and `onHero.secondary` (92% white). The plain hero's
+`heroWash` is 14% tint, the most at which every text token except `faint` keeps 4.5:1 in its
+corner. Leaderboard medals are
 `Medals.fills` with `Medals.ink` digits.
 
 ## Type
 
-Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers only use
-`MonoFont`.
+Inter through `Text`, at the site's weights: titles, section titles, card titles and figures
+600 (the site's `font-semibold`, never 700 on a tab), row titles, buttons and labels 500, body
+400. Section titles 20/600 (`type-heading`). Labels (`Kicker`) are 13/500 in sentence case,
+grey, or blue when they lead a card (the site's `type-eyebrow`); no small caps anywhere.
+Numbers that change use `Tabular`. Timers only use `MonoFont`.
 
 ## Space and depth
 
 - Spacing scale 4, 8, 12, 16, 24, 32 (`Spacing.one` to `Spacing.six`).
-- Radius: cards 20, inner 12, pills full.
-- Depth: 1px `hair` edge plus the site's soft shadow in light mode; edge only in dark.
+- Radius (`Radius`): cards and hero 14 (the site's `--radius`), buttons and chips 10, inner
+  boxes 12, full circles only for avatars, icon tiles (45% of their size) and counts.
+- Depth: none on the page. Cards and groups are their `surface` fill on `background`, as the
+  site's cards ("no outline, no shadow"). `cardShadow` is only for things that float: the swipe
+  deck's card and round buttons, a thumb.
+- Rules: no grey line between sections or around cards. The only hairline is between rows of
+  a `Group` (`border`, `hairlineWidth`), an Apple pattern the site has no phone version of.
 
 ## Components (reuse, do not reinvent)
 
@@ -48,7 +62,18 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   navigation bar the system draws the large title and nothing can sit above it, so the
   eyebrow loses its small caps and leads the subtitle as a plain secondary line under the
   title. Give a tab no brand-only eyebrow ("simplytk"): it would read as noise there.
-- `Hero` + `HeroStats`: one blue card per screen at most.
+- `Hero` + `HeroStats`: the site's next-step card, a plain card with a blue wash in its top
+  corner, page colours on it, a blue `Kicker` and a primary `Button`. `Hero blue` (the solid
+  logo-blue card, `onHero` colours, `Button variant="onHero"`) is Home's daily challenge only.
+- `StatTiles` (`src/components/progress-panels.tsx`): the site's tracker stat row, label over
+  figure in small flat cards, two or three across. `tint` is the highlighted card (blue wash,
+  blue figure), `bad` a red figure for something closing.
+- `Button`: filled blue for the one main action, `secondary` is the site's outline button.
+- `Pill`: the site's `Badge`, plain coloured text with no fill. A pressable one dims like a link.
+- `Segmented`: the site's `TextTabs`, the one switch for views, periods and single-choice
+  filters (a region, a category, a deadline window). Text choices, the chosen one heavier with a
+  2 pt blue line that slides (200 ms, ease-out). Chips are only for filters where several can be
+  on (programme types).
 - `Group` of `Row`s: inset grouped list with a coloured `IconTile`, title, subtitle, and a
   chevron when it pushes or opens a page. No chevron when it leaves the app.
 - `Card`, `Button`, `Chip`, `Segmented`, `Pill`, `Stat`, `Empty`, `Loading`.
@@ -96,7 +121,8 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   small cards), `ReadinessCard`, `BadgeWall`, `QuestCard` and `CvScoreCard`. A dashboard list
   of dated items is a `Group` of `Row`s under an uppercase bucket label, with the days left
   in a `Pill` coloured by urgency; its actions open in a native alert.
-- Icons: SF Symbols on iOS, Material Symbols on Android.
+- Icons: SF Symbols on iOS, Material Symbols on Android, in line form to match the site's
+  Lucide icons (`IconTile` drops a symbol's `.fill`).
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
   and read as selected). Result card: caption, 64 pt tabular number, one detail line.
@@ -115,11 +141,12 @@ values in `Press` (`src/constants/theme.ts`): Reanimated on the UI thread, ease-
 120 ms in and 180 ms out, and Reduce Motion jumps to the end state. Never a `pressed &&`
 style swap.
 
-- Buttons, chips, pills, round and glass buttons: scale 0.97.
+- Buttons, chips, round and glass buttons: scale 0.97.
 - A whole pressable `Card`: scale 0.985, Apple's value for big surfaces (0.97 of a full
   width card moves its edges too far).
 - `Row`s in a `Group`: no scale, the `muted` fill eases in, as Settings highlights a row.
-- Text links (a `SectionHeader` with "See all", Undo) and unselected segments: opacity 0.6.
+- Text links (a `SectionHeader` with "See all", Undo, a `Pill` with an action, the opening
+  card's Apply) and unselected text tabs: opacity 0.6.
 - Selection haptic (`haptic`, or `hapticSelection()`): a `Chip`, a `Segmented` change and
   the star. Answers, finishes and commits keep their own haptics in `src/lib/haptics.ts`. Gestures (swipe deck, sheets) track the finger 1:1 on the UI
 thread with Reanimated and Gesture Handler, fling by velocity, haptic on commit.
