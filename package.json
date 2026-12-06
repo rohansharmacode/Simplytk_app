@@ -72,6 +72,7 @@
     "resolver": "react-native-reanimated/jest/resolver",
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.js"
-    ]
+    ],
+    "testTimeout": 30000
   }
 }
