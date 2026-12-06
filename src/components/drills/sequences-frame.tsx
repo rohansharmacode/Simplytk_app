@@ -93,7 +93,7 @@ export function Lobby({
       {result ? (
         <View style={[styles.card, styles.result, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.caption, { color: palette.textSecondary }]}>{formatClock(result.seconds)} RUN</Text>
-          <Text style={[styles.bigScore, Tabular, { color: palette.text }]} accessibilityLabel="Final score">
+          <Text style={[styles.bigScore, Tabular, { color: palette.text }]} accessibilityLabel={`Final score ${result.score}`}>
             {result.score}
           </Text>
           {result.lines.map((line) => (

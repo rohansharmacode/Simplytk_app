@@ -176,7 +176,7 @@ export function StatementsRun<Tab extends string, Source>({
         <View style={[styles.card, styles.resultCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.caption, { color: palette.textSecondary }]}>CORRECT</Text>
           <View style={styles.scoreRow}>
-            <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel="Final score">
+            <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${result.tally.correct}`}>
               {result.tally.correct}
             </Text>
             <Text style={[styles.outOf, { color: palette.textSecondary }]}>/{result.total}</Text>

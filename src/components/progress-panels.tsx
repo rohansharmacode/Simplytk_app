@@ -153,7 +153,10 @@ export function CvScoreCard({ scores, onPress }: { scores: CvScore[]; onPress?: 
   const best = scores.reduce((top, row) => Math.max(top, Number(row.score)), 0);
   const shown = scores.slice(-12);
   return (
-    <Card style={styles.card} onPress={onPress} accessibilityLabel="CV score">
+    <Card
+      style={styles.card}
+      onPress={onPress}
+      accessibilityLabel={latest ? `CV score, ${Math.round(Number(latest.score))} out of 100, best ${Math.round(best)}` : 'CV score'}>
       <Kicker color={palette.tint}>CV score</Kicker>
       {latest ? (
         <>

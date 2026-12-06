@@ -203,7 +203,7 @@ export default function CaseMathsScreen() {
       {phase === 'finished' ? (
         <Card style={[styles.card, styles.center]}>
           <Kicker>Final score</Kicker>
-          <Text accessibilityLabel="Final score" style={[styles.bigScore, Tabular, { color: palette.text }]}>
+          <Text accessibilityLabel={`Final score ${score}`} style={[styles.bigScore, Tabular, { color: palette.text }]}>
             {score}
           </Text>
           <Text style={[styles.body, { color: palette.textSecondary }]}>

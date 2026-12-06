@@ -83,7 +83,7 @@ export function RunShell({ slug, intro, rules, resultLabel, format = String, exa
       {phase === 'done' && result ? (
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.caption, { color: palette.textSecondary }]}>{resultLabel.toUpperCase()}</Text>
-          <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel="Final score">
+          <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${format(result.value)}`}>
             {format(result.value)}
           </Text>
           <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>{result.detail}</Text>

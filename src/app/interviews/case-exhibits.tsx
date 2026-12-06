@@ -149,7 +149,7 @@ export default function CaseExhibitsScreen() {
       {phase === 'finished' ? (
         <Card style={[styles.card, styles.center]}>
           <Kicker>Final score</Kicker>
-          <Text accessibilityLabel="Final score" style={[styles.bigScore, Tabular, { color: palette.text }]}>
+          <Text accessibilityLabel={`Final score ${score} of ${exhibits.length}`} style={[styles.bigScore, Tabular, { color: palette.text }]}>
             {`${score}/${exhibits.length}`}
           </Text>
           <Text style={[styles.body, { color: palette.textSecondary }]}>Say the so-what first, then the numbers.</Text>

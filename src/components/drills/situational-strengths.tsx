@@ -252,7 +252,7 @@ function SituationalRun({ run }: { run: Run }) {
           { borderColor: palette.border, backgroundColor: palette.surface, paddingBottom: Math.max(insets.bottom, Spacing.three) },
         ]}>
         <TextButton label="Clear" onPress={() => setOrder([])} disabled={order.length === 0} />
-        <Text style={[styles.small, styles.seconds, { color: palette.textSecondary }]} accessibilityLabel="Seconds on this scenario">
+        <Text style={[styles.small, styles.seconds, { color: palette.textSecondary }]} accessibilityLabel={`${itemSeconds} seconds on this scenario`}>
           {itemSeconds}s
         </Text>
         <TextButton label="Skip" onPress={skip} />

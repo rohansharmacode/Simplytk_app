@@ -90,7 +90,7 @@ it('motion: a solve in the fewest moves scores 3', async () => {
     jest.advanceTimersByTime(800);
   });
   expect(screen.getByText('1 solved, 1 in the fewest moves, 0 skipped')).toBeTruthy();
-  expect(screen.getByLabelText('Final score').props.children).toBe('3');
+  expect(screen.getByLabelText(/^Final score /).props.children).toBe('3');
 });
 
 it('balloons: one pump and collect a balloon until the run ends', async () => {

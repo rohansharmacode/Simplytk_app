@@ -50,7 +50,7 @@ function Board({ run }: { run: LevelRun }) {
     return (
       <View style={styles.container}>
         <Text style={[styles.caption, { color: palette.textSecondary }]}>{digits.length} DIGITS</Text>
-        <Text style={[styles.digit, { color: palette.text }]} accessibilityLabel="Digit" accessibilityLiveRegion="polite">
+        <Text style={[styles.digit, { color: palette.text }]} accessibilityLabel={shown !== null ? `Digit ${digits[shown]}` : 'Next digit'} accessibilityLiveRegion="polite">
           {shown !== null ? digits[shown] : '·'}
         </Text>
       </View>

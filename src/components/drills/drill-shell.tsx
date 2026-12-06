@@ -136,7 +136,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
           <Text style={[styles.caption, { color: palette.textSecondary }]}>
             {formatClock(result.seconds)} RUN
           </Text>
-          <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel="Final score">
+          <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${result.score}`}>
             {result.score}
           </Text>
           {result.summary ? (
