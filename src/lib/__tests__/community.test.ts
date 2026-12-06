@@ -13,6 +13,7 @@ import { clanNameProblem, clanPlaceLine, displayPoints, endsIn, inviteCodeFrom, 
 import {
   categoryName,
   commentProblem,
+  createLikeAnswers,
   communityGate,
   postableCategories,
   postByline,
@@ -21,6 +22,7 @@ import {
   sentMessage,
   threadComments,
   timeAgo,
+  withPendingVote,
   withVote,
 } from '@/lib/community/feed';
 import { countsLine, requestSentMessage, searchTerm, sortFriends } from '@/lib/community/friends';
@@ -82,6 +84,32 @@ describe('community feed', () => {
     expect(withVote(post, true)).toEqual({ votes: 3, voted: true });
     expect(withVote({ votes: 0, voted: true }, false)).toEqual({ votes: 0, voted: false });
     expect(withVote(post, false)).toBe(post);
+  });
+
+  it('keeps a like on its way over data reloaded before the like finished', () => {
+    const reloaded = { votes: 2, voted: false };
+    expect(withPendingVote(reloaded, undefined)).toBe(reloaded);
+    expect(withPendingVote(reloaded, true)).toEqual({ votes: 3, voted: true });
+    // The reload already counted the like: nothing is added twice.
+    const counted = { votes: 3, voted: true };
+    expect(withPendingVote(counted, true)).toBe(counted);
+    expect(withPendingVote(counted, false)).toEqual({ votes: 2, voted: false });
+  });
+
+  it('brings a load that started before a like finished up to date with its answer', () => {
+    const answers = createLikeAnswers();
+    const before = answers.since();
+    answers.record('post:p1', true);
+    const after = answers.since();
+    const stale = { votes: 2, voted: false };
+    expect(answers.apply('post:p1', stale, before)).toEqual({ votes: 3, voted: true });
+    // A load that started after the answer already has it.
+    expect(answers.apply('post:p1', stale, after)).toBe(stale);
+    expect(answers.apply('post:p2', stale, before)).toBe(stale);
+    const counted = { votes: 3, voted: true };
+    expect(answers.apply('post:p1', counted, before)).toBe(counted);
+    answers.record('post:p1', false);
+    expect(answers.apply('post:p1', counted, after)).toEqual({ votes: 2, voted: false });
   });
 
   it('says when a post waits for the team', () => {

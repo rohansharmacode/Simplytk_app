@@ -109,6 +109,44 @@ export function withVote<T extends { votes: number; voted: boolean }>(item: T, v
   return { ...item, voted, votes: Math.max(0, item.votes + (voted ? 1 : -1)) };
 }
 
+/**
+ * An item as shown while a like on it is on its way: the like the student asked for, even
+ * when a reload that started before the like finished has since replaced the item.
+ */
+export function withPendingVote<T extends { votes: number; voted: boolean }>(item: T, pending: boolean | undefined): T {
+  return pending === undefined ? item : withVote(item, pending);
+}
+
+export type LikeAnswers = {
+  /** Taken when a load starts: the answers after it are the ones the load may predate. */
+  since(): number;
+  /** Keeps the server's answer to a like on `key`. */
+  record(key: string, voted: boolean): void;
+  /** `item` as loaded, with any answer on `key` that came after the load started. */
+  apply<T extends { votes: number; voted: boolean }>(key: string, item: T, since: number): T;
+};
+
+/**
+ * The server's answers to likes, so a load that started before a like finished can't put
+ * back what the server said before it. The answer is the student's own vote, so applying
+ * it to data that already counts it changes nothing.
+ */
+export function createLikeAnswers(): LikeAnswers {
+  let count = 0;
+  const answers = new Map<string, { voted: boolean; at: number }>();
+  return {
+    since: () => count,
+    record(key, voted) {
+      count += 1;
+      answers.set(key, { voted, at: count });
+    },
+    apply(key, item, since) {
+      const answer = answers.get(key);
+      return answer && answer.at > since ? withVote(item, answer.voted) : item;
+    },
+  };
+}
+
 /** What to say after a post or comment is sent. */
 export function sentMessage(held: boolean, what: 'post' | 'comment'): string | null {
   return held ? `Your ${what} waits for the simplytk team to check it before anyone else sees it.` : null;

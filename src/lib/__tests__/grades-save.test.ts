@@ -1,5 +1,4 @@
-import { emptyBook } from "../grades";
-import { clearStrandedBook, createSaveQueue, strandBook, strandedBook } from "../grades-save";
+import { createBookSaves, createSaveQueue, loadBook } from "../grades-save";
 
 type Call = { value: string; resolve: () => void; reject: () => void };
 
@@ -139,27 +138,124 @@ describe("createSaveQueue", () => {
   });
 });
 
-describe("stranded books", () => {
-  it("hands a stranded book to the same owner only, until it is cleared", () => {
-    const book = { ...emptyBook(), target: "first" as const };
-    strandBook("user-1", book);
-    expect(strandedBook(null)).toBeNull();
-    expect(strandedBook("user-2")).toBeNull();
-    expect(strandedBook("user-1")).toBe(book);
-    expect(strandedBook("user-1")).toBe(book);
-    clearStrandedBook(book);
-    expect(strandedBook("user-1")).toBeNull();
+describe("book saves across screens", () => {
+  /** Saves that wait for the test, recording each owner's call. */
+  function controlledOwnerSave() {
+    const calls: (Call & { owner: string })[] = [];
+    const save = (owner: string, value: string) =>
+      new Promise<void>((resolve, reject) => {
+        calls.push({ owner, value, resolve, reject: () => reject(new Error("offline")) });
+      });
+    return { calls, save };
+  }
+
+  it("shares one queue per owner, so a second screen's save waits behind the first", async () => {
+    const { calls, save } = controlledOwnerSave();
+    const saves = createBookSaves(save);
+    expect(saves.queue("user-1")).toBe(saves.queue("user-1"));
+    expect(saves.queue("user-1")).not.toBe(saves.queue("user-2"));
+    saves.queue("user-1").set("A");
+    saves.queue("user-1").flush();
+    saves.queue("user-1").set("B");
+    saves.queue("user-1").flush();
+    await tick();
+    expect(calls.map((c) => c.value)).toEqual(["A"]);
+    calls[0].resolve();
+    await tick();
+    expect(calls.map((c) => `${c.owner}:${c.value}`)).toEqual(["user-1:A", "user-1:B"]);
+    expect(saves.started()).toBe(2);
   });
 
-  it("keeps only the newest stranded book, and clearing an older one leaves it", () => {
-    const older = emptyBook();
-    const newer = { ...emptyBook(), target: "first" as const };
-    strandBook("device", older);
-    strandBook("device", newer);
-    expect(strandedBook("device")).toBe(newer);
-    clearStrandedBook(older);
-    expect(strandedBook("device")).toBe(newer);
-    clearStrandedBook(newer);
-    expect(strandedBook("device")).toBeNull();
+  it("tells listeners whose newest book saved or failed, until they stop listening", async () => {
+    const { calls, save } = controlledOwnerSave();
+    const saves = createBookSaves(save);
+    const heard: string[] = [];
+    const stop = saves.listen((owner, ok) => heard.push(`${owner}:${ok}`));
+    saves.queue("device").set("A");
+    saves.queue("device").flush();
+    await tick();
+    calls[0].reject();
+    await saves.idle();
+    stop();
+    saves.queue("device").flush();
+    await tick();
+    calls[1].resolve();
+    await saves.idle();
+    expect(heard).toEqual(["device:false"]);
+  });
+
+  it("loads only after a save under way has landed", async () => {
+    const { calls, save } = controlledOwnerSave();
+    const saves = createBookSaves(save);
+    let stored = "old";
+    saves.queue("user-1").set("new");
+    saves.queue("user-1").flush();
+    const fetches: string[] = [];
+    const loading = loadBook(
+      saves,
+      async () => {
+        fetches.push(stored);
+        return stored;
+      },
+      () => "user-1",
+    );
+    await tick();
+    expect(fetches).toEqual([]);
+    stored = "new";
+    calls[0].resolve();
+    await expect(loading).resolves.toEqual({ value: "new", owner: "user-1", unsaved: false });
+    expect(fetches).toEqual(["new"]);
+  });
+
+  it("prefers the owner's book that failed to save over the stored one", async () => {
+    const { calls, save } = controlledOwnerSave();
+    const saves = createBookSaves(save);
+    saves.queue("user-1").set("edited");
+    saves.queue("user-1").flush();
+    const loading = loadBook(saves, async () => "stored", () => "user-1");
+    await tick();
+    calls[0].reject();
+    await expect(loading).resolves.toEqual({ value: "edited", owner: "user-1", unsaved: true });
+  });
+
+  it("never hands one owner's unsaved book to another, or to nobody", async () => {
+    const saves = createBookSaves<string>(() => Promise.reject(new Error("offline")));
+    saves.queue("user-1").set("theirs");
+    saves.queue("user-1").flush();
+    await saves.idle();
+    await expect(loadBook(saves, async () => "stored", () => "user-2")).resolves.toEqual({
+      value: "stored",
+      owner: "user-2",
+      unsaved: false,
+    });
+    await expect(loadBook(saves, async () => "stored", () => null)).resolves.toEqual({
+      value: "stored",
+      owner: null,
+      unsaved: false,
+    });
+  });
+
+  it("fetches again when a save ran during the fetch", async () => {
+    const saves = createBookSaves<string>(async () => {});
+    let stored = "old";
+    let fetches = 0;
+    const result = await loadBook(
+      saves,
+      async () => {
+        fetches += 1;
+        if (fetches === 1) {
+          // Another screen saves while this fetch is out.
+          saves.queue("user-1").set("new");
+          saves.queue("user-1").flush();
+          await saves.idle();
+          stored = "new";
+          return "old";
+        }
+        return stored;
+      },
+      () => "user-1",
+    );
+    expect(result).toEqual({ value: "new", owner: "user-1", unsaved: false });
+    expect(fetches).toBe(2);
   });
 });

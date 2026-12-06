@@ -31,7 +31,7 @@ import {
   type Module,
   type YearSummary,
 } from '@/lib/grades';
-import { clearStrandedBook, createSaveQueue, strandBook, strandedBook } from '@/lib/grades-save';
+import { createBookSaves, loadBook } from '@/lib/grades-save';
 import { getSession } from '@/lib/session';
 import { fetchGradeBook, saveGradeBook, type StoredBook } from '@/lib/universities/queries';
 import { hideSplash } from '@/lib/splash';
@@ -40,16 +40,31 @@ const SAVE_DELAY_MS = 900;
 
 const percent = (value: number | null) => (value === null ? '' : value.toFixed(1));
 
-/** Whose book a stranded save belongs to: the signed-in account, or this phone. */
-const ownerOf = (where: StoredBook['where']) => (where === 'device' ? 'device' : (getSession()?.user.id ?? null));
+/** Whose book it is: the signed-in account, or this phone. */
+const ownerOf = (stored: StoredBook) => (stored.where === 'device' ? 'device' : (getSession()?.user.id ?? null));
 
-type Loaded = StoredBook & { stranded: boolean };
+/** The queue key for a book loaded while signed out: it saves into whoever signs in. */
+const SIGNED_OUT = 'signed-out';
+
+/**
+ * Every grades screen's saves, one queue per owner. They outlive the screen, so a screen
+ * opened again at once loads after the last one's save lands, and a book that failed to
+ * save is still there for it.
+ */
+const saves = createBookSaves<StoredBook>((owner, next) => {
+  // A book loaded for one account is never saved into another that signed in since.
+  if (next.where === 'account' && owner !== SIGNED_OUT && getSession()?.user.id !== owner) {
+    throw new Error('Sign in to save your grades.');
+  }
+  return saveGradeBook(next.book, next.where);
+});
+
+type Loaded = StoredBook & { owner: string; stranded: boolean };
 
 /** The stored book, unless a change failed to save when the student last left: that one is newer. */
 async function loadGradeBook(): Promise<Loaded> {
-  const stored = await fetchGradeBook();
-  const left = strandedBook(ownerOf(stored.where));
-  return left ? { book: left, where: stored.where, stranded: true } : { ...stored, stranded: false };
+  const { value, owner, unsaved } = await loadBook(saves, fetchGradeBook, ownerOf);
+  return { ...value, owner: owner ?? SIGNED_OUT, stranded: unsaved };
 }
 
 /** simplytk.com/grades: module marks, weighted the way the student's university counts them. */
@@ -60,35 +75,42 @@ export default function GradesScreen() {
   const [book, setBook] = useState<GradeBook | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const where = useRef<StoredBook['where']>('account');
+  const owner = useRef(SIGNED_OUT);
+  // The newest book this screen queued, to tell whether it is still the one left unsaved.
+  const lastSet = useRef<StoredBook | null>(null);
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Saves go one at a time, in order, and only the newest book is ever retried, so a slow or
   // failed earlier save can't land after a later one and put back marks since changed.
-  const [queue] = useState(() =>
-    createSaveQueue<StoredBook>(
-      (next) => saveGradeBook(next.book, next.where),
-      (ok) => setSaveError(ok ? null : 'Could not save your grades. Try again.'),
-    ),
+  useEffect(
+    () =>
+      saves.listen((who, ok) => {
+        if (who === owner.current) setSaveError(ok ? null : 'Could not save your grades. Try again.');
+      }),
+    [],
   );
 
   const flush = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
-    queue.flush();
-  }, [queue]);
+    saves.queue(owner.current).flush();
+  }, []);
 
   useEffect(() => {
     if (data && !dirty.current) {
       where.current = data.where;
+      owner.current = data.owner;
       setBook(data.book);
       if (data.stranded) {
-        clearStrandedBook(data.book);
         dirty.current = true;
-        queue.set({ book: data.book, where: data.where });
+        const next = { book: data.book, where: data.where };
+        lastSet.current = next;
+        saves.queue(data.owner).set(next);
         flush();
       }
     }
-  }, [data, queue, flush]);
+  }, [data, flush]);
 
   // Anything typed in the last moment is saved on the way out, and before the app goes to
   // the background, where it may be closed before the timer fires.
@@ -98,26 +120,29 @@ export default function GradesScreen() {
     });
     return () => {
       subscription.remove();
-      const owner = ownerOf(where.current);
+      const queue = saves.queue(owner.current);
+      const signedIn = owner.current !== SIGNED_OUT;
+      const mine = lastSet.current;
       flush();
-      // The screen is gone, so a failure here can't show under the editor: say so, and keep
-      // the book for the next time the screen opens.
+      // The screen is gone, so a failure here can't show under the editor: say so. The queue
+      // keeps the book for the next time the screen opens. A newer book, from a screen opened
+      // since, carries every change and that screen reports on it.
       void queue.idle().then(() => {
-        const left = queue.unsaved();
-        if (!left) return;
-        if (owner) strandBook(owner, left.book);
+        if (!mine || queue.unsaved() !== mine) return;
         Alert.alert(
           'Your grades did not save',
-          owner ? 'Your last change is kept. Open the grades tracker again to save it.' : 'Sign in to save your grades.',
+          signedIn ? 'Your last change is kept. Open the grades tracker again to save it.' : 'Sign in to save your grades.',
         );
       });
     };
-  }, [flush, queue]);
+  }, [flush]);
 
   const update = (next: GradeBook) => {
     dirty.current = true;
     setBook(next);
-    queue.set({ book: next, where: where.current });
+    const entry = { book: next, where: where.current };
+    lastSet.current = entry;
+    saves.queue(owner.current).set(entry);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(flush, SAVE_DELAY_MS);
   };

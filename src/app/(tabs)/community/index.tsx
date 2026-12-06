@@ -10,7 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
-import { communityGate, COMMUNITY_CATEGORIES, withVote } from '@/lib/community/feed';
+import { communityGate, COMMUNITY_CATEGORIES, createLikeAnswers, withPendingVote, withVote } from '@/lib/community/feed';
 import { openOutside } from '@/lib/open';
 import { useSession } from '@/lib/session';
 import { getCommunity, vote, type CommunityPost } from '@/lib/site-api';
@@ -37,10 +37,16 @@ export default function CommunityScreen() {
   const key = `${category ?? ''}|${sort}`;
   // Each page carries the filter it was loaded for, so a page for an old filter is never shown
   // or added to under a new one.
-  const { data: loaded, error, missing, refreshing, refresh, reload, setData } = useLoad(
-    () => getCommunity(category, sort, 0).then((feed) => ({ ...feed, key })),
-    key,
-  );
+  // The server's answers to likes, for a load that started before a like finished.
+  const [answers] = useState(createLikeAnswers);
+  const { data: loaded, error, missing, refreshing, refresh, reload, setData } = useLoad(() => {
+    const since = answers.since();
+    return getCommunity(category, sort, 0).then((feed) => ({
+      ...feed,
+      posts: feed.posts.map((p) => answers.apply(p.id, p, since)),
+      key,
+    }));
+  }, key);
   const data = loaded?.key === key ? loaded : undefined;
   const keyRef = useRef(key);
   useEffect(() => {
@@ -49,6 +55,9 @@ export default function CommunityScreen() {
   const now = new Date();
   // Posts whose like is on its way, so a double tap can't like and then unlike.
   const liking = useRef(new Set<string>());
+  // What each like on its way asked for, drawn over the loaded posts, so a reload that lands
+  // mid-like (a pull to refresh, or coming back to the tab) can't undo it on screen.
+  const [pending, setPending] = useState<ReadonlyMap<string, boolean>>(() => new Map());
 
   // Tabs mount eagerly, so the splash waits for focus rather than mount.
   useFocusEffect(
@@ -59,11 +68,12 @@ export default function CommunityScreen() {
   );
 
   const gate = communityGate(error);
-  const posts = data?.posts ?? [];
+  const posts = (data?.posts ?? []).map((p) => withPendingVote(p, pending.get(p.id)));
 
   async function loadMore() {
     if (!data) return;
     const started = data.key;
+    const since = answers.since();
     setLoadingMore(true);
     // A promise chain, not try/finally: the React Compiler skips any function with a finally.
     await (async () => {
@@ -72,7 +82,10 @@ export default function CommunityScreen() {
         current && current.key === started
           ? {
               ...current,
-              posts: [...current.posts, ...next.posts.filter((p) => !current.posts.some((q) => q.id === p.id))],
+              posts: [
+                ...current.posts,
+                ...next.posts.filter((p) => !current.posts.some((q) => q.id === p.id)).map((p) => answers.apply(p.id, p, since)),
+              ],
               hasMore: next.hasMore,
             }
           : current,
@@ -88,22 +101,30 @@ export default function CommunityScreen() {
   function like(post: CommunityPost) {
     if (liking.current.has(post.id)) return;
     liking.current.add(post.id);
-    const show = (voted: boolean) =>
+    // Shown at once over whatever is loaded; the server's answer is then applied to the posts
+    // on screen by then, reloaded or not, and a failure just drops what was shown.
+    const settle = (voted: boolean | null) => {
+      liking.current.delete(post.id);
+      setPending((current) => {
+        const next = new Map(current);
+        next.delete(post.id);
+        return next;
+      });
+      if (voted === null) return;
+      // Kept too for a reload already on its way, whose answer may predate this one.
+      answers.record(post.id, voted);
       setData((current) =>
         current ? { ...current, posts: current.posts.map((p) => (p.id === post.id ? withVote(p, voted) : p)) } : current,
       );
-    // Shown at once; the server's answer settles it, and a failure puts it back.
-    const wanted = !post.voted;
-    show(wanted);
-    void vote('post', post.id)
-      .then(
-        ({ voted }) => show(voted),
-        (failure: unknown) => {
-          show(!wanted);
-          alertFailure('Couldn’t like that', failure, WEB);
-        },
-      )
-      .finally(() => liking.current.delete(post.id));
+    };
+    setPending((current) => new Map(current).set(post.id, !post.voted));
+    void vote('post', post.id).then(
+      ({ voted }) => settle(voted),
+      (failure: unknown) => {
+        settle(null);
+        alertFailure('Couldn’t like that', failure, WEB);
+      },
+    );
   }
 
   const write = () =>

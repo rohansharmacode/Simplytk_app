@@ -11,7 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
-import { categoryName, commentProblem, communityGate, reportProblem, sentMessage, threadComments, withVote } from '@/lib/community/feed';
+import { categoryName, commentProblem, communityGate, createLikeAnswers, reportProblem, sentMessage, threadComments, withPendingVote, withVote } from '@/lib/community/feed';
 import {
   createComment,
   getPost,
@@ -36,7 +36,15 @@ export default function PostScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const session = useSession();
-  const { data, error, missing, refreshing, refresh, reload, setData } = useLoad(() => getPost(id), id);
+  const [answers] = useState(createLikeAnswers);
+  const { data, error, missing, refreshing, refresh, reload, setData } = useLoad(() => {
+    const since = answers.since();
+    return getPost(id).then((loaded) => ({
+      ...loaded,
+      post: loaded.post ? answers.apply(`post:${loaded.post.id}`, loaded.post, since) : null,
+      comments: loaded.comments.map((c) => answers.apply(`comment:${c.id}`, c, since)),
+    }));
+  }, id);
   const web = { path: `/community/${id}`, title: 'Community' };
   const [draft, setDraftText] = useState(() => drafts.get(id) ?? '');
   const setDraft = (text: string) => {
@@ -46,6 +54,9 @@ export default function PostScreen() {
   };
   // Likes on their way, by "post:id" or "comment:id", so a double tap can't like then unlike.
   const liking = useRef(new Set<string>());
+  // What each like on its way asked for, drawn over the loaded data, so a reload that lands
+  // mid-like (after a comment is sent, or a pull to refresh) can't undo it on screen.
+  const [pending, setPending] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const box = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [replyTo, setReplyTo] = useState<{ id: string; username: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -56,7 +67,7 @@ export default function PostScreen() {
 
   useFocusEffect(useCallback(() => hideSplash(), []));
 
-  const post = data?.post ?? null;
+  const post = data?.post ? withPendingVote(data.post, pending.get(`post:${data.post.id}`)) : null;
   const viewer = data?.viewer ?? null;
   const gate = communityGate(error);
   const profile = (author: CommunityAuthor) =>
@@ -66,24 +77,32 @@ export default function PostScreen() {
     const key = `${target}:${itemId}`;
     if (liking.current.has(key)) return;
     liking.current.add(key);
-    const show = (voted: boolean) =>
+    // Shown at once over whatever is loaded; the server's answer is then applied to the data
+    // on screen by then, reloaded or not, and a failure just drops what was shown.
+    const settle = (voted: boolean | null) => {
+      liking.current.delete(key);
+      setPending((current) => {
+        const next = new Map(current);
+        next.delete(key);
+        return next;
+      });
+      if (voted === null) return;
+      // Kept too for a reload already on its way, whose answer may predate this one.
+      answers.record(key, voted);
       setData((current) => {
         if (!current?.post) return current;
         if (target === 'post') return { ...current, post: withVote(current.post, voted) };
         return { ...current, comments: current.comments.map((c) => (c.id === itemId ? withVote(c, voted) : c)) };
       });
-    // Shown at once; the server's answer settles it, and a failure puts it back.
-    const wanted = !votedNow;
-    show(wanted);
-    void vote(target, itemId)
-      .then(
-        ({ voted }) => show(voted),
-        (failure: unknown) => {
-          show(!wanted);
-          alertFailure('Couldn’t like that', failure, web);
-        },
-      )
-      .finally(() => liking.current.delete(key));
+    };
+    setPending((current) => new Map(current).set(key, !votedNow));
+    void vote(target, itemId).then(
+      ({ voted }) => settle(voted),
+      (failure: unknown) => {
+        settle(null);
+        alertFailure('Couldn’t like that', failure, web);
+      },
+    );
   }
 
   // The box remounts under the comment, so focus it once that render is on screen.
@@ -168,7 +187,7 @@ export default function PostScreen() {
       <ReportForm reason={reason} onChange={setReason} onSend={() => void sendReport()} onCancel={() => setReporting(null)} busy={reportBusy} />
     ) : null;
 
-  const comments = threadComments(data?.comments ?? []);
+  const comments = threadComments((data?.comments ?? []).map((c) => withPendingVote(c, pending.get(`comment:${c.id}`))));
   // The reply box sits under the comment being answered, where the Reply was tapped.
   const replyInline = !!replyTo && comments.some((c) => c.id === replyTo.id);
   const composerFields = (
