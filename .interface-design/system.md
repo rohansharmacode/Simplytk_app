@@ -130,7 +130,9 @@ text on iOS.
   phone.
 - Item pickers with a handful of choices (the application stage) open as a system form sheet,
   a route with `presentation: 'formSheet'`, `sheetAllowedDetents: 'fitToContents'` and the
-  grabber (`openStageSheet` in `src/components/stage-sheet.tsx`). Its rows are a `Group` of
+  grabber (`openStageSheet` in `src/components/stage-sheet.tsx`; any other short single
+  choice, such as an application's division or a round's type or test provider, uses the
+  same sheet through `openChoiceSheet`). Its rows are a `Group` of
   44 pt rows, a tick on the current one, the row's other actions in a second `Group`. Work
   after a choice that shows an Alert or pushes waits for the slide (`useSheetHandoff`).
 - Detail pages (an opening): the logo (`FirmLogo` 64) beside the firm, a `title2` headline and

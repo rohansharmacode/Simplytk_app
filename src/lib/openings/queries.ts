@@ -17,13 +17,15 @@ export async function fetchExpected(programmes: readonly string[] = [], now = ne
   for (let from = 0; ; from += PAGE) {
     let query = supabase
       .from('expected_openings')
-      .select('id, company_name, programme_type, last_opened_at, last_cycle, evidence_source, expected_on, expected_from, expected_to, confidence')
+      .select('id, company_name, programme_type, last_opened_at, last_cycle, evidence_source, expected_on, expected_from, expected_to, confidence, companies(slug)')
       .eq('cycle', currentCycle(now))
       .is('opened_job_id', null);
     if (programmes.length) query = query.in('programme_type', programmes);
     const { data, error } = await query.order('expected_from', { ascending: true }).order('id').range(from, from + PAGE - 1);
     if (error) throw new Error(error.message);
-    rows.push(...((data ?? []) as ExpectedRow[]));
+    // companies(slug) is the firm's page, as the site's card links it; a firm not in the
+    // companies table has none.
+    rows.push(...((data ?? []) as unknown as ExpectedRow[]));
     if (!data || data.length < PAGE || from >= 9 * PAGE) return rows;
   }
 }

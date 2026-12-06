@@ -46,7 +46,6 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/cv-template', '/cv-template'],
   ['/daily', '/daily'],
   ['/deck', '/deck'],
-  ['/oa-leaderboard', '/ranks'],
   ['/league', '/ranks?board=league'],
   ['/community', '/community'],
   ['/clans', '/clans'],
@@ -343,7 +342,8 @@ export function hrefForSitePath(path: string): string {
   // The learning path keeps its track.
   const learnTrack = pathname === '/learn' ? /[?&]track=([a-z]+)/.exec(sitePath) : null;
   if (learnTrack && isTrackId(learnTrack[1])) return `/learn?track=${learnTrack[1]}`;
-  // The overall board's clan view is the clans screen.
+  // The overall board's clan view is the clans screen. The board itself (/oa-leaderboard)
+  // combines every ranked drill, which Ranks does not show, so it stays a web page.
   if (pathname === '/oa-leaderboard' && /[?&]view=clans(?:&|#|$)/.test(sitePath)) return '/clans';
   const keeps = KEEPS_QUERY_FROM_SITE.find(([prefix]) => prefix === pathname);
   if (keeps) return `${keeps[1]}${sitePath.slice(pathname.length).split('#', 1)[0]}`;

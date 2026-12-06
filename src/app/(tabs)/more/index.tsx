@@ -9,7 +9,7 @@ import { Spacing, type Tone, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { openOutside, shareLink } from '@/lib/open';
 import { signOut, useSession } from '@/lib/session';
-import { SITE_ORIGIN } from '@/lib/site';
+import { DISCORD_INVITE_URL, SITE_ORIGIN } from '@/lib/site';
 import { hideSplash } from '@/lib/splash';
 
 type Item = {
@@ -135,6 +135,12 @@ const SECTIONS: Section[] = [
       },
       { label: 'Explore everything', href: '/explore', icon: { ios: 'square.grid.2x2', android: 'apps' } },
       { label: 'Contact us', href: '/contact', icon: { ios: 'envelope', android: 'mail' } },
+      {
+        // The community's server; opens in the Discord app, or the browser without it.
+        label: 'Join our Discord',
+        onPress: () => void openOutside(DISCORD_INVITE_URL, 'system'),
+        icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' },
+      },
       {
         label: 'Share simplytk',
         onPress: () => void shareLink({ title: 'simplytk', url: SITE_ORIGIN }),

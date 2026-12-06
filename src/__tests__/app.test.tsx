@@ -17,6 +17,7 @@ import { setSessionForTests } from '@/lib/session';
 import * as SiteApi from '@/lib/site-api';
 import { supabase } from '@/lib/supabase';
 import * as Applications from '@/lib/applications/queries';
+import * as DashboardQueries from '@/lib/dashboard/queries';
 import * as Boards from '@/lib/openings/queries';
 import * as Deck from '@/lib/deck/queries';
 import * as Queries from '@/lib/tracker/queries';
@@ -92,6 +93,16 @@ jest.mock('@/lib/applications/queries', () => ({
   fetchSavedOpportunityUrls: jest.fn(),
   saveOpportunity: jest.fn(() => Promise.resolve()),
   unsaveOpportunity: jest.fn(() => Promise.resolve()),
+  fetchApplicationDetail: jest.fn(),
+  setNotes: jest.fn(() => Promise.resolve()),
+  setStarred: jest.fn(() => Promise.resolve()),
+  addManualApplication: jest.fn(() => Promise.resolve()),
+}));
+jest.mock('@/lib/dashboard/queries', () => ({
+  ...jest.requireActual('@/lib/dashboard/queries'),
+  addRound: jest.fn(() => Promise.resolve()),
+  updateRound: jest.fn(() => Promise.resolve()),
+  removeRound: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/lib/deck/queries', () => ({
   fetchDeck: jest.fn(),
@@ -622,6 +633,54 @@ describe('My applications', () => {
     await flush();
     await press('Interview');
     expect(Applications.setStage).toHaveBeenCalledWith(expect.objectContaining({ id: 'app-1' }), 'interview');
+  });
+
+  it('opens an application and saves its notes and a new round', async () => {
+    jest.mocked(Applications.fetchApplicationDetail).mockResolvedValue({
+      ...APPLICATION,
+      notes: null,
+      application_rounds: [],
+    } as never);
+    const { app } = await launch('/applications');
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('Goldman Sachs').at(-1)!);
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/application/app-1');
+    expect(screen.getByText('Applied on')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Notes'), '  Spoke to Sam  ');
+    });
+    await press('Save notes');
+    expect(Applications.setNotes).toHaveBeenCalledWith('app-1', '  Spoke to Sam  ');
+
+    await press('Add a round');
+    expect(app.getPathname()).toBe('/application/round');
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Date'), '2099-01-15');
+    });
+    await press('Add round');
+    expect(DashboardQueries.addRound).toHaveBeenCalledWith('app-1', {
+      kind: 'online_assessment',
+      dueOn: '2099-01-15',
+      scheduledAt: null,
+      status: 'upcoming',
+    });
+  });
+
+  it('adds an application by hand', async () => {
+    const { app } = await launch('/applications');
+    await press('Add an application');
+    expect(app.getPathname()).toBe('/add-application');
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Company'), 'Rothschild');
+      fireEvent.changeText(screen.getByLabelText('Role'), 'Spring Week');
+    });
+    await press('Add to tracker');
+    expect(Applications.addManualApplication).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'internship', company: 'Rothschild', title: 'Spring Week', stage: 'applied', remindOn: null }),
+    );
   });
 
   it('tracks an opening from its screen', async () => {

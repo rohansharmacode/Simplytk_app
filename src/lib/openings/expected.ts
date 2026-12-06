@@ -17,7 +17,15 @@ export type ExpectedRow = {
   expected_from: string;
   expected_to: string;
   confidence: ExpectedConfidence;
+  /** The firm's row, for its page; null when the prediction's firm isn't in the companies table. */
+  companies?: { slug: string | null } | null;
 };
+
+/** The firm page's slug, when the prediction is tied to a firm the site has a page for. */
+export function firmSlug(row: Pick<ExpectedRow, 'companies'>): string | null {
+  const slug = row.companies?.slug?.trim();
+  return slug ? slug : null;
+}
 
 export const PROGRAMME_LABELS: Record<string, string> = {
   spring_week: 'Spring week',

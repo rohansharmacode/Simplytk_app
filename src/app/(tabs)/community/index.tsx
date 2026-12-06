@@ -14,7 +14,7 @@ import { communityGate, COMMUNITY_CATEGORIES, createLikeAnswers, withPendingVote
 import { openOutside } from '@/lib/open';
 import { useSession } from '@/lib/session';
 import { getCommunity, vote, type CommunityPost } from '@/lib/site-api';
-import { SITE_ORIGIN } from '@/lib/site';
+import { DISCORD_INVITE_URL, SITE_ORIGIN } from '@/lib/site';
 import { hideSplash } from '@/lib/splash';
 import { openWebPage } from '@/lib/web-pages';
 
@@ -24,8 +24,9 @@ const WEB = { path: '/community', title: 'Community' };
 
 /**
  * The website's Community destination: the feed of posts (simplytk.com/community), the way
- * into clans and friends, the weekly workshops and the WhatsApp group. The WhatsApp link
- * goes through the site's redirect, which keeps the invite out of the app, and opens outside.
+ * into clans and friends, the weekly workshops, the Discord server and the WhatsApp group.
+ * The Discord invite opens in the Discord app. The WhatsApp link goes through the site's
+ * redirect, which keeps the invite out of the app, and opens outside; the site still lists it.
  * Workshops are part of simplytk+, and the iOS app sells nothing, so iOS leaves them out.
  */
 export default function CommunityScreen() {
@@ -172,6 +173,14 @@ export default function CommunityScreen() {
               onPress={() => openWebPage('/workshops', 'Weekly workshops')}
             />
           ),
+          <Row
+            key="discord"
+            icon={{ ios: 'bubble.left.and.bubble.right.fill', android: 'forum' }}
+            tone="blue"
+            title="Join our Discord"
+            subtitle="Where the simplytk community talks"
+            onPress={() => void openOutside(DISCORD_INVITE_URL, 'system')}
+          />,
           <Row
             key="whatsapp"
             icon={{ ios: 'phone.bubble.fill', android: 'chat' }}

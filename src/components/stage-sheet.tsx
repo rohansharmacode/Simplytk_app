@@ -67,9 +67,21 @@ export type StageSheetRequest = {
   actions?: StageSheetAction[];
 };
 
+/** Any short list to pick one from (a division, a round's type), in the same sheet. */
+export type ChoiceSheetRequest = {
+  title: string;
+  subtitle?: string;
+  /** The label over the choices. */
+  kicker: string;
+  choices: readonly { key: string; label: string }[];
+  current: string | null;
+  onPick: (key: string) => void;
+  actions?: StageSheetAction[];
+};
+
 // The open sheet's request. Functions can't travel in a route's params, so the screen that
 // opens the sheet leaves them here and the sheet reads them as it mounts.
-let pending: StageSheetRequest | null = null;
+let pending: ChoiceSheetRequest | null = null;
 
 /**
  * Opens the stage picker as a system sheet (`presentation: 'formSheet'` in the root layout),
@@ -77,13 +89,23 @@ let pending: StageSheetRequest | null = null;
  * and then runs; wrap an Alert or a push that follows it in `useSheetHandoff`'s `after()`.
  */
 export function openStageSheet(router: { push: (href: '/stage-sheet') => void }, request: StageSheetRequest) {
+  openChoiceSheet(router, {
+    ...request,
+    kicker: 'Stage',
+    choices: STAGES.map((stage) => ({ key: stage, label: STAGE_LABELS[stage] })),
+    onPick: (key) => request.onPick(key as ApplicationStage),
+  });
+}
+
+/** The same sheet for any other single choice, with a tick on the current one. */
+export function openChoiceSheet(router: { push: (href: '/stage-sheet') => void }, request: ChoiceSheetRequest) {
   pending = request;
   router.push('/stage-sheet');
 }
 
 /**
  * Pick an application's stage, like the stage dropdown on simplytk.com, with the row's
- * other actions under it. Built from a Group of rows, a tick on the current stage.
+ * other actions under it; or any other short choice opened with openChoiceSheet. Built from a Group of rows, a tick on the current stage.
  */
 export function StageSheetScreen() {
   const palette = usePalette();
@@ -138,17 +160,17 @@ export function StageSheetScreen() {
       </View>
       <ScrollView bounces={false} style={styles.scroll} contentContainerStyle={styles.body}>
         <View style={styles.kicker}>
-          <Kicker>Stage</Kicker>
+          <Kicker>{request.kicker}</Kicker>
         </View>
         <Group inset={Spacing.four}>
-          {STAGES.map((stage) => (
+          {request.choices.map((choice) => (
             <SheetRow
-              key={stage}
-              label={STAGE_LABELS[stage]}
-              selected={stage === request.current}
+              key={choice.key}
+              label={choice.label}
+              selected={choice.key === request.current}
               onPress={() => {
                 hapticSelect();
-                choose(() => request.onPick(stage));
+                choose(() => request.onPick(choice.key));
               }}
             />
           ))}

@@ -10,6 +10,7 @@ import { Button, Empty, Group, Hero, HeroStats, Kicker, Loading, Row, Screen, Se
 import { usePalette } from '@/hooks/use-palette';
 import { useLoad } from '@/hooks/use-load';
 import { describe, fetchApplications, removeApplication, setStage, type Application } from '@/lib/applications/queries';
+import { starredFirst } from '@/lib/applications/edit';
 import { funnel, groupByStage, STAGE_LABELS, STAGE_TONES, stageOf, type ApplicationStage } from '@/lib/applications/stages';
 import { openOutside } from '@/lib/open';
 import { hideSplash } from '@/lib/splash';
@@ -125,6 +126,13 @@ export default function ApplicationsScreen() {
               },
             ]
           : []),
+        {
+          label: 'Rounds, dates and notes',
+          onPress: () => {
+            close();
+            sheet.after(() => router.push({ pathname: '/application/[id]', params: { id: application.id } }));
+          },
+        },
         { label: 'Remove from tracker', destructive: true, onPress: () => remove(application) },
       ],
     });
@@ -150,6 +158,13 @@ export default function ApplicationsScreen() {
           ]}
         />
       </Hero>
+
+      <Button
+        variant="secondary"
+        label={events ? 'Add an event' : 'Add an application'}
+        icon={{ ios: 'plus', android: 'add' }}
+        onPress={() => router.push(events ? '/add-application?kind=event' : '/add-application')}
+      />
 
       {error && !data ? (
         <Empty title="Couldn’t load your applications" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
@@ -181,7 +196,7 @@ export default function ApplicationsScreen() {
               count={section.rows.length}
             />
             <Group>
-              {section.rows.map((application) => {
+              {starredFirst(section.rows).map((application) => {
                 const info = describe(application);
                 const stage = stageOf(application);
                 const deadline =
@@ -196,9 +211,11 @@ export default function ApplicationsScreen() {
                       />
                     }
                     title={info.firm}
-                    subtitle={[info.title, deadline].filter(Boolean).join(' · ')}
-                    pill={{ label: STAGE_LABELS[stage], tone: STAGE_TONES[stage] }}
-                    onPress={() => edit(application)}
+                    subtitle={[application.starred ? 'Starred' : null, info.title, deadline].filter(Boolean).join(' · ')}
+                    // The stage opens the quick stage sheet; the row opens everything else.
+                    pill={{ label: STAGE_LABELS[stage], tone: STAGE_TONES[stage], onPress: () => edit(application) }}
+                    chevron
+                    onPress={() => router.push({ pathname: '/application/[id]', params: { id: application.id } })}
                   />
                 );
               })}

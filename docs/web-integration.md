@@ -59,7 +59,8 @@ The notification payload's `data`:
 - `jobId`: the opening an alert is about. Tapping opens it in the app with its apply link.
 - `url`: a simplytk.com URL or path, used when there is no `jobId`. `/internship-tracker`
   opens the Tracker, `/openings/<slug>` the opening, `/daily` the Daily Challenge,
-  `/oa-leaderboard` and `/league` the Leaderboards, `/dashboard` Home,
+  `/league` the Leaderboards (`/oa-leaderboard`, the combined drill board, stays a web
+  page), `/dashboard` Home,
   `/dashboard/applications` My applications, `/pre-uni-tracker` the Pre-uni tracker screen
   (no longer a view of the Tracker tab),
   `/expected-openings` Opening soon, `/1v1` and `/1v1/<code>` the 1v1 screens,
