@@ -139,7 +139,7 @@ async function press(text: string) {
 
 describe('More tab rows', () => {
   it.each([
-    ['Submit an opening', '/submit-opening', 'Open the form'],
+    ['Submit an opening', '/submit-opening', 'Submit opening'],
     ['Spring Week Playbook', '/playbook-free', 'The whole system in eight rules'],
     ['Resources', '/resources', 'Read the free edition'],
     ['Leave a review', '/leave-a-review', 'Post it on Trustpilot'],

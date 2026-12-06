@@ -5,9 +5,9 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { draftFromHabit, EMPTY_DRAFT, HabitForm, type HabitDraft } from '@/components/habit-form';
 import { Text } from '@/components/text';
 import { GroupTitle, longDate, PrivacyLine, RelatedTools, TalkSupport, TextButton } from '@/components/tool-kit';
-import { Card, Chip, Kicker, Screen, Title } from '@/components/ui';
+import { Card, Chip, Kicker, Loading, Screen, Title } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
-import { useDeviceLog } from '@/hooks/use-device-log';
+import { useHabitStore } from '@/hooks/use-daily-log-sync';
 import { usePalette } from '@/hooks/use-palette';
 import { fetchApplications } from '@/lib/applications/queries';
 import { localDay } from '@/lib/applications/stages';
@@ -15,19 +15,14 @@ import { hapticCorrect } from '@/lib/haptics';
 import {
   APP_LINKED_SOURCES,
   applicationCounts,
-  archiveHabit,
-  createHabit,
   diaryCounts,
   EMPTY_DAILY_LOG,
   habitsWithDays,
-  parseDailyLog,
-  setCheckin,
   syncLinkedHabits,
-  updateHabit,
   type HabitInput,
   type LinkedCounts,
 } from '@/lib/self-improvement/daily-log';
-import { localDayKey, utcDayKey } from '@/lib/self-improvement/day';
+import { localDayKey } from '@/lib/self-improvement/day';
 import {
   bandFor,
   CONSISTENCY_DAYS,
@@ -35,6 +30,7 @@ import {
   HABIT_CATEGORY_INFO,
   HABIT_SUGGESTIONS,
   LINKED_SOURCE_INFO,
+  LINKED_SOURCES,
   MAX_HABITS,
   monthGrid,
   nextDayStatus,
@@ -51,7 +47,6 @@ import {
 } from '@/lib/self-improvement/habits';
 import { hideSplash } from '@/lib/splash';
 import { openSitePath } from '@/lib/web-pages';
-import { newId } from '@/lib/uuid';
 
 function dayInitial(day: string) {
   return WEEKDAY_INITIALS[new Date(`${day}T00:00:00Z`).getUTCDay()];
@@ -285,7 +280,10 @@ function WeekScore({ overall }: { overall: OverallSummary }) {
 /** simplytk.com/habit-tracker: up to eight habits, scored on consistency rather than streaks. */
 export default function HabitTrackerScreen() {
   const palette = usePalette();
-  const [log, update] = useDeviceLog('daily-log', parseDailyLog);
+  const store = useHabitStore();
+  const { log, updateLog: update, mode } = store;
+  // On simplytk.com the site ticks linked habits itself, OA prep included.
+  const onSite = mode === 'site';
   const today = localDayKey();
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -293,7 +291,7 @@ export default function HabitTrackerScreen() {
   const [draft, setDraft] = useState<{ key: number; value: HabitDraft }>({ key: 0, value: EMPTY_DRAFT });
   const [applied, setApplied] = useState<Map<string, number> | null>(null);
 
-  const usesApplications = log.habits.some((habit) => habit.archivedAt === null && habit.linkedSource === 'applications');
+  const usesApplications = !onSite && log.habits.some((habit) => habit.archivedAt === null && habit.linkedSource === 'applications');
   const loadApplied = useCallback(() => {
     if (!usesApplications) return;
     fetchApplications()
@@ -317,18 +315,23 @@ export default function HabitTrackerScreen() {
 
   // Linked habits tick themselves from their sources for the last week, as on the website.
   useEffect(() => {
+    if (onSite) return;
     if (syncLinkedHabits(log, counts, today) !== log) update((current) => syncLinkedHabits(current, counts, today));
-  }, [log, counts, today, update]);
+  }, [onSite, log, counts, today, update]);
 
-  const list = useMemo(() => habitsWithDays(log, counts, today), [log, counts, today]);
+  const siteHabits = store.siteHabits;
+  const list = useMemo(
+    () => (onSite ? (siteHabits ?? []) : habitsWithDays(log, counts, today)),
+    [onSite, siteHabits, log, counts, today],
+  );
   const atCap = list.length >= MAX_HABITS;
   const overall = useMemo(() => summariseAll(list, today), [list, today]);
   const groups = useMemo(() => groupByCategory(list), [list]);
   const showHeadings = groups.length > 1;
 
-  const add = (input: HabitInput) => {
+  const add = async (input: HabitInput) => {
     try {
-      update((current) => createHabit(current, input, newId(), new Date()));
+      await store.add(input);
       setDraft((current) => ({ key: current.key + 1, value: EMPTY_DRAFT }));
       setError(null);
     } catch (err) {
@@ -336,18 +339,18 @@ export default function HabitTrackerScreen() {
     }
   };
 
-  const cycle = (habitId: string, day: string, status: DayStatus) => {
+  const cycle = async (habitId: string, day: string, status: DayStatus) => {
     try {
-      update((current) => setCheckin(current, habitId, day, status, utcDayKey()));
+      await store.cycle(habitId, day, status);
       setError(null);
     } catch (err) {
       setError((err as Error).message);
     }
   };
 
-  const save = (id: string, input: HabitInput) => {
+  const save = async (id: string, input: HabitInput) => {
     try {
-      update((current) => updateHabit(current, id, input));
+      await store.save(id, input);
       setEditing(null);
       setEditError(null);
     } catch (err) {
@@ -362,8 +365,10 @@ export default function HabitTrackerScreen() {
         text: 'Yes, archive it',
         style: 'destructive',
         onPress: () => {
-          update((current) => archiveHabit(current, habit.id, new Date()));
-          setEditing(null);
+          store.archive(habit.id).then(
+            () => setEditing(null),
+            (err: Error) => setEditError(err.message),
+          );
         },
       },
     ]);
@@ -374,6 +379,8 @@ export default function HabitTrackerScreen() {
       { text: 'Delete every habit, tick and diary entry', style: 'destructive', onPress: () => update(() => EMPTY_DAILY_LOG) },
     ]);
 
+  const linkedSources = onSite ? [...LINKED_SOURCES] : APP_LINKED_SOURCES;
+
   const ideas = (
     <View style={styles.section}>
       <GroupTitle>Ideas</GroupTitle>
@@ -381,7 +388,7 @@ export default function HabitTrackerScreen() {
         {HABIT_SUGGESTIONS.map((suggestion) => {
           // OA prep sessions are counted on simplytk.com only, so here that idea is a habit you tick.
           const linkedSource =
-            suggestion.linkedSource && APP_LINKED_SOURCES.includes(suggestion.linkedSource) ? suggestion.linkedSource : null;
+            suggestion.linkedSource && linkedSources.includes(suggestion.linkedSource) ? suggestion.linkedSource : null;
           return (
             <Chip
               key={suggestion.name}
@@ -410,7 +417,15 @@ export default function HabitTrackerScreen() {
   const addForm = (
     <Card>
       <Kicker>Add a habit</Kicker>
-      <HabitForm key={draft.key} initial={draft.value} submitLabel="Add habit" disabled={atCap} error={error} onSubmit={add} />
+      <HabitForm
+        key={draft.key}
+        linkedSources={linkedSources}
+        initial={draft.value}
+        submitLabel="Add habit"
+        disabled={atCap}
+        error={error}
+        onSubmit={add}
+      />
       {atCap ? (
         <Text style={[styles.small, { color: palette.textSecondary }]}>{`${MAX_HABITS} is the limit. Archive one from its edit link.`}</Text>
       ) : null}
@@ -421,7 +436,18 @@ export default function HabitTrackerScreen() {
     <Screen>
       <Title eyebrow="Self-improvement" title="Habit tracker" subtitle={`Up to ${MAX_HABITS} habits, scored on consistency rather than streaks.`} />
 
-      {list.length === 0 ? (
+      {mode === 'offline' ? (
+        <Text style={[styles.small, { color: palette.textSecondary }]}>
+          Can’t reach simplytk.com, so this is the copy on this phone. Changes made now stay on this phone.{' '}
+          <Text accessibilityRole="button" onPress={() => void store.refresh()} style={{ color: palette.tint, fontWeight: '600' }}>
+            Try again
+          </Text>
+        </Text>
+      ) : null}
+
+      {mode === 'loading' ? (
+        <Loading />
+      ) : list.length === 0 ? (
         <>
           {addForm}
           {ideas}
@@ -450,6 +476,7 @@ export default function HabitTrackerScreen() {
                   }}
                   editor={
                     <HabitForm
+                      linkedSources={linkedSources}
                       initial={draftFromHabit(habit)}
                       submitLabel="Save changes"
                       error={editError}
@@ -467,10 +494,14 @@ export default function HabitTrackerScreen() {
       )}
 
       <PrivacyLine>
-        Private to your account and kept on this phone: never shown to anyone, never on a leaderboard, never read by a
-        model.
+        {onSite
+          ? 'Private to your account and the same as on simplytk.com: never shown to anyone, never on a leaderboard, never read by a model.'
+          : 'Private to your account and kept on this phone: never shown to anyone, never on a leaderboard, never read by a model.'}
       </PrivacyLine>
-      {list.length > 0 || log.diary.length > 0 ? <TextButton label="Delete my daily log" tone="danger" onPress={clearAll} /> : null}
+      {/* The site has no way to wipe the log in one go, so this only shows for the phone's copy. */}
+      {!onSite && mode !== 'loading' && (list.length > 0 || log.diary.length > 0) ? (
+        <TextButton label="Delete my daily log" tone="danger" onPress={clearAll} />
+      ) : null}
 
       <RelatedTools
         tools={[

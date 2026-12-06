@@ -38,13 +38,15 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/league')).toBe('/ranks?board=league');
   });
 
-  it('keeps the combined OA leaderboard on the web, since Ranks is a different board', () => {
-    expect(hrefForSitePath('/oa-leaderboard')).toBe(page('/oa-leaderboard'));
-    expect(hrefForSitePath('/oa-leaderboard?drill=numerical')).toBe(page('/oa-leaderboard?drill=numerical'));
-    expect(hrefForIncomingUrl('https://simplytk.com/oa-leaderboard')).toBe(page('/oa-leaderboard'));
-    expect(hrefForIncomingUrl('simplytk://oa-leaderboard')).toBe(page('/oa-leaderboard'));
-    // Its clan view is still the native clans screen.
+  it('opens the combined OA leaderboard natively, and its clan view on Clans', () => {
+    expect(hrefForSitePath('/oa-leaderboard')).toBe('/oa-leaderboard');
+    // The site's page reads no other query, so none is carried.
+    expect(hrefForSitePath('/oa-leaderboard?drill=numerical')).toBe('/oa-leaderboard');
+    expect(hrefForIncomingUrl('https://simplytk.com/oa-leaderboard')).toBe('/oa-leaderboard');
+    expect(hrefForIncomingUrl('simplytk://oa-leaderboard')).toBe('/oa-leaderboard');
     expect(hrefForSitePath('/oa-leaderboard?view=clans')).toBe('/clans');
+    expect(hrefForIncomingUrl('https://simplytk.com/oa-leaderboard?view=clans')).toBe('/clans');
+    expect(hrefForIncomingUrl('simplytk://quest')).toBe('/quest');
   });
 
   it('opens an opening natively from its page link', () => {

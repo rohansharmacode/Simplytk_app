@@ -81,6 +81,10 @@ the source of truth. This one records what the app relies on. The calls are in
 | `submitDrillAnswers`, `submitDrillScore` | `POST /api/app/drills/score` `{ game, sessionId, answers }` or `{ game, score }` | `{ best, scored, unranked, ranked, improved?, earnedBack?, extraTime? }` |
 | `completeLearnOnSite` | `POST /api/app/learn` `{ lessonId, seconds, log }` or `{ track, seconds, log }` | `{ xp, outcome, progress, xpTotal }` |
 | `deleteAccount` | `POST /api/app/account/delete` `{ confirm: "DELETE" }` | `{ ok }`, or a 409 when a plan could not be cancelled |
+| `getOaLeaderboard` | `GET /api/app/oa-leaderboard?view=players\|unis\|clans&period=month\|all` (preview) | players: `{ games, maxPointsPerGame, entries, near, totalPlayers, you }` with `you.breakdown` per game; unis: `{ unis, yourUniversity }`; clans: the `/api/app/clans` answer |
+| `getHabits`, `addSiteHabit`, `updateSiteHabit`, `archiveSiteHabit`, `checkinSiteHabit` | `GET /api/app/habits?today=&tzOffsetMinutes=`, `POST /api/app/habits`, `/habits/update` `{ id, ... }`, `/habits/archive` `{ id }`, `/habits/checkin` `{ habitId, day, status }` (preview) | `{ habits }` (live habits with `days`, `skipped`, `linkedToday`), `{ habit }`, `{ ok }`, `{ day, status }` |
+| `getDiary`, `getDiaryDay`, `saveSiteDiary`, `removeSiteDiary` | `GET /api/app/diary` (`?day=`), `POST /api/app/diary` `{ day, body, mood }`, `POST /api/app/diary/remove` `{ day }` (preview) | `{ entries }` (previews, newest first), `{ entry }` or `{ entry: null }`, `{ entry }`, `{ ok }` |
+| `submitContribution` | `POST /api/app/contributions` `{ url, notes?, email? }` (preview) | `{ ok, extracted }`; a 400 says why ("Please enter a valid link.", five an hour) |
 
 Notes:
 
@@ -91,8 +95,31 @@ Notes:
 - **Leaderboard.** `board` is the top 100 players with `yourRank` and `percentile`;
   `universities` is each university's points. `playerBoard` and `universityBoard` in
   `src/lib/leaderboard.ts` turn them into the rows the Leaderboards screen draws, with your own row
-  pinned. Below the top 100 the pinned row has your rank and percentile but no score. The
-  site's overall board across every drill has no app route, so it stays a web page (Drills).
+  pinned. Below the top 100 the pinned row has your rank and percentile but no score.
+- **Overall OA leaderboard.** `/oa-leaderboard` (`src/app/oa-leaderboard.tsx`) shows the
+  players, universities and clans views, the player view with your pinned row and your
+  points game by game (`src/lib/oa-leaderboard.ts`). A link to `/oa-leaderboard?view=clans`
+  opens Clans, which has the student's own clan.
+- **Preview routes.** The overall OA board, habits, the diary and contributions are behind
+  the site's preview flag: an account outside it gets a 406 (asked for JSON) or the HTML 404
+  page, both `SiteApiMissing`, and the screen keeps its fallback (the web page, the phone's
+  copy, or the site's form).
+- **Habits and the diary.** Signed in with the routes live, the habit tracker and the diary
+  read and write the site's copy (`useHabitStore` and `useDiaryStore` in
+  `src/hooks/use-daily-log-sync.ts`); signed out, before the routes are live or when the
+  site is out of reach, they use the copy on the phone as before. The first time the site
+  answers with no habits (or no diary entries) while the phone has some, the phone's are
+  uploaded once: each live habit, its ticks and skips from the last fortnight (the site
+  refuses older ones; a linked habit's days are left to the site), and the diary's last year
+  (`src/lib/self-improvement/site-sync.ts`). A run cut short carries on next time; the
+  progress is kept per account under `log:site-upload:<user id>`. The phone's copy is never
+  deleted. If the site already has the student's habits, nothing is uploaded. "Delete my
+  daily log" only shows for the phone's copy, as the site has no route to wipe the log.
+- **Submit an opening.** A native form posts to `/api/app/contributions` and shows the
+  site's 400 message as it is; while the route is missing it offers the site's form.
+- **Quest road.** `/quest` lists the eight universities of `kingdoms.ts` with the points each
+  needs and the current one marked, from `getProgress`. A university reached since the road
+  was last opened on this phone gets a short unlock card (`src/lib/dashboard/quest-road.ts`).
 - **Not live yet.** A route the website doesn't serve yet answers 404 with an HTML page;
   `call` turns that into `SiteApiMissing`, and the screen offers the web page instead
   (`LoadState` in `src/components/load-state.tsx`).

@@ -199,6 +199,13 @@ text on iOS.
   in `text`, never in the tier colour.
 - Ranks: the League card (crest, tier, your place and time left, the ladder) over the table;
   each board is a flat card with hairlines between rows and your row in `tintSoft`.
+  The overall OA leaderboard (`src/app/oa-leaderboard.tsx`) draws its rows the same way:
+  rank (medals for the top three), name over a `caption` line, points in blue, your own row
+  pinned in the footer. A third board should move that row into a shared component.
+- The quest road (`/quest`): one flat card of eight rows, each university's own colour as a
+  small dot (dimmed while ahead), the current row in `tintSoft` with "Here" in blue, reached
+  ones "Reached" in `success`. An unlock is a `Hero` that settles in (`SettleIn`) with one
+  success haptic.
 - Home widgets (`src/components/home-widgets/`, logic in `src/lib/home-widgets/`): Home is an
   ordered list of cards, small (two to a row, at a large text size one per row) or large (the
   full width). A summary card is a centred `Card` (`WidgetCard`): a blue `Kicker`, a `title1`

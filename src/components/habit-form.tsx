@@ -98,6 +98,7 @@ export function HabitForm({
   error,
   onSubmit,
   footer,
+  linkedSources = APP_LINKED_SOURCES,
 }: {
   initial: HabitDraft;
   submitLabel: string;
@@ -105,6 +106,8 @@ export function HabitForm({
   error?: string | null;
   onSubmit: (input: HabitInput) => void;
   footer?: ReactNode;
+  /** The sources a habit can tick itself from: the phone counts two, simplytk.com all three. */
+  linkedSources?: LinkedSource[];
 }) {
   const palette = usePalette();
   const [draft, setDraft] = useState<HabitDraft>(initial);
@@ -196,7 +199,7 @@ export function HabitForm({
           label={linked ? `Ticks itself from ${linked.where}.` : 'Link it to something you already do'}
           options={[
             { value: 'none', label: 'Nothing, I tick it myself' },
-            ...APP_LINKED_SOURCES.map((source) => ({ value: source as string, label: LINKED_SOURCE_INFO[source].label })),
+            ...linkedSources.map((source) => ({ value: source as string, label: LINKED_SOURCE_INFO[source].label })),
           ]}
           value={draft.linkedSource ?? 'none'}
           onChange={(value) => patch({ linkedSource: value === 'none' ? null : (value as LinkedSource), linkedCount: 1 })}

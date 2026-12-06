@@ -59,8 +59,8 @@ The notification payload's `data`:
 - `jobId`: the opening an alert is about. Tapping opens it in the app with its apply link.
 - `url`: a simplytk.com URL or path, used when there is no `jobId`. `/internship-tracker`
   opens the Tracker, `/openings/<slug>` the opening, `/daily` the Daily Challenge,
-  `/league` the Leaderboards (`/oa-leaderboard`, the combined drill board, stays a web
-  page), `/dashboard` Home,
+  `/league` the Leaderboards, `/oa-leaderboard` the overall OA leaderboard (`?view=clans`
+  opens Clans), `/dashboard` Home,
   `/dashboard/applications` My applications, `/pre-uni-tracker` the Pre-uni tracker screen
   (no longer a view of the Tracker tab),
   `/expected-openings` Opening soon, `/1v1` and `/1v1/<code>` the 1v1 screens,
@@ -139,15 +139,17 @@ and the tracker landing pages, which open the Tracker tab with their filter
 (`/internship-tracker/us` sets the region, `/internship-tracker/sector/law` the sector,
 `/internship-tracker/spring-weeks` the type). The app's copies of the guides, the legal pages
 and the free playbook are word for word from the site's source; when those change, copy the
-change into `src/lib/guides/` and `src/lib/pages/`. Submitting an opening, leaving a review and
-the resource downloads still open the site's form, because they run on server functions the app
-has no `/api/app/` route for.
+change into `src/lib/guides/` and `src/lib/pages/`. Submitting an opening is a native form on
+`/api/app/contributions` (the site's form opens while that route is missing for the account);
+leaving a review and the resource downloads still open the site's form, because they run on
+server functions the app has no `/api/app/` route for.
 The dashboard's tabs are native too: `/dashboard/deadlines` (Deadlines), `/dashboard/alerts`
 (Alerts), `/dashboard/documents` (Documents), `/dashboard/events` (Startups & events, the
 tracker's event rows), `/dashboard/stats` (Stats); and so are `/stats` (Detection),
 `/season` (the season report), `/rewards`, `/practice` and `/practice?topic=<topic>`,
 `/track?job=<id>` or `?company=<id>&key=<key>` (adds the opening, then My applications),
-`/oa` (OA prep) and `/oa-leaderboard?view=clans` (Clans). `/dashboard/outreach` opens the
+`/oa` (OA prep), `/oa-leaderboard` (the overall OA leaderboard) and
+`/oa-leaderboard?view=clans` (Clans). `/dashboard/outreach` opens the
 Outreach screen on its queue (`/outreach?view=queue`).
 Health & Fitness and Self-improvement open their native screens of the same name:
 `/health-fitness`, `/body-fat-calculator`, `/tdee-calculator`, `/one-rep-max`,
