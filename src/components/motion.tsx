@@ -24,14 +24,15 @@ import { canCountUp, COUNT_UP_MS, countUpAt } from '@/lib/count-up';
 const ease = Easing.out(Easing.cubic);
 
 /**
- * Pops its child to 1.2 and back (260 ms) when `active` turns on: a star or a like landing.
- * Turning off, or the first render, stays still, so a list of starred cards doesn't bounce.
+ * Pops its child to 1.2 and back (260 ms) each time `pulse` changes: a star or a like landing.
+ * The caller bumps `pulse` from the press that turns the toggle on, never from data arriving,
+ * so a list of starred cards stays still while the stars load.
  */
-export function Pop({ active, children, style }: { active: boolean; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Pop({ pulse, children, style }: { pulse: number; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const scale = useSharedValue(1);
-  const was = useRef(active);
+  const was = useRef(pulse);
   useEffect(() => {
-    if (active && !was.current) {
+    if (pulse !== was.current) {
       scale.set(
         withSequence(
           withTiming(Moment.popScale, { duration: Moment.popUpMs, easing: ease, reduceMotion: ReduceMotion.System }),
@@ -39,8 +40,8 @@ export function Pop({ active, children, style }: { active: boolean; children: Re
         ),
       );
     }
-    was.current = active;
-  }, [active, scale]);
+    was.current = pulse;
+  }, [pulse, scale]);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return <Animated.View style={[style, animated]}>{children}</Animated.View>;
 }

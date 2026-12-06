@@ -134,8 +134,9 @@ thread with Reanimated and Gesture Handler, fling by velocity, haptic on commit.
 Game moments (`src/components/motion.tsx`, values in `Moment`), each under 300 ms, ease-out,
 and still (end state at once) under Reduce Motion:
 
-- `Pop`: a toggle turning on (star, like) scales its icon to 1.2 and back in 260 ms. Never on
-  first render or on turning off, so a list of starred cards stays still.
+- `Pop`: a toggle turning on (star, like) scales its icon to 1.2 and back in 260 ms. It fires
+  from the press that turns it on (a `pulse` count), never from data loading in or on turning
+  off, so a list of starred cards stays still.
 - `CountUpText`: a result's whole number counts up from 0 in 280 ms. The real value stays
   underneath, sized and labelled, so nothing shifts and a screen reader hears the final score.
 - `SettleIn`: fades a badge or mark up from 0.9 (220 ms), after a delay; the new-best badge

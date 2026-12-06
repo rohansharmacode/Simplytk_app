@@ -1,4 +1,5 @@
 import { SymbolView } from 'expo-symbols';
+import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { Field } from '@/components/field';
@@ -32,20 +33,24 @@ export function Action({
 }) {
   const palette = usePalette();
   const color = active ? palette.tint : palette.textSecondary;
+  const [pulse, setPulse] = useState(0);
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={active == null ? undefined : { selected: active }}
       hitSlop={8}
-      onPress={onPress}
+      onPress={() => {
+        if (active === false) setPulse((n) => n + 1);
+        onPress();
+      }}
       scaleTo={1}
       opacityTo={Press.dim}
       // A toggle ticks like a switch; Reply and Report don't.
       haptic={active != null}
       style={styles.action}>
       {icon ? (
-        <Pop active={!!active}>
+        <Pop pulse={pulse}>
           <SymbolView name={{ ...icon, web: icon.android }} tintColor={color} size={15} />
         </Pop>
       ) : null}

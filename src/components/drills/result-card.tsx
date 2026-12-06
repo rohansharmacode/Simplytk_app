@@ -49,8 +49,8 @@ export function ResultCard({
         />
         {suffix ? <Text style={[styles.suffix, { color: palette.textSecondary }]}>{suffix}</Text> : null}
       </View>
-      {lines.filter(Boolean).map((line) => (
-        <Text key={line} style={[styles.note, { color: palette.textSecondary }]}>
+      {lines.filter(Boolean).map((line, index) => (
+        <Text key={`${index}-${line}`} style={[styles.note, { color: palette.textSecondary }]}>
           {line}
         </Text>
       ))}

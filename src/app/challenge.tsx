@@ -405,7 +405,13 @@ function Finished({ result, problems, number }: { result: DailyResult; problems:
           style={[styles.score, Tabular, { color: palette.text }]}
           accessibilityLabel={`${result.score} out of ${result.total}`}
         />
-        <Text style={[styles.score, Tabular, { color: palette.text }]}>/{result.total}</Text>
+        {/* The score's label already says "out of"; the reader skips the visible "/total". */}
+        <Text
+          style={[styles.score, Tabular, { color: palette.text }]}
+          accessibilityElementsHidden
+          importantForAccessibility="no">
+          /{result.total}
+        </Text>
       </View>
       <Text style={[styles.messageText, Tabular, { color: palette.textSecondary }]}>
         in {formatDuration(result.durationMs)}. Your score is on today’s leaderboard.
