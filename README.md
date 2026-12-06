@@ -34,7 +34,7 @@ the same in both places:
 
 | Tab | What it is |
 | --- | --- |
-| Home | Starred openings closing soonest, today's challenge with a Start button, the streak and the league place, and the way into New openings: this fortnight's openings one card at a time (right saves, left skips, up opens the apply link), the same deck as simplytk.com/deck. |
+| Home | Starred openings closing soonest, today's challenge with a Start button, the streak and the league place, and the way into New openings: this fortnight's openings one card at a time (right saves, left skips, up opens the apply link), the same deck as simplytk.com/deck. Edit Home reorders (drag, or screen reader actions), resizes and removes cards, and adds any More feature as a card: live numbers for applications and Opening soon, a shortcut for the rest. The layout is saved on the phone. |
 | Tracker | Every opening, for university or pre-uni, with the same rows, order and filters as simplytk.com/internship-tracker and /pre-uni-tracker: firms newest first (or closing soonest, or A to Z), 25 firms a page, search by company, role or city, programme, sector, role type, degree level, markets and the site's quick filters (`src/lib/tracker/board.ts`, with the site's lists copied into `src/lib/tracker/site/`). Star one for its deadline alerts. Tapping an opening shows it with its apply link and a Track application button. |
 | Community | The website's community feed, native: posts by category, newest or top, pull to refresh, a post with its threaded comments, writing a post or comment, likes, replies and reports (posts and comments only, no private messages). Also Clans (your clan, its members and invite code, the weekly standings, start, join by code or link, leave), Friends (requests, search by username, pin, remove), public profiles (`/u/<username>` on the site), the weekly workshops (not on iOS, they are part of simplytk+), the Discord server (https://discord.gg/Jpey9YXSEE, also in More) and the WhatsApp group. |
 | Progress | The streak, the league place, applications so far, and the way into the Daily Challenge (the website's questions, a clock, a big number pad, a review afterwards) and the Leaderboards (player and university boards and the weekly league, with your own row pinned). |
@@ -150,7 +150,8 @@ src/app/                 Screens (Expo Router: every file is a route)
   _layout.tsx            Root stack, sign-in gate, theme, notification taps, splash
   sign-in.tsx            Email and password, phone code, Google, Sign in with Apple
   (tabs)/_layout.tsx     Native tab bar
-  (tabs)/(home)/         Home
+  (tabs)/(home)/         Home: the student's cards, and Edit Home
+  home-widgets.tsx       The Add widget sheet
   (tabs)/tracker/        Openings, filters, starred
   (tabs)/community/      Community feed, clans, friends, workshops, Discord, WhatsApp
   (tabs)/progress/       Streak, league, applications
@@ -177,6 +178,8 @@ src/components/
                          level-shell.tsx (memory and reaction games, until you miss)
   site-webview.tsx       The WebView: link rules, bridge, errors, back button
   community.tsx          A post, a comment, a text field and a settings switch
+  home-widgets/          Home's cards (widgets.tsx), the edit grid with drag to reorder
+                         (edit-grid.tsx) and opening a feature (open-feature.ts)
 src/lib/
   supabase.ts, session.ts  The website's Supabase project and the signed-in student
   site-api.ts            The website's /api/app endpoints (docs/app-api.md)
@@ -189,6 +192,9 @@ src/lib/
   routes.ts              Deep-link and notification mapping
   bridge.ts              Script injected into pages, and message parsing
   push.ts                Notification permission and the Expo push token
+  home-widgets/          The feature catalogue shared by More and Home (catalogue.ts),
+                         Home's layout ops (layout.ts, pure, tested) and the saved copy
+                         (store.ts, expo-sqlite kv-store, versioned)
 src/__tests__/, src/lib/__tests__/   Tests (src/test/ holds the WebView stand-in)
 ```
 
@@ -196,7 +202,10 @@ Common changes:
 
 - **Which site links open a native screen:** `NATIVE_SECTIONS` in `src/lib/routes.ts`.
 - **Which links open in the app:** `src/lib/site.ts`.
-- **The More menu:** `SECTIONS` in `src/app/(tabs)/more/index.tsx`.
+- **The More menu and the Home widget picker:** `FEATURE_SECTIONS` in
+  `src/lib/home-widgets/catalogue.ts`. Give a new feature a stable `id` and a `line`; it shows
+  in More and can be pinned to Home. A card with live numbers goes in `LIVE_FEATURES`
+  (`layout.ts`) and `HomeWidget` (`src/components/home-widgets/widgets.tsx`).
 - **Porting a drill:** put its rules in `src/lib/drills/<slug>.ts` with tests, write the
   game in `src/components/drills/` on top of `DrillShell` (a score against the clock) or
   `LevelShell` (a level game that runs until you miss), add it to `registry.ts`, and set

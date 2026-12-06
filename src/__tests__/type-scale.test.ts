@@ -24,6 +24,9 @@ const ON_THE_SCALE = [
   'src/components/stage-sheet.tsx',
   'src/components/tier-crest.tsx',
   'src/app/ranks.tsx',
+  'src/app/home-widgets.tsx',
+  'src/components/home-widgets/widgets.tsx',
+  'src/components/home-widgets/edit-grid.tsx',
 ];
 
 describe('type scale', () => {

@@ -199,6 +199,16 @@ text on iOS.
   in `text`, never in the tier colour.
 - Ranks: the League card (crest, tier, your place and time left, the ladder) over the table;
   each board is a flat card with hairlines between rows and your row in `tintSoft`.
+- Home widgets (`src/components/home-widgets/`, logic in `src/lib/home-widgets/`): Home is an
+  ordered list of cards, small (two to a row, at a large text size one per row) or large (the
+  full width). A summary card is a centred `Card` (`WidgetCard`): a blue `Kicker`, a `title1`
+  figure with a `subhead` unit, a `footnote` note; a shortcut card is an `IconTile`, the name
+  in `headline` and its one line. Any More feature can be a card (the catalogue is one list
+  for both). Edit Home (a glass button in the bar, or a hold on a card) shows every card as
+  a tile of one height on the `surface` fill with the `hair` edge, a red remove button at its
+  top left and a blue size toggle at its top right; the bar's checkmark is Done, then a
+  primary Add widget and a secondary Reset to default. The Add widget sheet is a page sheet
+  of `Group`s titled as in More, each row ending in a blue plus or a green tick.
 - Tools (calculators, logs, trackers): `src/components/tool-kit.tsx`. `StepCard` numbers
   the inputs, `Field`/`Choice`/`Stepper`/`DayPicker` take them, `BigStat`, `Facts` and
   `Table` give the answer, `Notice` holds a caution, `PrivacyLine` says where a log is kept,
@@ -226,6 +236,12 @@ style swap.
   and commits keep their own haptics in `src/lib/haptics.ts`.
 - Gestures (swipe deck, sheets) track the finger 1:1 on the UI thread with Reanimated and
   Gesture Handler, fling by velocity, haptic on commit.
+- Drag to reorder (Edit Home): a 250 ms hold lifts the tile (scale 1.03, `cardShadow`, a
+  medium impact), it tracks the finger 1:1 on the UI thread, the others glide to make room
+  (200 ms, ease-out) with a selection tick each time the drop place changes, and on release it
+  settles with a spring seeded by the finger's speed (300 ms, damping 0.85) and a light
+  impact. The page stops scrolling while a tile is held. Every tile also has screen reader
+  actions (move up, move down, remove, make small or large), so reordering never needs a drag.
 - Text tabs: the 2 pt line slides and stretches to the new choice (200 ms, ease-out,
   `translateX` and `scaleX` only); its first placement does not slide.
 

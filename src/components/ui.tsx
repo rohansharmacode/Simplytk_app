@@ -65,10 +65,13 @@ export function Screen({
   refreshing,
   onRefresh,
   footer,
+  scrollEnabled = true,
 }: {
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** Off while something on the page is being dragged (Home's cards in edit mode). */
+  scrollEnabled?: boolean;
   /** Pinned under the scrolling content, e.g. your own leaderboard row. */
   footer?: ReactNode;
 }) {
@@ -96,6 +99,7 @@ export function Screen({
         contentContainerStyle={[styles.content, { paddingTop: topPad + Spacing.three, paddingBottom: BOTTOM_ROOM }]}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
+        scrollEnabled={scrollEnabled}
         // The AI tools' answer boxes stay above the keyboard on iOS (KeyboardRoom does Android).
         automaticallyAdjustKeyboardInsets
         onScroll={underHeader ? undefined : onScroll}
@@ -466,12 +470,15 @@ export type CardAction = { name: string; label: string; onPress: () => void };
 export function Card({
   children,
   onPress,
+  onLongPress,
   style,
   accessibilityLabel,
   actions,
 }: {
   children: ReactNode;
   onPress?: () => void;
+  /** A hold on a pressable card (Home's cards: edit Home). */
+  onLongPress?: () => void;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
   /**
@@ -493,6 +500,7 @@ export function Card({
       accessibilityActions={actions?.map(({ name, label }) => ({ name, label }))}
       onAccessibilityAction={(event) => actions?.find((action) => action.name === event.nativeEvent.actionName)?.onPress()}
       onPress={onPress}
+      onLongPress={onLongPress}
       scaleTo={Press.cardScale}
       style={[base, styles.cardEdge, { borderColor: palette.hair }]}>
       {children}
@@ -540,8 +548,10 @@ export function Row({
   subtitle,
   pill,
   chevron,
+  trailing,
   onPress,
   actions,
+  accessibilityLabel,
 }: {
   icon?: Icon;
   /** Shown in place of the icon tile, e.g. a firm's logo. */
@@ -551,9 +561,12 @@ export function Row({
   subtitle?: string;
   pill?: { label: string; tone?: Tone; onPress?: () => void };
   chevron?: boolean;
+  /** Drawn at the row's end in place of a chevron, e.g. the widget picker's add button. */
+  trailing?: ReactNode;
   onPress?: () => void;
   /** The row's buttons for VoiceOver and TalkBack. Defaults to the pill's, when it has its own. */
   actions?: CardAction[];
+  accessibilityLabel?: string;
 }) {
   const palette = usePalette();
   // At a large text size the title and subtitle wrap instead of cutting off, and the pill moves
@@ -565,6 +578,7 @@ export function Row({
   return (
     <PressableScale
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityActions={rowActions?.length ? rowActions.map(({ name, label }) => ({ name, label })) : undefined}
       onAccessibilityAction={(event) => rowActions?.find((action) => action.name === event.nativeEvent.actionName)?.onPress()}
       disabled={!onPress && !rowActions?.length}
@@ -600,6 +614,7 @@ export function Row({
           size={13}
         />
       ) : null}
+      {trailing}
     </PressableScale>
   );
 }

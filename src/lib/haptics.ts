@@ -50,3 +50,29 @@ export function hapticSelect() {
     // No haptics here (a test double or an old Android build).
   }
 }
+
+/** A card lifted to be dragged (Home in edit mode): a firm tap, as a held icon lifts on iOS. */
+export function hapticPickUp() {
+  try {
+    if (Platform.OS === 'android') {
+      Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press).catch(ignore);
+    } else if (Platform.OS === 'ios') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(ignore);
+    }
+  } catch {
+    // No haptics here.
+  }
+}
+
+/** A dragged card let go into its place. */
+export function hapticDrop() {
+  try {
+    if (Platform.OS === 'android') {
+      Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Gesture_End).catch(ignore);
+    } else if (Platform.OS === 'ios') {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignore);
+    }
+  } catch {
+    // No haptics here.
+  }
+}
