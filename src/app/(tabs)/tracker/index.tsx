@@ -84,16 +84,28 @@ export default function TrackerScreen() {
   const request = useRef(0);
   const now = result?.loadedAt ?? mountedAt;
 
+  // A pre-uni link (More > Pre-uni tracker) is a visit: leaving the tab puts the main
+  // tracker back to university openings, so the tab bar never opens on the pre-uni list.
+  const visitingPreuni = useRef(false);
   useFocusEffect(
     useCallback(() => {
       hideSplash();
       // Leaving the tab puts the keyboard away rather than carrying it to the next screen.
-      return () => Keyboard.dismiss();
-    }, []),
+      return () => {
+        Keyboard.dismiss();
+        if (visitingPreuni.current) {
+          router.setParams({ stage: undefined });
+          setFilters((f) => ({ ...DEFAULT_FILTERS, region: f.region }));
+        }
+      };
+    }, [router]),
   );
 
   // A link to the pre-university tracker (More, or a simplytk.com link) picks the stage.
   const [linkedStage, setLinkedStage] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    visitingPreuni.current = linkedStage === 'preuni';
+  });
   if (params.stage !== linkedStage) {
     setLinkedStage(params.stage);
     if (params.stage === 'preuni' || params.stage === 'uni') {
