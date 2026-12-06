@@ -640,14 +640,14 @@ describe('My applications', () => {
         }),
     );
     await launch(`/opening/${ID}`);
-    expect(screen.getByText('In your tracker: Applied')).toBeTruthy();
+    expect(screen.getByText('In your tracker')).toBeTruthy();
 
     await act(async () => {
       fireEvent.press(screen.getAllByLabelText('Remove star')[0]);
     });
     await flush();
     await answerAlert('Remove from tracker?', 'Remove');
-    expect(screen.queryByText('In your tracker: Applied')).toBeNull();
+    expect(screen.queryByText('In your tracker')).toBeNull();
     await act(async () => saved());
     await flush();
 

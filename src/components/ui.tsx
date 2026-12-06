@@ -5,7 +5,7 @@ import { useNavigation } from 'expo-router';
 import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -455,9 +455,9 @@ export function Card({
 }
 
 /** An inset grouped list, like Settings: rows in one card with hairlines between them. */
-export function Group({ children }: { children: ReactNode[] }) {
+export function Group({ children }: { children: ReactNode }) {
   const palette = usePalette();
-  const rows = children.filter(Boolean);
+  const rows = Children.toArray(children).filter(Boolean);
   return (
     <View
       style={[

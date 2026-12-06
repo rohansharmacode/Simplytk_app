@@ -1,10 +1,10 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { FirmLogo } from '@/components/opening-card';
-import { StageSheet, useSheetHandoff } from '@/components/stage-sheet';
+import { openStageSheet, useSheetHandoff } from '@/components/stage-sheet';
 import { Text } from '@/components/text';
 import { Button, Empty, Group, Hero, HeroStats, Kicker, Loading, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { usePalette } from '@/hooks/use-palette';
@@ -34,11 +34,9 @@ export default function ApplicationsScreen() {
   const events = useLocalSearchParams<{ kind?: string }>().kind === 'event';
   const { data: all, error, refreshing, refresh, reload, setData } = useLoad(fetchApplications);
   const data = all?.filter((row) => (row.kind === 'event') === events);
-  const [editing, setEditing] = useState<Application | null>(null);
   const sheet = useSheetHandoff();
-  // Hides the sheet; an Alert or a push after this waits for it to finish closing.
+  // The sheet has closed; an Alert or a push after this waits for it to finish sliding away.
   function close() {
-    setEditing(null);
     sheet.closing();
   }
 
@@ -94,7 +92,43 @@ export default function ApplicationsScreen() {
   const now = new Date();
   const counts = data ? funnel(data) : null;
   const sections = data ? groupByStage(data) : [];
-  const editingInfo = editing ? describe(editing) : null;
+
+  // The stage sheet for one row, with the row's other actions under the stages.
+  function edit(application: Application) {
+    const info = describe(application);
+    const jobId = application.job_id;
+    openStageSheet(router, {
+      title: info.firm,
+      subtitle: info.title,
+      current: stageOf(application),
+      onPick: (stage) => void pick(application, stage),
+      actions: [
+        ...(jobId
+          ? [
+              {
+                label: 'See the opening',
+                onPress: () => {
+                  close();
+                  sheet.after(() => router.push({ pathname: '/opening/[id]', params: { id: jobId } }));
+                },
+              },
+            ]
+          : []),
+        ...(info.url
+          ? [
+              {
+                label: 'Open the application page',
+                onPress: () => {
+                  close();
+                  sheet.after(() => void openOutside(info.url!, 'browser'));
+                },
+              },
+            ]
+          : []),
+        { label: 'Remove from tracker', destructive: true, onPress: () => remove(application) },
+      ],
+    });
+  }
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -164,7 +198,7 @@ export default function ApplicationsScreen() {
                     title={info.firm}
                     subtitle={[info.title, deadline].filter(Boolean).join(' · ')}
                     pill={{ label: STAGE_LABELS[stage], tone: STAGE_TONES[stage] }}
-                    onPress={() => setEditing(application)}
+                    onPress={() => edit(application)}
                   />
                 );
               })}
@@ -175,33 +209,6 @@ export default function ApplicationsScreen() {
 
       {error && data ? <Text style={[styles.error, { color: palette.danger }]}>{REFRESH_ERROR_TEXT}</Text> : null}
 
-      <StageSheet
-        visible={!!editing}
-        title={editingInfo?.firm ?? ''}
-        subtitle={editingInfo?.title}
-        current={editing ? stageOf(editing) : null}
-        onPick={(stage) => editing && void pick(editing, stage)}
-        onClose={close}
-        onDismiss={sheet.onDismiss}
-        actions={[
-          ...(editing?.job_id
-            ? [
-                {
-                  label: 'See the opening',
-                  onPress: () => {
-                    const id = editing.job_id!;
-                    close();
-                    sheet.after(() => router.push({ pathname: '/opening/[id]', params: { id } }));
-                  },
-                },
-              ]
-            : []),
-          ...(editingInfo?.url
-            ? [{ label: 'Open the application page', onPress: () => void openOutside(editingInfo.url!, 'browser') }]
-            : []),
-          ...(editing ? [{ label: 'Remove from tracker', destructive: true, onPress: () => remove(editing) }] : []),
-        ]}
-      />
     </Screen>
   );
 }

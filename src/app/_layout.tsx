@@ -127,6 +127,17 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="opening/[id]" options={{ title: '' }} />
           <Stack.Screen
+            name="stage-sheet"
+            options={{
+              headerShown: false,
+              presentation: 'formSheet',
+              // As tall as its seven stages, with a grabber: a medium sheet, as Apple's pickers are.
+              sheetAllowedDetents: 'fitToContents',
+              sheetGrabberVisible: true,
+              contentStyle: { backgroundColor: palette.background },
+            }}
+          />
+          <Stack.Screen
             name="challenge"
             options={{
               headerShown: false,
