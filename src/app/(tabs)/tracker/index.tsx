@@ -7,6 +7,7 @@ import {
   Keyboard,
   Platform,
   TextInput as NativeTextInput,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -243,6 +244,24 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
     }
   }
 
+  const typeChips = typesFor(stage).map((type) => (
+    <Chip
+      key={type}
+      label={TYPE_LABELS[type]}
+      selected={filters.types.includes(type)}
+      onPress={() => toggleType(type)}
+    />
+  ));
+  const sectorChip = filters.sector ? (
+    <Chip
+      label={SECTOR_NAMES[filters.sector] ?? filters.sector}
+      accessibilityLabel={`Clear ${SECTOR_NAMES[filters.sector] ?? filters.sector}`}
+      trailing={{ ios: 'xmark.circle.fill', android: 'cancel' }}
+      selected
+      onPress={() => setFilters((f) => ({ ...f, sector: undefined }))}
+    />
+  ) : null;
+
   const header = (
     <View style={[styles.header, { paddingTop: topInset + Spacing.four }]}>
       <Title
@@ -305,7 +324,51 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
         onChange={setView}
       />
 
-      {view === 'all' ? (
+      {view === 'all' && Platform.OS === 'web' ? (
+        // MenuView's web build renders the trigger but never fires its actions, so the web keeps
+        // every filter as a row of chips with a Clear filters link.
+        <View style={styles.filters}>
+          <ChipRow>
+            {REGIONS.map((region) => (
+              <Chip
+                key={region}
+                label={REGION_LABELS[region]}
+                selected={filters.region === region}
+                onPress={() => onMenu(`region:${region}`)}
+              />
+            ))}
+          </ChipRow>
+          <ChipRow>
+            {(['uni', 'preuni'] as const).map((option) => (
+              <Chip
+                key={option}
+                label={STAGE_LABELS[option]}
+                selected={stage === option}
+                onPress={() => onMenu(`stage:${option}`)}
+              />
+            ))}
+          </ChipRow>
+          <ChipRow>
+            {typeChips}
+            {sectorChip}
+          </ChipRow>
+          <ChipRow>
+            {DEADLINE_FILTERS.map((deadline) => (
+              <Chip
+                key={deadline}
+                label={DEADLINE_LABELS[deadline]}
+                selected={filters.deadline === deadline}
+                onPress={() => onMenu(`deadline:${deadline}`)}
+              />
+            ))}
+          </ChipRow>
+          {filterCount > 0 ? (
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onMenu('clear')}>
+              <Text style={[styles.clear, { color: palette.tint }]}>Clear filters</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : view === 'all' ? (
         <ChipRow>
           <MenuView actions={menuActions} onPressAction={(event) => onMenu(event.nativeEvent.event)}>
             <View accessible accessibilityRole="button" accessibilityLabel={`Filters: ${menuLabel}`}>
@@ -317,23 +380,8 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
               />
             </View>
           </MenuView>
-          {typesFor(stage).map((type) => (
-            <Chip
-              key={type}
-              label={TYPE_LABELS[type]}
-              selected={filters.types.includes(type)}
-              onPress={() => toggleType(type)}
-            />
-          ))}
-          {filters.sector ? (
-            <Chip
-              label={SECTOR_NAMES[filters.sector] ?? filters.sector}
-              accessibilityLabel={`Clear ${SECTOR_NAMES[filters.sector] ?? filters.sector}`}
-              trailing={{ ios: 'xmark.circle.fill', android: 'cancel' }}
-              selected
-              onPress={() => setFilters((f) => ({ ...f, sector: undefined }))}
-            />
-          ) : null}
+          {typeChips}
+          {sectorChip}
         </ChipRow>
       ) : null}
 
@@ -436,5 +484,12 @@ const styles = StyleSheet.create({
   },
   error: {
     ...Type.footnote,
+  },
+  filters: {
+    gap: Spacing.two,
+  },
+  clear: {
+    ...Type.footnote,
+    fontWeight: '600',
   },
 });

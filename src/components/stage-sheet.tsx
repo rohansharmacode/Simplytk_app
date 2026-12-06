@@ -95,6 +95,14 @@ export function StageSheetScreen() {
   useEffect(() => {
     if (!request && router.canGoBack()) router.back();
   }, [request, router]);
+  // A swipe down closes the sheet without a choice: drop its request then too, so no later
+  // visit finds the old callbacks.
+  useEffect(
+    () => () => {
+      if (pending === request) pending = null;
+    },
+    [request],
+  );
   if (!request) return null;
 
   const choose = (job: () => void) => {
