@@ -306,6 +306,13 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
         icon: { ios: 'graduationcap', android: 'school' },
       },
       {
+        id: 'tmua-logic',
+        label: 'TMUA Logic and Proof',
+        line: 'The logic questions TMUA sets',
+        href: '/tmua-logic',
+        icon: { ios: 'sum', android: 'calculate' },
+      },
+      {
         id: 'ps-builder',
         label: 'Personal statement builder',
         line: 'Plan, write and review',
@@ -384,6 +391,15 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
         line: 'Profile, alerts and privacy',
         href: '/account',
         icon: { ios: 'person.crop.circle', android: 'account_circle' },
+      },
+      {
+        // Opens the first-launch questions again, with the last answers ticked.
+        id: 'personalise',
+        label: 'Personalise your app',
+        line: 'Your aims, sectors and Home',
+        href: '/welcome',
+        pinnable: false,
+        icon: { ios: 'slider.horizontal.3', android: 'tune' },
       },
       {
         id: 'explore',

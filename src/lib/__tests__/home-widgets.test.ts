@@ -29,10 +29,11 @@ describe('the feature catalogue', () => {
     for (const feature of features) expect(feature.line.length).toBeGreaterThan(0);
   });
 
-  it('offers every More feature as a widget except Sign out', () => {
+  it('offers every More feature as a widget except Sign out and Personalise', () => {
     const features = FEATURE_SECTIONS.flatMap((section) => section.items).map((f) => f.id);
-    for (const id of features.filter((id) => id !== 'sign-out')) expect(WIDGETS.has(id)).toBe(true);
-    expect(WIDGETS.has('sign-out')).toBe(false);
+    const rowsOnly = ['sign-out', 'personalise'];
+    for (const id of features.filter((id) => !rowsOnly.includes(id))) expect(WIDGETS.has(id)).toBe(true);
+    for (const id of rowsOnly) expect(WIDGETS.has(id)).toBe(false);
   });
 
   it('groups the picker as More does, after Home’s own cards', () => {

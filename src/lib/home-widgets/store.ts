@@ -85,6 +85,26 @@ export function finishEditing() {
   }
 }
 
+/** Puts a whole layout on Home and saves it (the setup's Finish). Ends any edit. */
+export function saveLayout(layout: HomeLayout) {
+  read();
+  set({ saved: layout, draft: null });
+  try {
+    Storage.setItemSync(layoutKeyFor(owner), serialiseLayout(layout));
+  } catch {
+    // Kept for this run; Home carries on.
+  }
+}
+
+/** Whether this account has a Home layout on the phone (it has edited Home before, here or before layouts were per account). */
+export function hasSavedLayout(userId: string | null): boolean {
+  try {
+    return Storage.getItemSync(layoutKeyFor(userId)) !== null || Storage.getItemSync(LAYOUT_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /** Forget the in-memory copy, for tests. */
 export function resetHomeLayoutForTests() {
   state = null;
