@@ -27,6 +27,9 @@ const ON_THE_SCALE = [
   'src/app/home-widgets.tsx',
   'src/components/home-widgets/widgets.tsx',
   'src/components/home-widgets/edit-grid.tsx',
+  'src/app/quest.tsx',
+  'src/components/kingdoms/kingdom-world.tsx',
+  'src/components/kingdoms/kingdom-unlock.tsx',
 ];
 
 describe('type scale', () => {

@@ -204,10 +204,27 @@ text on iOS.
   The overall OA leaderboard (`src/app/oa-leaderboard.tsx`) draws its rows the same way:
   rank (medals for the top three), name over a `caption` line, points in blue, your own row
   pinned in the footer. A third board should move that row into a shared component.
-- The quest road (`/quest`): one flat card of eight rows, each university's own colour as a
-  small dot (dimmed while ahead), the current row in `tintSoft` with "Here" in blue, reached
-  ones "Reached" in `success`. An unlock is a `Hero` that settles in (`SettleIn`) with one
-  success haptic.
+- Quest worlds (`/quest`, `src/components/kingdoms/`, logic in `src/lib/dashboard/kingdom-worlds.ts`):
+  each of the eight universities is its own world, after simplytk.com/progress. `WorldRoad` is a
+  horizontal pager of `WorldCard`s (340 pt, a peek of 24 pt at each side, snapping one at a
+  time, opening on yours) with the site's row of dots under it (yours and the ones behind in
+  their colour, the ones ahead grey, the shown one larger). A world is its sky (`WorldSky`: the
+  site's quest sky, a pastel dusk by day and a starry night in the dark, lit by that
+  university's own glows from the site's backdrop), a floating island in its colour with the
+  crest standing on it, then the name (`title2`), the title, the tagline and a status line. Your
+  world has a 1.5 pt `tint` edge and "You are here" in blue, reached ones "Reached" in
+  `success`, the ones ahead "Locked" in grey with a stone island, a greyed sky and a padlocked
+  crest. Text on a world stays in the page's text colours; the university's colour is only for
+  drawing, never for words.
+- `KingdomCrest` (`src/components/kingdoms/kingdom-crest.tsx`): the site's university crest in
+  react-native-svg, silver to gold, laurels, crown, jewels and rays up the road; `locked` greys
+  every colour through `lockedTone` and adds the padlock. It sits beside the university's name
+  wherever the quest shows (Progress's `QuestCard`, the road's summary card) at 44 pt.
+- The unlock moment (`KingdomUnlock`): a centred card over a 45% veil, its top lit by the
+  university's colour, the crest in a still burst of rays with a glow and ten sparks, a blue
+  `Kicker` "You got in", the name, "You are now a Scholar." with the tagline, the points it took
+  and one primary "Continue the climb". One success haptic. Played once, for a university
+  reached since the road was last opened on this phone, never on a first visit.
 - Home widgets (`src/components/home-widgets/`, logic in `src/lib/home-widgets/`): Home is an
   ordered list of cards, small (two to a row, at a large text size one per row) or large (the
   full width). A summary card is a centred `Card` (`WidgetCard`): a blue `Kicker`, a `title1`
@@ -306,6 +323,10 @@ and still (end state at once) under Reduce Motion:
   (210 ms). The flash stays short (280 ms) because the clock runs through it.
 - Progress fills that step (the Daily Challenge bar) ease with `scaleX` from the left (200 ms),
   never by animating width.
+- Unlock moment: the card rises 16 pt and grows from 0.92 (280 ms), its glow from 0.4, the crest
+  from 0.3 and -12 degrees with a small overshoot (220 ms, 60 ms in) and the sparks fly 86 pt
+  out and fade (180 ms, 100 ms in). The site spins its rays slowly; here they stay still.
+  Reduce Motion shows the finished card with no sparks.
 - Deck: the stamp fades to half strength on the way to the threshold and snaps on (1.15 to 1,
   120 ms) with one selection tick when it crosses; the card behind grows 0.95 to 1 with the
   drag; a short release springs home with the finger's velocity (200 ms perceptual spring,

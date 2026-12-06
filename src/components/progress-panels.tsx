@@ -2,6 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { KingdomCrest } from '@/components/kingdoms/kingdom-crest';
 import { Text } from '@/components/text';
 import { Card, Chip, Kicker, type Icon } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
@@ -218,7 +219,8 @@ export function QuestCard({ summary, onPress }: { summary: ProgressSummary; onPr
       onPress={onPress}
       accessibilityLabel={`Quest: ${quest.kingdom.name}, ${quest.kingdom.title}, ${formatPoints(quest.points)} points. Opens the road.`}>
       <Kicker color={palette.tint}>Quest</Kicker>
-      <View style={styles.scoreLine}>
+      <View style={styles.questLine}>
+        <KingdomCrest kingdom={quest.kingdom} size={44} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.place, { color: palette.text }]}>{quest.kingdom.name}</Text>
           <Text style={[styles.note, { color: palette.textSecondary }]}>{quest.kingdom.title}</Text>
@@ -372,6 +374,7 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: Radius.pill,
   },
+  questLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
   scoreLine: {
     flexDirection: 'row',
     alignItems: 'baseline',
