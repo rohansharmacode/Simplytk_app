@@ -127,8 +127,10 @@ export function OpeningCard({
       <View style={styles.footer}>
         <DeadlinePill deadline={opening.deadline} now={now} />
         {type ? (
-          <View style={[styles.pill, { backgroundColor: palette.raised }]}>
-            <Text style={[styles.pillLabel, { color: palette.textSecondary }]}>{type}</Text>
+          <View style={[styles.pill, styles.shrink, { backgroundColor: palette.raised }]}>
+            <Text style={[styles.pillLabel, { color: palette.textSecondary }]} numberOfLines={1}>
+              {type}
+            </Text>
           </View>
         ) : null}
         <View style={{ flex: 1 }} />
@@ -151,6 +153,10 @@ export function OpeningCard({
 }
 
 const styles = StyleSheet.create({
+  shrink: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
   note: {
     flexDirection: 'row',
     alignItems: 'center',

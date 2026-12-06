@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -79,16 +79,21 @@ export default function RanksScreen() {
     setLoaded({ kind: 'loading' });
   }
 
+  // Only the newest request may write, so a slow League answer can't replace the Daily board.
+  const request = useRef(0);
   const load = useCallback(async () => {
+    const id = ++request.current;
     try {
       if (which === 'league') {
-        setLoaded({ kind: 'league', league: await getLeague() });
+        const league = await getLeague();
+        if (id === request.current) setLoaded({ kind: 'league', league });
       } else {
         const boards = await getLeaderboards(period);
         const board = which === 'daily' ? playerBoard(boards.board) : universityBoard(boards.universities);
-        setLoaded({ kind: 'board', board });
+        if (id === request.current) setLoaded({ kind: 'board', board });
       }
     } catch (error) {
+      if (id !== request.current) return;
       setLoaded(
         error instanceof SiteApiMissing
           ? { kind: 'missing' }
