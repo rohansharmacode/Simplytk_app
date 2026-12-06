@@ -1,36 +1,113 @@
-import { useFocusEffect } from 'expo-router';
-import { Platform } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Group, Row, Screen, Title } from '@/components/ui';
+import { PostCard } from '@/components/community';
+import { LoadState } from '@/components/load-state';
+import { Button, Chip, Empty, GlassButton, Group, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { useLoad } from '@/hooks/use-load';
+import { communityGate, COMMUNITY_CATEGORIES, withVote } from '@/lib/community/feed';
 import { openOutside } from '@/lib/open';
+import { getCommunity, vote, type CommunityPost } from '@/lib/site-api';
 import { SITE_ORIGIN } from '@/lib/site';
 import { hideSplash } from '@/lib/splash';
 import { openWebPage } from '@/lib/web-pages';
 
+type Sort = 'new' | 'top';
+
 /**
- * The website's Community destination: the forum, the weekly workshops and the WhatsApp
- * group. The forum and workshops open as simplytk.com pages until the forum has its
- * /api/app route. The WhatsApp link goes through the site's redirect, which keeps the
- * invite out of the app, and opens outside.
+ * The website's Community destination: the feed of posts (simplytk.com/community), the way
+ * into clans and friends, the weekly workshops and the WhatsApp group. The WhatsApp link
+ * goes through the site's redirect, which keeps the invite out of the app, and opens outside.
  * Workshops are part of simplytk+, and the iOS app sells nothing, so iOS leaves them out.
  */
 export default function CommunityScreen() {
+  const [category, setCategory] = useState<string | null>(null);
+  const [sort, setSort] = useState<Sort>('new');
+  const [loadingMore, setLoadingMore] = useState(false);
+  const { data, error, missing, refreshing, refresh, reload, setData } = useLoad(
+    () => getCommunity(category, sort, 0),
+    `${category ?? ''}|${sort}`,
+  );
+  const now = new Date();
+
   // Tabs mount eagerly, so the splash waits for focus rather than mount.
-  useFocusEffect(hideSplash);
+  useFocusEffect(
+    useCallback(() => {
+      hideSplash();
+      void reload();
+    }, [reload]),
+  );
+
+  const gate = communityGate(error);
+  const posts = data?.posts ?? [];
+
+  async function loadMore() {
+    if (!data) return;
+    setLoadingMore(true);
+    try {
+      const next = await getCommunity(category, sort, data.posts.length);
+      setData((current) =>
+        current
+          ? {
+              ...current,
+              posts: [...current.posts, ...next.posts.filter((p) => !current.posts.some((q) => q.id === p.id))],
+              hasMore: next.hasMore,
+            }
+          : current,
+      );
+    } catch (failure) {
+      Alert.alert('Couldn’t load more posts', failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  async function like(post: CommunityPost) {
+    try {
+      const { voted } = await vote('post', post.id);
+      setData((current) =>
+        current ? { ...current, posts: current.posts.map((p) => (p.id === post.id ? withVote(p, voted) : p)) } : current,
+      );
+    } catch (failure) {
+      Alert.alert('Couldn’t like that', failure instanceof Error ? failure.message : String(failure));
+    }
+  }
+
+  const write = () =>
+    router.push({ pathname: '/new-post', params: { staff: data?.viewer?.staff ? '1' : '0', category: category ?? '' } });
 
   return (
-    <Screen>
-      <Title eyebrow="simplytk" title="Community" />
+    <Screen refreshing={refreshing} onRefresh={refresh}>
+      <Title
+        eyebrow="simplytk"
+        title="Community"
+        actions={
+          data?.available ? (
+            <GlassButton icon={{ ios: 'square.and.pencil', android: 'edit_square' }} label="Write a post" onPress={write} />
+          ) : undefined
+        }
+      />
       <Group>
         {[
           <Row
-            key="forum"
-            icon={{ ios: 'bubble.left.and.bubble.right.fill', android: 'forum' }}
-            tone="blue"
-            title="Forum"
-            subtitle="Ask questions and share wins with other students"
+            key="clans"
+            icon={{ ios: 'shield.lefthalf.filled', android: 'shield' }}
+            tone="amber"
+            title="Clans"
+            subtitle="Team up and win the weekly tournament"
             chevron
-            onPress={() => openWebPage('/community', 'Community')}
+            onPress={() => router.push('/clans')}
+          />,
+          <Row
+            key="friends"
+            icon={{ ios: 'person.2.fill', android: 'group' }}
+            tone="blue"
+            title="Friends"
+            subtitle="See how your friends’ applications are going"
+            chevron
+            onPress={() => router.push('/friends')}
           />,
           Platform.OS === 'ios' ? null : (
             <Row
@@ -53,6 +130,81 @@ export default function CommunityScreen() {
           />,
         ]}
       </Group>
+
+      <View style={styles.filters}>
+        <SectionHeader title="Posts" />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipRow}>
+        <Chip label="All" selected={category === null} onPress={() => setCategory(null)} />
+        {COMMUNITY_CATEGORIES.map((c) => (
+          <Chip key={c.slug} label={c.name} selected={category === c.slug} onPress={() => setCategory(c.slug)} />
+        ))}
+      </ScrollView>
+      <Segmented
+        options={[
+          ['new', 'Newest'],
+          ['top', 'Top'],
+        ]}
+        value={sort}
+        onChange={setSort}
+      />
+      </View>
+
+      {gate === 'email' ? (
+        <Empty title="Confirm your email first" body={error ?? undefined} />
+      ) : gate === 'username' ? (
+        <Empty
+          title="Pick a username first"
+          body="Your username is what other students see on your posts and comments."
+          action={<Button label="Pick a username" onPress={() => router.push('/account')} />}
+        />
+      ) : (
+        <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: '/community', title: 'Community' }} />
+      )}
+
+      {data && !gate ? (
+        !data.available ? (
+          <Empty title="The community isn’t open yet" body="Check back soon." />
+        ) : posts.length === 0 ? (
+          <Empty
+            title="No posts here yet"
+            body="Start the conversation."
+            action={<Button label="Write a post" onPress={write} />}
+          />
+        ) : (
+          <View style={styles.posts}>
+            {posts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                now={now}
+                onOpen={() => router.push({ pathname: '/post/[id]', params: { id: post.id } })}
+                onAuthor={() => router.push({ pathname: '/profile/[username]', params: { username: post.author.username } })}
+                onLike={() => void like(post)}
+              />
+            ))}
+            {data.hasMore ? (
+              <Button variant="secondary" label="Load more posts" busy={loadingMore} onPress={() => void loadMore()} />
+            ) : null}
+          </View>
+        )
+      ) : null}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  filters: {
+    gap: Spacing.three,
+  },
+  chipRow: {
+    marginHorizontal: -Spacing.four,
+    flexGrow: 0,
+  },
+  chips: {
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+  },
+  posts: {
+    gap: Spacing.three,
+  },
+});

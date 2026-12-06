@@ -21,8 +21,21 @@ describe('hrefForSitePath', () => {
   });
 
   it('keeps dashboard pages the app has no screen for on the web', () => {
-    expect(hrefForSitePath('/dashboard/settings')).toBe(page('/dashboard/settings'));
-    expect(hrefForSitePath('/dashboard/friends')).toBe(page('/dashboard/friends'));
+    expect(hrefForSitePath('/dashboard/alerts')).toBe(page('/dashboard/alerts'));
+    expect(hrefForSitePath('/dashboard/documents')).toBe(page('/dashboard/documents'));
+  });
+
+  it('opens the community, clans, friends, profiles and settings natively', () => {
+    expect(hrefForSitePath('/community?category=wins')).toBe('/community');
+    expect(hrefForSitePath(`/community/${ID.toUpperCase()}`)).toBe(`/post/${ID}`);
+    expect(hrefForSitePath('/community/not-a-post')).toBe('/community');
+    expect(hrefForSitePath('/clans')).toBe('/clans');
+    expect(hrefForSitePath('/clans?join=ABCD2345')).toBe('/clans?join=ABCD2345');
+    expect(hrefForSitePath('/dashboard/friends')).toBe('/friends');
+    expect(hrefForSitePath('/dashboard/settings')).toBe('/account');
+    expect(hrefForSitePath('/delete-account')).toBe('/account');
+    expect(hrefForSitePath('/u/rohan_k')).toBe('/profile/rohan_k');
+    expect(hrefForSitePath('/u/no')).toBe(page('/u/no'));
   });
 
   it('opens the boards and trackers the app has its own screens for', () => {
@@ -77,6 +90,10 @@ describe('hrefForIncomingUrl', () => {
     expect(hrefForIncomingUrl('simplytk://fast-fractions')).toBe('/play/fast-fractions');
     expect(hrefForIncomingUrl('simplytk://more')).toBe('/more');
     expect(hrefForIncomingUrl('simplytk://daily')).toBe('/daily');
+    expect(hrefForIncomingUrl('simplytk://clans?join=ABCD2345')).toBe('/clans?join=ABCD2345');
+    expect(hrefForIncomingUrl(`simplytk://post/${ID}`)).toBe(`/post/${ID}`);
+    expect(hrefForIncomingUrl('simplytk://profile/rohan')).toBe('/profile/rohan');
+    expect(hrefForIncomingUrl('https://simplytk.com/u/rohan')).toBe('/profile/rohan');
     expect(hrefForIncomingUrl('simplytk://')).toBe('/');
   });
 

@@ -82,7 +82,7 @@ const SECTIONS: Section[] = [
       // Also where the account can be deleted, which App Review checks for.
       {
         label: 'Account settings',
-        path: '/dashboard/settings',
+        href: '/account',
         icon: { ios: 'person.crop.circle', android: 'account_circle' },
       },
       {

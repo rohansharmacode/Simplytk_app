@@ -99,6 +99,13 @@ phones that have it installed. Serve both as `application/json` with no redirect
 ]
 ```
 
+A link the app has a native screen for opens that screen (`NATIVE_SECTIONS` and
+`nativeHrefFor` in `src/lib/routes.ts`); any other path opens the page in a web view.
+Among them: `/community` (the Community tab), `/community/<postId>` (the post),
+`/clans` and `/clans?join=<code>` (Clans, with the invite looked up), `/dashboard/friends`
+(Friends), `/u/<username>` (the public profile), and `/dashboard/settings` and
+`/delete-account` (Account settings).
+
 ## 4. App Store review
 
 - **Digital purchases on iOS.** Apple requires In-App Purchase for digital content and
@@ -108,8 +115,8 @@ phones that have it installed. Serve both as `application/json` with no redirect
   Purchase. Live 1:1 mentoring calls fall under Apple's person-to-person services rule,
   which allows other payment methods.
 - **Account deletion.** Apple requires that accounts created in the app can be deleted
-  in the app. The More tab links to `/dashboard/settings`, which has "Delete account".
-  Keep it there.
+  in the app. More, Account settings is a native screen that deletes the account through
+  `POST /api/app/account/delete` after the student types DELETE. Keep it there.
 - **More than a website.** Apps that only wrap a website get rejected. Native tabs,
   share sheet, deep links and offline handling help. Push alerts (section 2) are the
   strongest argument, so ship them before the first submission.

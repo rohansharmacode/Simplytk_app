@@ -2,7 +2,7 @@ import { act, cleanup, configure, fireEvent, renderRouter, screen } from 'expo-r
 import * as Clipboard from 'expo-clipboard';
 import * as Notifications from 'expo-notifications';
 import * as WebBrowser from 'expo-web-browser';
-import { AppState, BackHandler, Platform, type AppStateStatus } from 'react-native';
+import { Alert, AppState, BackHandler, Platform, type AppStateStatus } from 'react-native';
 
 import { NATIVE_DRILLS } from '@/components/drills/registry';
 import { DRILL_GROUPS } from '@/lib/drills/catalogue';
@@ -10,6 +10,7 @@ import { placeNumbers } from '@/lib/drills/chimp-test';
 import { shareFile } from '@/lib/files';
 import { openOutside } from '@/lib/open';
 import { syncPushToken } from '@/lib/push';
+import * as Session from '@/lib/session';
 import { setSessionForTests } from '@/lib/session';
 import * as SiteApi from '@/lib/site-api';
 import { supabase } from '@/lib/supabase';
@@ -136,6 +137,34 @@ jest.mock('@/lib/site-api', () => ({
   getStudyCoach: jest.fn(),
   askStudyCoach: jest.fn(),
   markStudyEssay: jest.fn(),
+  getCommunity: jest.fn(),
+  createPost: jest.fn(),
+  getPost: jest.fn(),
+  createComment: jest.fn(),
+  vote: jest.fn(),
+  report: jest.fn(),
+  removeOwn: jest.fn(),
+  getClans: jest.fn(),
+  createClan: jest.fn(),
+  previewClan: jest.fn(),
+  joinClan: jest.fn(),
+  leaveClan: jest.fn(),
+  getFriends: jest.fn(),
+  searchUsers: jest.fn(),
+  addFriend: jest.fn(),
+  respondFriend: jest.fn(),
+  removeFriend: jest.fn(),
+  pinFriend: jest.fn(),
+  getPublicProfile: jest.fn(),
+  getProfileSettings: jest.fn(),
+  saveProfileVisibility: jest.fn(),
+  confirmAge: jest.fn(),
+  saveHeadline: jest.fn(),
+  saveProfileLink: jest.fn(),
+  deleteProfileLink: jest.fn(),
+  getAccount: jest.fn(),
+  saveUsername: jest.fn(),
+  deleteAccount: jest.fn(),
 }));
 jest.mock('@/lib/pick-cv', () => ({
   pickCv: jest.fn(() => Promise.resolve({ fileName: 'cv.pdf', fileBase64: 'JVBERi0=' })),
@@ -316,6 +345,8 @@ beforeEach(() => {
     },
   });
   jest.mocked(SiteApi.submitDaily).mockResolvedValue({ score: 2, total: 2, durationMs: 4000, detail: ['c', 'c'] });
+  // The Community tab mounts with the others.
+  jest.mocked(SiteApi.getCommunity).mockResolvedValue(FEED);
 });
 
 // Unmount each test's app before the next starts; the router's store is shared.
@@ -594,7 +625,8 @@ describe('boards', () => {
 
   it('shows progress', async () => {
     await launch('/progress');
-    expect(screen.getByText('Interviews')).toBeTruthy();
+    // The Community tab's category chips have an Interviews too.
+    expect(screen.getAllByText('Interviews').length).toBeGreaterThan(1);
     expect(screen.getByText('#4 in the Silver league')).toBeTruthy();
   });
 });
@@ -1009,12 +1041,353 @@ describe('New openings deck', () => {
   });
 });
 
+const POST_ID = '1a2b3c4d-1111-4222-8333-444455556666';
+const AUTHOR = { userId: 'user-2', username: 'sam_k', points: 4, staff: false };
+const POST = {
+  id: POST_ID,
+  category: 'wins',
+  title: 'Got the Goldman spring week',
+  body: 'The HireVue was all motivation questions.',
+  image: null,
+  author: AUTHOR,
+  createdAt: new Date(Date.now() - 3 * 3600_000).toISOString(),
+  votes: 2,
+  voted: false,
+  comments: 1,
+  status: 'visible' as const,
+  reports: 0,
+};
+const COMMENT = {
+  id: 'c-1',
+  postId: POST_ID,
+  parentId: null,
+  body: 'Congratulations, well deserved',
+  author: { userId: 'user-3', username: 'amy_r', points: 1, staff: false },
+  createdAt: new Date(Date.now() - 3600_000).toISOString(),
+  votes: 0,
+  voted: false,
+  status: 'visible' as const,
+};
+const FEED = { available: true, posts: [POST], hasMore: false, viewer: { userId: 'user-1', staff: false }, me: null };
+const ACCOUNT = {
+  username: 'rohan',
+  university: null,
+  universityVerified: false,
+  usernameChangedAt: null,
+  linkedinName: null,
+  linkedinConnectedAt: null,
+  linkedinUrl: null,
+  linkedinPublic: false,
+};
+const PROFILE_SETTINGS = {
+  username: 'rohan',
+  isPublic: false,
+  adultConfirmed: false,
+  headline: null,
+  showGames: true,
+  showCv: false,
+  showStreak: true,
+  links: [],
+  linkedProviders: [],
+};
+const COUNTS = { applied: 3, inProgress: 1, offers: 0, rejected: 0, rejectedPct: 0 };
+
+/** Presses a button on the last alert with this title, as the person would. */
+async function answerAlert(title: string, button: string) {
+  const shown = jest.mocked(Alert.alert).mock.calls.filter(([t]) => t === title).at(-1);
+  const choice = (shown?.[2] ?? []).find((b) => b.text === button);
+  if (!choice?.onPress) throw new Error(`No "${button}" on the "${title}" alert`);
+  await act(async () => {
+    await choice.onPress!();
+  });
+  await flush();
+}
+
 describe('Community tab', () => {
-  it('opens the forum as a page', async () => {
+  beforeEach(() => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.mocked(SiteApi.getCommunity).mockResolvedValue(FEED);
+    jest.mocked(SiteApi.getPost).mockResolvedValue({ available: true, post: POST, comments: [COMMENT], viewer: FEED.viewer });
+    jest.mocked(SiteApi.vote).mockResolvedValue({ voted: true });
+    jest.mocked(SiteApi.createComment).mockResolvedValue({ id: 'c-2', held: false });
+    jest.mocked(SiteApi.createPost).mockResolvedValue({ id: POST_ID, held: false });
+    jest.mocked(SiteApi.report).mockResolvedValue({ ok: true });
+  });
+
+  it('shows the feed and likes a post', async () => {
+    await launch('/community');
+    expect(screen.getByText('Got the Goldman spring week')).toBeTruthy();
+    expect(screen.getByText('WhatsApp community')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Like Got the Goldman spring week'));
+    });
+    await flush();
+    expect(SiteApi.vote).toHaveBeenCalledWith('post', POST_ID);
+    expect(screen.getByLabelText('Unlike Got the Goldman spring week')).toBeTruthy();
+  });
+
+  it('filters by category', async () => {
+    await launch('/community');
+    await press('OA help');
+    expect(SiteApi.getCommunity).toHaveBeenLastCalledWith('oa-help', 'new', 0);
+  });
+
+  it('opens a post, comments and reports a comment', async () => {
     const { app } = await launch('/community');
-    await press('Forum');
-    expect(app.getPathname()).toBe('/page');
-    expect(app.getSearchParams()).toMatchObject({ path: '/community', title: 'Community' });
+    await press('Got the Goldman spring week');
+    expect(app.getPathname()).toBe(`/post/${POST_ID}`);
+    expect(screen.getByText('Congratulations, well deserved')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Reply to amy_r'));
+    });
+    await type('Your comment', 'Thank you!');
+    await press('Send reply');
+    expect(SiteApi.createComment).toHaveBeenCalledWith(POST_ID, 'Thank you!', 'c-1');
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("Report amy_r's comment"));
+    });
+    await type('What is wrong with it', 'Spam');
+    await press('Send report');
+    expect(SiteApi.report).toHaveBeenCalledWith('comment', 'c-1', 'Spam');
+  });
+
+  it('writes a post', async () => {
+    const { app } = await launch('/new-post');
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('Interviews').at(-1)!);
+    });
+    await type('Title', 'How long is a JPM superday?');
+    await press('Post');
+    expect(SiteApi.createPost).toHaveBeenCalledWith({ category: 'interviews', title: 'How long is a JPM superday?', body: '' });
+    expect(app.getPathname()).toBe(`/post/${POST_ID}`);
+  });
+
+  it('asks for a username before the community', async () => {
+    jest.mocked(SiteApi.getCommunity).mockRejectedValue(new Error('Pick a username first.'));
+    const { app } = await launch('/community');
+    await press('Pick a username');
+    expect(app.getPathname()).toBe('/account');
+  });
+
+  it('says plainly when the email needs confirming', async () => {
+    jest.mocked(SiteApi.getCommunity).mockRejectedValue(
+      new Error('Confirm your email first. Check your inbox for the confirmation email.'),
+    );
+    await launch('/community');
+    expect(screen.getByText('Confirm your email first')).toBeTruthy();
+    expect(screen.getByText('Confirm your email first. Check your inbox for the confirmation email.')).toBeTruthy();
+  });
+
+  it('offers the web page while the website lacks the route', async () => {
+    jest.mocked(SiteApi.getCommunity).mockRejectedValue(new SiteApi.SiteApiMissing('/api/app/community'));
+    await launch('/community');
+    expect(screen.getByText('Coming to the app soon')).toBeTruthy();
+  });
+
+  it('opens the author’s profile', async () => {
+    jest.mocked(SiteApi.getPublicProfile).mockResolvedValue({
+      username: 'sam_k',
+      headline: 'Economics at LSE',
+      university: null,
+      joined: null,
+      games: null,
+      cv: { label: 'Strong', range: '70 to 84' },
+      streak: { current: 5, activeDays: 30 },
+      links: [],
+    });
+    const { app } = await launch('/community');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText("sam_k's profile"));
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/profile/sam_k');
+    expect(SiteApi.getPublicProfile).toHaveBeenCalledWith('sam_k');
+    expect(screen.getByText('Strong')).toBeTruthy();
+    expect(screen.getByText('5 day streak')).toBeTruthy();
+  });
+
+  it('says when someone has no public profile', async () => {
+    jest.mocked(SiteApi.getPublicProfile).mockRejectedValue(new Error('Nobody has a public profile with that name.'));
+    await launch('/profile/ghost_1');
+    expect(screen.getByText('No public profile')).toBeTruthy();
+  });
+});
+
+describe('Clans', () => {
+  const CLANS = {
+    available: true,
+    weekStart: '2026-11-30',
+    endsAt: '2099-12-07T00:00:00Z',
+    signedIn: true,
+    clan: null,
+    standings: [{ rank: 1, name: 'The Quants', points: 40.5, contributors: 6, prizePlace: 1, isYours: false }],
+    allTime: [],
+    clansScoring: 1,
+    lastWeek: null,
+  };
+
+  beforeEach(() => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.mocked(SiteApi.getClans).mockResolvedValue(CLANS);
+    jest.mocked(SiteApi.previewClan).mockResolvedValue({ name: 'The Quants', members: 6, full: false });
+    jest.mocked(SiteApi.joinClan).mockResolvedValue({ ok: true, name: 'The Quants' });
+    jest.mocked(SiteApi.createClan).mockResolvedValue({ ok: true });
+    jest.mocked(SiteApi.leaveClan).mockResolvedValue({ ok: true });
+  });
+
+  it('opens from the Community tab and shows the standings', async () => {
+    const { app } = await launch('/community');
+    jest.mocked(SiteApi.getCommunity).mockResolvedValue(FEED);
+    await press('Clans');
+    expect(app.getPathname()).toBe('/clans');
+    expect(screen.getByText('405 pts')).toBeTruthy();
+  });
+
+  it('joins a clan from its invite link', async () => {
+    await launch('/clans?join=ABCD2345');
+    expect(SiteApi.previewClan).toHaveBeenCalledWith('ABCD2345');
+    await press('Join The Quants');
+    expect(SiteApi.joinClan).toHaveBeenCalledWith('ABCD2345');
+  });
+
+  it('starts a clan', async () => {
+    await launch('/clans');
+    await type('Clan name', 'Night  Owls');
+    await press('Start clan');
+    expect(SiteApi.createClan).toHaveBeenCalledWith('Night Owls');
+  });
+
+  it('shows your clan and leaves it', async () => {
+    jest.mocked(SiteApi.getClans).mockResolvedValue({
+      ...CLANS,
+      clan: {
+        id: 'clan-1',
+        name: 'Night Owls',
+        inviteCode: 'ABCD2345',
+        rank: 2,
+        points: 12,
+        prizePlace: 2,
+        members: [
+          { username: 'rohan', university: 'UCL', points: 7, isYou: true },
+          { username: 'amy_r', university: null, points: 5, isYou: false },
+        ],
+      },
+    });
+    await launch('/clans');
+    expect(screen.getByText('ABCD2345')).toBeTruthy();
+    expect(screen.getByText('amy_r')).toBeTruthy();
+    await press('Leave the clan');
+    await answerAlert('Leave Night Owls?', 'Leave');
+    expect(SiteApi.leaveClan).toHaveBeenCalled();
+  });
+});
+
+describe('Friends', () => {
+  beforeEach(() => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.mocked(SiteApi.getFriends).mockResolvedValue({
+      me: { username: 'rohan', counts: COUNTS },
+      friends: [{ userId: 'user-3', username: 'amy_r', pinned: false, since: null, counts: COUNTS }],
+      incoming: [{ userId: 'user-4', username: 'jo_b', createdAt: '2026-12-01T00:00:00Z' }],
+      outgoing: [],
+    });
+    jest.mocked(SiteApi.searchUsers).mockResolvedValue({ results: [{ userId: 'user-5', username: 'sam_k' }] });
+    jest.mocked(SiteApi.addFriend).mockResolvedValue({ status: 'pending' });
+    jest.mocked(SiteApi.respondFriend).mockResolvedValue({ ok: true });
+    jest.mocked(SiteApi.pinFriend).mockResolvedValue({ ok: true });
+    jest.mocked(SiteApi.removeFriend).mockResolvedValue({ ok: true });
+  });
+
+  it('searches by username and sends a request', async () => {
+    await launch('/friends');
+    await type('Search usernames', 'sa');
+    await press('Search');
+    expect(SiteApi.searchUsers).toHaveBeenCalledWith('sa');
+    await press('Add');
+    expect(SiteApi.addFriend).toHaveBeenCalledWith('sam_k');
+  });
+
+  it('accepts a request, pins and removes a friend', async () => {
+    await launch('/friends');
+    expect(screen.getByText('3 applied · 1 in progress')).toBeTruthy();
+    await press('Accept');
+    expect(SiteApi.respondFriend).toHaveBeenCalledWith('user-4', true);
+    await press('amy_r');
+    await answerAlert('amy_r', 'Pin to the top');
+    expect(SiteApi.pinFriend).toHaveBeenCalledWith('user-3', true);
+    await answerAlert('amy_r', 'Remove friend');
+    expect(SiteApi.removeFriend).toHaveBeenCalledWith('user-3');
+  });
+});
+
+describe('Account settings', () => {
+  beforeEach(() => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.mocked(SiteApi.getAccount).mockResolvedValue(ACCOUNT);
+    jest.mocked(SiteApi.getProfileSettings).mockResolvedValue(PROFILE_SETTINGS);
+    jest.mocked(SiteApi.saveUsername).mockResolvedValue({ ...ACCOUNT, username: 'rohan_k' });
+    jest.mocked(SiteApi.saveHeadline).mockResolvedValue({ headline: 'Maths at Warwick' });
+    jest.mocked(SiteApi.confirmAge).mockResolvedValue({ adultConfirmed: true });
+    jest.mocked(SiteApi.saveProfileVisibility).mockResolvedValue({ ...PROFILE_SETTINGS, isPublic: true, adultConfirmed: true });
+    jest.mocked(SiteApi.saveProfileLink).mockResolvedValue({ platform: 'github', url: 'https://github.com/rohan' });
+    jest.mocked(SiteApi.deleteAccount).mockResolvedValue({ ok: true });
+  });
+
+  it('changes the username and the headline', async () => {
+    await launch('/account');
+    await type('New username', 'rohan_k');
+    await press('Change username');
+    expect(SiteApi.saveUsername).toHaveBeenCalledWith('rohan_k');
+    expect(screen.getByText('You are rohan_k on the boards, in the community and to friends.')).toBeTruthy();
+    await type('Headline', 'Maths at Warwick');
+    await press('Save headline');
+    expect(SiteApi.saveHeadline).toHaveBeenCalledWith('Maths at Warwick');
+  });
+
+  it('checks the age before publishing the profile', async () => {
+    await launch('/account');
+    await act(async () => {
+      fireEvent(screen.getByLabelText('Public profile'), 'valueChange', true);
+    });
+    await flush();
+    expect(SiteApi.saveProfileVisibility).not.toHaveBeenCalled();
+    await type('Day', '7');
+    await type('Month', '3');
+    await type('Year', '2004');
+    await press('Confirm and publish');
+    expect(SiteApi.confirmAge).toHaveBeenCalledWith({ day: 7, month: 3, year: 2004 });
+    expect(SiteApi.saveProfileVisibility).toHaveBeenCalledWith({ isPublic: true, showGames: true, showCv: false, showStreak: true });
+  });
+
+  it('saves a profile link', async () => {
+    await launch('/account');
+    await type('GitHub link', 'rohan');
+    await press('Save GitHub');
+    expect(SiteApi.saveProfileLink).toHaveBeenCalledWith('github', 'rohan');
+  });
+
+  it('deletes the account only after DELETE is typed, then signs out', async () => {
+    // signOut's dynamic import of the push module can't run under Jest.
+    const signingOut = jest.spyOn(Session, 'signOut').mockResolvedValue();
+    await launch('/account');
+    await press('Delete my account');
+    expect(SiteApi.deleteAccount).not.toHaveBeenCalled();
+    await type('Type DELETE to confirm', 'DELETE');
+    await press('Delete my account');
+    expect(SiteApi.deleteAccount).toHaveBeenCalled();
+    expect(signingOut).toHaveBeenCalled();
+  });
+
+  it('keeps the account and says why when the plan cannot be cancelled', async () => {
+    const refusal = 'Your plan could not be cancelled, so the account was kept. Email us and we will sort it out.';
+    jest.mocked(SiteApi.deleteAccount).mockRejectedValue(new Error(refusal));
+    const { app } = await launch('/account');
+    await type('Type DELETE to confirm', 'DELETE');
+    await press('Delete my account');
+    expect(Alert.alert).toHaveBeenCalledWith('Couldn’t delete your account', refusal);
+    expect(app.getPathname()).toBe('/account');
   });
 });
 
@@ -1035,9 +1408,13 @@ describe('More tab', () => {
     expect(uris()).toContain('https://simplytk.com/resources');
   });
 
-  it('links to account settings, where accounts can be deleted', async () => {
-    await launch('/more');
-    expect(screen.getByText('Account settings')).toBeTruthy();
+  it('opens account settings natively, where accounts can be deleted', async () => {
+    jest.mocked(SiteApi.getAccount).mockResolvedValue(ACCOUNT);
+    jest.mocked(SiteApi.getProfileSettings).mockResolvedValue(PROFILE_SETTINGS);
+    const { app } = await launch('/more');
+    await press('Account settings');
+    expect(app.getPathname()).toBe('/account');
+    expect(screen.getByText('Delete my account')).toBeTruthy();
   });
 
   it('opens the drills', async () => {

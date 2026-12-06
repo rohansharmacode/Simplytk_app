@@ -6,8 +6,8 @@ deep links and a share sheet.
 
 It is an [Expo](https://expo.dev) (React Native) app. Version one is native where students
 spend their time: Home, the tracker with stars and alerts, the daily challenge and the
-leaderboards. Everything else on the site (CV tools, interview prep, guides, settings)
-opens in an in-app web view from the More tab.
+leaderboards, the community, the AI tools and account settings. Everything else on the site
+(guides, resources, the rest of the dashboard) opens in an in-app web view from the More tab.
 
 It talks to the same backend as the website, so an account, a star, a streak or a score is
 the same in both places:
@@ -22,8 +22,8 @@ the same in both places:
   database (`jobs`, `companies`, `saved_jobs`, `applications`, `expected_openings`,
   `opportunities`) under its row-level security. See `src/lib/tracker/queries.ts`,
   `src/lib/applications/queries.ts` and `src/lib/openings/queries.ts`.
-- **The daily challenge, streak, leaderboards, league and push tokens** go through a few
-  routes on simplytk.com under `/api/app/`, described in [docs/app-api.md](docs/app-api.md).
+- **The daily challenge, streak, leaderboards, league, community, clans, friends, profiles,
+  account settings and push tokens** go through routes on simplytk.com under `/api/app/`, described in [docs/app-api.md](docs/app-api.md).
   Until the site serves them, those screens offer the website's page instead.
 
 ## What's in the app
@@ -32,9 +32,9 @@ the same in both places:
 | --- | --- |
 | Home | Starred openings closing soonest, today's challenge with a Start button, the streak and the league place, and the way into New openings: this fortnight's openings one card at a time (right saves, left skips, up opens the apply link), the same deck as simplytk.com/deck. |
 | Tracker | Every opening, filtered by firm, type, deadline and region, for university or pre-uni. Star one for its deadline alerts. Tapping an opening shows it with its apply link and a Track application button. |
-| Community | The website's forum, weekly workshops (not on iOS, they are part of simplytk+) and WhatsApp group. The forum opens as a web page until it has an /api/app route. |
+| Community | The website's community feed, native: posts by category, newest or top, pull to refresh, a post with its threaded comments, writing a post or comment, likes, replies and reports (posts and comments only, no private messages). Also Clans (your clan, its members and invite code, the weekly standings, start, join by code or link, leave), Friends (requests, search by username, pin, remove), public profiles (`/u/<username>` on the site), the weekly workshops (not on iOS, they are part of simplytk+) and the WhatsApp group. |
 | Progress | The streak, the league place, applications so far, and the way into the Daily Challenge (the website's questions, a clock, a big number pad, a review afterwards) and the Leaderboards (player and university boards and the weekly league, with your own row pinned). |
-| More | Native screens for My applications (move each one through its stages), Opening soon (when programmes usually open), the Live feed, Startup opportunities, the pre-uni tracker, OA prep, 1v1 challenges, the interview course and the AI tools (CV rater, cover letter, firm prep, mock interview, personal statement, study coach). Also drills, mentoring, guides, account settings and sign out; the pages without a native screen yet open in web views over the tabs. |
+| More | Native screens for My applications (move each one through its stages), Opening soon (when programmes usually open), the Live feed, Startup opportunities, the pre-uni tracker, OA prep, 1v1 challenges, the interview course, the AI tools (CV rater, cover letter, firm prep, mock interview, personal statement, study coach) and Account settings (username, headline, public profile and its links, and deleting the account). Also drills, mentoring, guides and sign out; the pages without a native screen yet open in web views over the tabs. |
 
 The look follows Rohan's Orbit design system (mono kickers over two-tone titles, quiet
 hairline cards, one blue accent, tabular numbers) in simplytk's blue, light and dark.
@@ -92,6 +92,7 @@ answer marking and the keypad, leaderboard rows), the script injected into pages
 against a real DOM in jsdom), and the app itself: `src/__tests__/app.test.tsx` renders the
 real screens and router with Supabase, the site's endpoints and the WebView stubbed. It
 covers sign-in, Home, the tracker and stars, playing the daily challenge, the leaderboards,
+the community feed, posts and comments, clans, friends, profiles, account settings and deletion,
 link handling, deep links, notification taps, the More menu, downloads, copy, push tokens,
 the retry screen and the Android back button.
 
@@ -142,12 +143,18 @@ src/app/                 Screens (Expo Router: every file is a route)
   (tabs)/_layout.tsx     Native tab bar
   (tabs)/(home)/         Home
   (tabs)/tracker/        Openings, filters, starred
-  (tabs)/community/      Forum, workshops, WhatsApp
+  (tabs)/community/      Community feed, clans, friends, workshops, WhatsApp
   (tabs)/progress/       Streak, league, applications
   (tabs)/more/           Everything else
   daily.tsx              Today's challenge and the streak
   ranks.tsx              Player and university boards, the weekly league
   opening/[id].tsx       One opening with its apply link
+  post/[id].tsx          One community post with its comments
+  new-post.tsx           Writing a community post
+  clans.tsx              Your clan and the weekly standings
+  friends.tsx            Friends and requests
+  profile/[username].tsx A public profile
+  account.tsx            Account settings and deleting the account
   challenge.tsx          Playing the daily challenge, full screen
   drills.tsx             The drill list; play/[slug].tsx plays a native drill
   page.tsx               Any simplytk.com page in a web view
@@ -160,6 +167,7 @@ src/components/
   drills/                Native drills: drill-shell.tsx (against the clock) and
                          level-shell.tsx (memory and reaction games, until you miss)
   site-webview.tsx       The WebView: link rules, bridge, errors, back button
+  community.tsx          A post, a comment, a text field and a settings switch
 src/lib/
   supabase.ts, session.ts  The website's Supabase project and the signed-in student
   site-api.ts            The website's /api/app endpoints (docs/app-api.md)
@@ -168,6 +176,7 @@ src/lib/
   daily/                 Answer marking, keypad input and run recording (pure, tested);
                          store.ts shares today's state, the streak and the league
   leaderboard.ts         Pinned rows, league wording (pure, tested)
+  community/             Community, clans, friends and account rules and wording (pure, tested)
   routes.ts              Deep-link and notification mapping
   bridge.ts              Script injected into pages, and message parsing
   push.ts                Notification permission and the Expo push token

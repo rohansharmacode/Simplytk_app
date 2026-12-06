@@ -128,6 +128,12 @@ export default function RootLayout() {
           <Stack.Screen name="cover-letter" options={{ title: '' }} />
           <Stack.Screen name="ps-builder" options={{ title: '' }} />
           <Stack.Screen name="study-coach" options={{ title: '' }} />
+          <Stack.Screen name="post/[id]" options={{ title: '' }} />
+          <Stack.Screen name="new-post" options={{ title: '' }} />
+          <Stack.Screen name="clans" options={{ title: '' }} />
+          <Stack.Screen name="friends" options={{ title: '' }} />
+          <Stack.Screen name="profile/[username]" options={{ title: '' }} />
+          <Stack.Screen name="account" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>

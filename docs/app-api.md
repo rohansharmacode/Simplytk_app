@@ -51,6 +51,23 @@ the source of truth. This one records what the app relies on. The calls are in
 | `getCoverLetter`, `draftLetter`, `reviewLetter` | `GET` and `POST /api/app/cover-letter` `{ action: draft\|review, ... }` | `{ quota, sectors, levels, cvs, username }`, a draft or a review |
 | `getPsBuilder`, `reviewStatement`, `brainstormStatement`, `saveStatement` | `GET` and `POST /api/app/ps-builder` `{ action: review\|brainstorm\|save, ... }` | `{ questions, quota, draft, ... }`, a review, ideas, `{ ok }` |
 | `getStudyCoach`, `askStudyCoach`, `markStudyEssay` | `GET` and `POST /api/app/study-coach` `{ action: chat\|mark, level, subject, board, ... }` | `{ levels, subjects, boards, progress }`, `{ reply }`, a mark |
+| `getCommunity` | `GET /api/app/community?category=&sort=new\|top&offset=` | `{ available, posts, hasMore, viewer, me }`, twenty posts a page |
+| `createPost` | `POST /api/app/community` `{ category, title, body }` | `{ id, held }` |
+| `getPost`, `createComment` | `GET` and `POST /api/app/community/<postId>` `{ body, parentId? }` | `{ available, post, comments, viewer }`, `{ id, held }` |
+| `vote`, `report`, `removeOwn` | `POST /api/app/community/vote\|report\|remove` `{ target: post\|comment, id, reason? }` | `{ voted }`, `{ ok }`, `{ status }` |
+| `getClans`, `createClan` | `GET` and `POST /api/app/clans` `{ name }` | `{ available, weekStart, endsAt, clan, standings, allTime, ... }`, `{ ok }` |
+| `previewClan`, `joinClan` | `GET /api/app/clans/join?code=` and `POST` `{ code }` | `{ name, members, full }`, `{ ok, name }` |
+| `leaveClan` | `POST /api/app/clans/leave` | `{ ok }` |
+| `getFriends`, `addFriend` | `GET` and `POST /api/app/friends` `{ username }` | `{ me, friends, incoming, outgoing }`, `{ status: pending\|accepted }` |
+| `searchUsers` | `GET /api/app/friends/search?q=` | `{ results: [{ userId, username }] }` |
+| `respondFriend`, `removeFriend`, `pinFriend` | `POST /api/app/friends/respond\|remove\|pin` `{ userId, accept? , pinned? }` | `{ ok }` |
+| `getPublicProfile` | `GET /api/app/profiles/<username>` | `{ username, headline, university, joined, games, cv, streak, links }`, 404 when not public |
+| `getProfileSettings`, `saveProfileVisibility` | `GET` and `POST /api/app/profile` `{ isPublic, showGames, showCv, showStreak }` | the profile settings |
+| `confirmAge` | `POST /api/app/profile/age` `{ year, month, day }` | `{ adultConfirmed }` |
+| `saveHeadline` | `POST /api/app/profile/headline` `{ headline }` | `{ headline }` |
+| `saveProfileLink`, `deleteProfileLink` | `POST /api/app/profile/links` `{ platform, url }`, `DELETE ...?platform=` | `{ platform, url }`, `{ platform }` |
+| `getAccount`, `saveUsername` | `GET` and `POST /api/app/account` `{ username }` | `{ username, university, usernameChangedAt, ... }` |
+| `deleteAccount` | `POST /api/app/account/delete` `{ confirm: "DELETE" }` | `{ ok }`, or a 409 when a plan could not be cancelled |
 
 Notes:
 
@@ -73,6 +90,14 @@ Notes:
   typed or dictated with the keyboard's mic; there's no camera recording in the app.
 - **1v1.** The app lists, starts, accepts, cancels and shares challenges. The runs
   themselves are played in the drill (`path`), natively when the app has that drill.
+- **Community.** Posts and comments only; the app has no private messages and does not
+  send photos. A refusal that says to confirm the email (accounts with only a phone number
+  have none) or to pick a username is shown as such, with a way to Account settings for
+  the username (`communityGate` in `src/lib/community/feed.ts`). Clan points are stored
+  raw and shown ten times bigger, as on the site (`displayPoints`).
+- **Account deletion.** Account settings deletes the account after the student types
+  DELETE, then signs out. A 409 (a plan bought on the site could not be cancelled) keeps
+  the account and its message is shown. Nothing about plans is shown otherwise.
 - **Push token.** The app registers its Expo push token after every sign-in and on the
   first star, and deletes it on sign-out. Registering it retires the old Capacitor shell's
   APNs rows for that student.

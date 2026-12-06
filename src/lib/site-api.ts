@@ -483,3 +483,203 @@ export const askStudyCoach = (context: StudyContext, messages: ChatTurn[]) =>
   call<{ reply: string }>('POST', '/api/app/study-coach', { action: 'chat', ...context, messages });
 export const markStudyEssay = (context: StudyContext & { question: string; totalMarks: number; essay: string }) =>
   call<EssayMark>('POST', '/api/app/study-coach', { action: 'mark', ...context });
+
+// ---- Community -----------------------------------------------------------------------------
+
+export type CommunityAuthor = { userId: string; username: string; points: number; staff: boolean };
+export type CommunityStatus = 'visible' | 'held' | 'removed';
+export type CommunityPost = {
+  id: string;
+  category: string;
+  title: string;
+  body: string;
+  image: { url: string; width: number | null; height: number | null } | null;
+  author: CommunityAuthor;
+  createdAt: string;
+  votes: number;
+  voted: boolean;
+  comments: number;
+  status: CommunityStatus;
+  reports: number;
+};
+export type CommunityComment = {
+  id: string;
+  postId: string;
+  parentId: string | null;
+  body: string;
+  author: CommunityAuthor;
+  createdAt: string;
+  votes: number;
+  voted: boolean;
+  status: CommunityStatus;
+};
+export type CommunityViewer = { userId: string; staff: boolean };
+export type CommunityFeed = {
+  available: boolean;
+  posts: CommunityPost[];
+  hasMore: boolean;
+  viewer: CommunityViewer | null;
+  me: CommunityMember | null;
+};
+export type CommunityMember = {
+  userId: string;
+  username: string;
+  staff: boolean;
+  points: number;
+  joinedAt: string | null;
+  posts: number;
+  comments: number;
+  likesReceived: number;
+};
+export type CommunityThread = {
+  available: boolean;
+  post: CommunityPost | null;
+  comments: CommunityComment[];
+  viewer: CommunityViewer | null;
+};
+export type CommunityTarget = 'post' | 'comment';
+
+export const getCommunity = (category: string | null, sort: 'new' | 'top', offset = 0) =>
+  call<CommunityFeed>(
+    'GET',
+    `/api/app/community?${[category ? `category=${encodeURIComponent(category)}` : '', `sort=${sort}`, `offset=${offset}`]
+      .filter(Boolean)
+      .join('&')}`,
+  );
+export const createPost = (post: { category: string; title: string; body: string }) =>
+  call<{ id: string; held: boolean }>('POST', '/api/app/community', post);
+export const getPost = (id: string) => call<CommunityThread>('GET', `/api/app/community/${encodeURIComponent(id)}`);
+export const createComment = (postId: string, body: string, parentId: string | null) =>
+  call<{ id: string; held: boolean }>('POST', `/api/app/community/${encodeURIComponent(postId)}`, {
+    body,
+    ...(parentId ? { parentId } : {}),
+  });
+export const vote = (target: CommunityTarget, id: string) =>
+  call<{ voted: boolean }>('POST', '/api/app/community/vote', { target, id });
+export const report = (target: CommunityTarget, id: string, reason: string) =>
+  call<{ ok: true }>('POST', '/api/app/community/report', { target, id, reason });
+export const removeOwn = (target: CommunityTarget, id: string) =>
+  call<{ status: 'removed' }>('POST', '/api/app/community/remove', { target, id });
+
+// ---- Clans ---------------------------------------------------------------------------------
+
+export type ClanMember = { username: string | null; university: string | null; points: number; isYou: boolean };
+export type ClanStanding = {
+  rank: number;
+  name: string;
+  points: number;
+  contributors: number;
+  prizePlace: number | null;
+  isYours: boolean;
+};
+export type Clans = {
+  available: boolean;
+  weekStart: string;
+  endsAt: string;
+  signedIn: boolean;
+  clan: {
+    id: string;
+    name: string;
+    inviteCode: string;
+    members: ClanMember[];
+    rank: number | null;
+    points: number;
+    prizePlace: number | null;
+  } | null;
+  standings: ClanStanding[];
+  allTime: ClanStanding[];
+  clansScoring: number;
+  lastWeek: {
+    weekStart: string;
+    winners: { place: number; name: string; points: number; isYours: boolean }[];
+    yourAward: { place: number; points: number; clanName: string } | null;
+  } | null;
+};
+
+export const getClans = () => call<Clans>('GET', '/api/app/clans');
+export const createClan = (name: string) => call<{ ok: true }>('POST', '/api/app/clans', { name });
+export const previewClan = (code: string) =>
+  call<{ name: string; members: number; full: boolean }>('GET', `/api/app/clans/join?code=${encodeURIComponent(code)}`);
+export const joinClan = (code: string) => call<{ ok: true; name: string }>('POST', '/api/app/clans/join', { code });
+export const leaveClan = () => call<{ ok: true }>('POST', '/api/app/clans/leave', {});
+
+// ---- Friends -------------------------------------------------------------------------------
+
+export type FriendCounts = { applied: number; inProgress: number; offers: number; rejected: number; rejectedPct: number | null };
+export type FriendSummary = { userId: string; username: string; pinned: boolean; since: string | null; counts: FriendCounts };
+export type FriendRequest = { userId: string; username: string; createdAt: string };
+export type Friends = {
+  me: { username: string | null; counts: FriendCounts };
+  friends: FriendSummary[];
+  incoming: FriendRequest[];
+  outgoing: FriendRequest[];
+};
+
+export const getFriends = () => call<Friends>('GET', '/api/app/friends');
+export const searchUsers = (q: string) =>
+  call<{ results: { userId: string; username: string }[] }>('GET', `/api/app/friends/search?q=${encodeURIComponent(q)}`);
+export const addFriend = (username: string) =>
+  call<{ status: 'pending' | 'accepted' }>('POST', '/api/app/friends', { username });
+export const respondFriend = (userId: string, accept: boolean) =>
+  call<{ ok: true }>('POST', '/api/app/friends/respond', { userId, accept });
+export const removeFriend = (userId: string) => call<{ ok: true }>('POST', '/api/app/friends/remove', { userId });
+export const pinFriend = (userId: string, pinned: boolean) =>
+  call<{ ok: true }>('POST', '/api/app/friends/pin', { userId, pinned });
+
+// ---- Profiles and the account ----------------------------------------------------------------
+
+export type PublicProfile = {
+  username: string;
+  headline: string | null;
+  university: string | null;
+  joined: string | null;
+  games: {
+    rank: number;
+    total: number;
+    gamesPlayed: number;
+    players: number;
+    best: { key: string; label: string; path: string; points: number; players: number }[];
+  } | null;
+  cv: { label: string; range: string } | null;
+  streak: { current: number; activeDays: number } | null;
+  links: { platform: string; label: string; url: string; verified: boolean }[];
+};
+export type ProfileSettings = {
+  username: string | null;
+  isPublic: boolean;
+  adultConfirmed: boolean;
+  headline: string | null;
+  showGames: boolean;
+  showCv: boolean;
+  showStreak: boolean;
+  links: { platform: string; url: string; verified: boolean }[];
+  linkedProviders: string[];
+};
+export type ProfileVisibility = Pick<ProfileSettings, 'isPublic' | 'showGames' | 'showCv' | 'showStreak'>;
+export type Account = {
+  username: string | null;
+  university: string | null;
+  universityVerified: boolean;
+  usernameChangedAt: string | null;
+  linkedinName: string | null;
+  linkedinConnectedAt: string | null;
+  linkedinUrl: string | null;
+  linkedinPublic: boolean;
+};
+
+export const getPublicProfile = (username: string) =>
+  call<PublicProfile>('GET', `/api/app/profiles/${encodeURIComponent(username)}`);
+export const getProfileSettings = () => call<ProfileSettings>('GET', '/api/app/profile');
+export const saveProfileVisibility = (visibility: ProfileVisibility) =>
+  call<ProfileSettings>('POST', '/api/app/profile', visibility);
+export const confirmAge = (date: { year: number; month: number; day: number }) =>
+  call<{ adultConfirmed: true }>('POST', '/api/app/profile/age', date);
+export const saveHeadline = (headline: string) =>
+  call<{ headline: string | null }>('POST', '/api/app/profile/headline', { headline });
+export const saveProfileLink = (platform: string, url: string) =>
+  call<{ platform: string; url: string }>('POST', '/api/app/profile/links', { platform, url });
+export const deleteProfileLink = (platform: string) =>
+  call<{ platform: string }>('DELETE', `/api/app/profile/links?platform=${encodeURIComponent(platform)}`);
+export const getAccount = () => call<Account>('GET', '/api/app/account');
+export const saveUsername = (username: string) => call<Account>('POST', '/api/app/account', { username });
+export const deleteAccount = () => call<{ ok: true }>('POST', '/api/app/account/delete', { confirm: 'DELETE' });

@@ -34,13 +34,18 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/deck', '/deck'],
   ['/oa-leaderboard', '/ranks'],
   ['/league', '/ranks?board=league'],
+  ['/community', '/community'],
+  ['/clans', '/clans'],
+  ['/dashboard/friends', '/friends'],
+  ['/dashboard/settings', '/account'],
+  ['/delete-account', '/account'],
 ];
 
-/** Pages under a native section that are still web pages, e.g. account settings. */
+/** Pages under a native section that are still web pages, e.g. the dashboard's alerts. */
 const WEB_UNDER_NATIVE = ['/dashboard/'];
 
 /** Native sections that win over WEB_UNDER_NATIVE. */
-const NATIVE_UNDER_WEB = ['/dashboard/applications'];
+const NATIVE_UNDER_WEB = ['/dashboard/applications', '/dashboard/friends', '/dashboard/settings'];
 
 /** Routes that exist in the app itself (src/app). */
 const APP_ROUTES = [
@@ -69,7 +74,16 @@ const APP_ROUTES = [
   '/cover-letter',
   '/ps-builder',
   '/study-coach',
+  '/clans',
+  '/friends',
+  '/account',
+  '/new-post',
 ];
+
+/** A community post's id, as in simplytk.com/community/<id>. */
+const POST_ID = /^[0-9a-f-]{36}$/i;
+/** A username, as in simplytk.com/u/<username>. */
+const USERNAME = /^[A-Za-z0-9_]{3,20}$/;
 
 function isAppRoute(pathname: string) {
   const play = /^\/play\/([^/]+)$/.exec(pathname);
@@ -78,6 +92,10 @@ function isAppRoute(pathname: string) {
   if (opening) return isOpeningId(opening[1]);
   if (/^\/duels\/[a-z0-9]{6,12}$/i.test(pathname)) return true;
   if (/^\/course\/[a-z0-9-]+$/i.test(pathname)) return true;
+  const post = /^\/post\/([^/]+)$/.exec(pathname);
+  if (post) return POST_ID.test(post[1]);
+  const profile = /^\/profile\/([^/]+)$/.exec(pathname);
+  if (profile) return USERNAME.test(profile[1]);
   return APP_ROUTES.includes(pathname);
 }
 
@@ -95,6 +113,10 @@ function nativeHrefFor(pathname: string): string | null {
   }
   const duel = /^\/1v1\/([a-z0-9]{6,12})$/i.exec(pathname);
   if (duel) return `/duels/${duel[1].toLowerCase()}`;
+  const post = /^\/community\/([^/]+)$/.exec(pathname);
+  if (post && POST_ID.test(post[1])) return `/post/${post[1].toLowerCase()}`;
+  const profile = /^\/u\/([^/]+)$/.exec(pathname);
+  if (profile) return USERNAME.test(profile[1]) ? `/profile/${profile[1]}` : null;
   const native = NATIVE_UNDER_WEB.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (!native && WEB_UNDER_NATIVE.some((prefix) => pathname.startsWith(prefix))) return null;
   // Longest prefix wins, so /dashboard/applications beats /dashboard.
@@ -116,6 +138,9 @@ export function hrefForSitePath(path: string): string {
   if (pathname === '/') return '/';
   const drill = nativeDrillForPath(pathname);
   if (drill) return `/play/${drill.slug}`;
+  // A clan invite link keeps its code.
+  const join = pathname === '/clans' ? /[?&]join=([^&#]+)/.exec(sitePath) : null;
+  if (join) return `/clans?join=${join[1]}`;
   return nativeHrefFor(pathname) ?? `/page?path=${encodeURIComponent(sitePath)}`;
 }
 
