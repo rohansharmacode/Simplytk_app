@@ -9,15 +9,10 @@ import { Button, Card, Chip, Kicker, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
+import { clearPostDraft, getPostDraft, setPostDraft } from '@/lib/community/drafts';
 import { BODY_MAX, postableCategories, postProblem, sentMessage, TITLE_MAX } from '@/lib/community/feed';
 import { createPost } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
-
-/**
- * The unsent post. A back swipe unmounts the screen, so a half-written post (up to 5,000
- * characters) waits here and is back on the next "Write a post"; sending it clears it.
- */
-let unsent: { title: string; body: string } = { title: '', body: '' };
 
 /** Write a community post: a category, a title and the rest. */
 export default function NewPostScreen() {
@@ -28,15 +23,17 @@ export default function NewPostScreen() {
   const [category, setCategory] = useState(
     categories.find((c) => c.slug === params.category)?.slug ?? categories.find((c) => c.slug === 'questions')?.slug ?? categories[0].slug,
   );
-  const [title, setTitleText] = useState(unsent.title);
-  const [body, setBodyText] = useState(unsent.body);
+  // A half-written post (up to 5,000 characters) outlives a back swipe in the drafts store
+  // and is back on the next "Write a post"; sending it clears it.
+  const [title, setTitleText] = useState(() => getPostDraft().title);
+  const [body, setBodyText] = useState(() => getPostDraft().body);
   const setTitle = (text: string) => {
     setTitleText(text);
-    unsent = { ...unsent, title: text };
+    setPostDraft({ title: text });
   };
   const setBody = (text: string) => {
     setBodyText(text);
-    unsent = { ...unsent, body: text };
+    setPostDraft({ body: text });
   };
   const [sending, setSending] = useState(false);
 
@@ -52,7 +49,7 @@ export default function NewPostScreen() {
     // A promise chain, not try/finally: the React Compiler skips any function with a finally.
     await (async () => {
       const { id, held } = await createPost({ category, title: title.trim(), body: body.trim() });
-      unsent = { title: '', body: '' };
+      clearPostDraft();
       const note = sentMessage(held, 'post');
       if (note) {
         Alert.alert('Post sent', note);

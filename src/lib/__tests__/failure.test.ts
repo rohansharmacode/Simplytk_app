@@ -1,5 +1,6 @@
 import {
   describeFailure,
+  FORBIDDEN_TEXT,
   GENERIC_TEXT,
   MISSING_TEXT,
   OFFLINE_TEXT,
@@ -45,6 +46,7 @@ describe('describeFailure', () => {
     expect(describeFailure(new Error('Request failed (500)')).text).toBe(SERVER_TEXT);
     expect(describeFailure(new Error('Request failed (503)')).text).toBe(SERVER_TEXT);
     expect(describeFailure(new Error('Request failed (401)')).text).toBe(SIGNED_OUT_TEXT);
+    expect(describeFailure(new Error('Request failed (403)')).text).toBe(FORBIDDEN_TEXT);
     expect(describeFailure(new Error('Request failed (409)')).text).toBe(GENERIC_TEXT);
   });
 
@@ -71,6 +73,10 @@ describe('describeFailure', () => {
     const site = (message: string, status: number) => Object.assign(new Error(message), { name: 'SiteApiError', status });
     expect(describeFailure(site('Username taken', 400)).text).toBe('Username taken');
     expect(describeFailure(site('Unauthorized', 401)).text).toBe(SIGNED_OUT_TEXT);
+    expect(describeFailure(site('Only clan leaders can invite.', 403)).text).toBe('Only clan leaders can invite.');
+    expect(describeFailure(site('Forbidden', 403)).text).toBe(FORBIDDEN_TEXT);
+    expect(describeFailure(site('', 403)).text).toBe(FORBIDDEN_TEXT);
+    expect(describeFailure(site('Request failed (403)', 403)).text).toBe(FORBIDDEN_TEXT);
     expect(describeFailure(site('Database said no', 500)).text).toBe(SERVER_TEXT);
     expect(describeFailure(site('Request failed (400)', 400)).text).toBe(GENERIC_TEXT);
     expect(describeFailure(site('/api/app/clans is busy', 409)).text).toBe(GENERIC_TEXT);

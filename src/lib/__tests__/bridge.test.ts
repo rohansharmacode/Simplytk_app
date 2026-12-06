@@ -36,6 +36,7 @@ async function openPage({
   body = '',
   removeHead = false,
   before,
+  script = SCRIPT,
 }: {
   url?: string;
   storage?: Record<string, string>;
@@ -43,6 +44,7 @@ async function openPage({
   body?: string;
   removeHead?: boolean;
   before?: (window: JSDOM['window']) => void;
+  script?: string;
 } = {}) {
   const dom = new JSDOM(
     `<!doctype html><html class="${htmlClass}"><head><title>CV Rater · simplytk</title></head><body>${body}</body></html>`,
@@ -75,7 +77,7 @@ async function openPage({
   if (removeHead) window.document.head.remove();
   before?.(window);
 
-  window.eval(SCRIPT);
+  window.eval(script);
   await settle();
   return { window, posted, run: (code: string) => window.eval(code) };
 }
@@ -426,5 +428,56 @@ describe('parseBridgeMessage', () => {
     '{"type":"eval","code":"x"}',
   ])('rejects %s', (raw) => {
     expect(parseBridgeMessage(raw)).toBeNull();
+  });
+});
+
+describe('bridgeScript: web sign-in belongs to the app student', () => {
+  const KEY = 'sb-kfrlrioicoltydcmkpoi-auth-token';
+  const signedInAs = (id: string) => ({
+    [KEY]: JSON.stringify({ access_token: 't', user: { id } }),
+    [`${KEY}-code-verifier`]: 'v',
+    'simplytk-theme': 'dark',
+    'drafts:cover-letter': 'Dear Sir',
+  });
+  const scriptFor = (userId: string | null) =>
+    bridgeScript({ platform: 'ios', appVersion: '1.2.3', siteHosts: ['simplytk.com'], userId });
+
+  it('keeps the sign-in of the student signed in to the app', async () => {
+    const page = await openPage({ storage: signedInAs('u1'), script: scriptFor('u1') });
+    expect(page.window.localStorage.getItem(KEY)).not.toBeNull();
+    expect(page.window.localStorage.getItem('drafts:cover-letter')).toBe('Dear Sir');
+  });
+
+  it('wipes the previous student, keeping only the theme', async () => {
+    const page = await openPage({ storage: signedInAs('u1'), script: scriptFor('u2') });
+    expect(page.window.localStorage.getItem(KEY)).toBeNull();
+    expect(page.window.localStorage.getItem(`${KEY}-code-verifier`)).toBeNull();
+    expect(page.window.localStorage.getItem('drafts:cover-letter')).toBeNull();
+    expect(page.window.localStorage.getItem('simplytk-theme')).toBe('dark');
+    expect(ofType(page.posted, 'state')[0]).toMatchObject({ signedIn: false });
+  });
+
+  it('wipes any web sign-in once the app is signed out', async () => {
+    const page = await openPage({ storage: signedInAs('u1'), script: scriptFor(null) });
+    expect(page.window.localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('reads the owner from the -user key when the session is stored without it', async () => {
+    const storage = {
+      [KEY]: JSON.stringify({ access_token: 't' }),
+      [`${KEY}-user`]: JSON.stringify({ user: { id: 'u1' } }),
+    };
+    const page = await openPage({ storage, script: scriptFor('u1') });
+    expect(page.window.localStorage.getItem(KEY)).not.toBeNull();
+  });
+
+  it('leaves storage alone when the app has not said who is signed in', async () => {
+    const page = await openPage({ storage: signedInAs('u1') });
+    expect(page.window.localStorage.getItem(KEY)).not.toBeNull();
+  });
+
+  it('leaves other sites alone', async () => {
+    const page = await openPage({ url: 'https://example.com/', storage: signedInAs('u1'), script: scriptFor('u2') });
+    expect(page.window.localStorage.getItem(KEY)).not.toBeNull();
   });
 });

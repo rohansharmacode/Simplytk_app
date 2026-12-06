@@ -36,6 +36,11 @@ export function useIsStarred(id: string): boolean {
   return useSyncExternalStore(subscribe, () => state.list?.some((o) => o.id === id) ?? false);
 }
 
+/** The starred list now, outside React (null until loaded). */
+export function getStarred(): Opening[] | null {
+  return state.list;
+}
+
 export async function loadStars() {
   try {
     set({ list: await fetchStarred(), error: null });
@@ -46,6 +51,8 @@ export async function loadStars() {
 
 export function clearStars() {
   set({ list: null, error: null });
+  // The next student's first star asks for notifications for them.
+  askedForPush = false;
 }
 
 let askedForPush = false;
@@ -63,20 +70,24 @@ async function confirmUntrack(opening: Opening): Promise<boolean> {
   );
 }
 
-// Openings whose unstar is still asking, so a double tap on a filled star shows one Alert.
-const confirming = new Set<string>();
+// Openings with a toggle on its way (asking, or saving). A tap on one of them is ignored, so
+// a double tap can't send a star and an unstar at once and let them land in either order:
+// the screen always ends as the server does.
+const busy = new Set<string>();
 
 export async function toggleStar(opening: Opening) {
-  const starredNow = (state.list ?? []).some((o) => o.id === opening.id);
-  if (starredNow) {
-    if (confirming.has(opening.id)) return;
-    confirming.add(opening.id);
-    try {
-      if (!(await confirmUntrack(opening))) return;
-    } finally {
-      confirming.delete(opening.id);
-    }
+  if (busy.has(opening.id)) return;
+  busy.add(opening.id);
+  try {
+    await toggle(opening);
+  } finally {
+    busy.delete(opening.id);
   }
+}
+
+async function toggle(opening: Opening) {
+  const starredNow = (state.list ?? []).some((o) => o.id === opening.id);
+  if (starredNow && !(await confirmUntrack(opening))) return;
   const before = state.list;
   const starred = (before ?? []).some((o) => o.id === opening.id);
   const optimistic = starred ? (before ?? []).filter((o) => o.id !== opening.id) : [opening, ...(before ?? [])];

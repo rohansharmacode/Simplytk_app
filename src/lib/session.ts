@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
+import { clearCommunityDrafts } from '@/lib/community/drafts';
 import { supabase, type Session } from '@/lib/supabase';
 
 /**
@@ -13,7 +14,11 @@ const listeners = new Set<() => void>();
 
 function set(session: Session | null) {
   if (state.session === session) return;
+  const before = state.session;
   state = { session };
+  // Signed out, or someone else now (also when the server ended the session): the previous
+  // student's unsent posts and comments go with them.
+  if (before !== undefined && before?.user.id !== session?.user.id) clearCommunityDrafts();
   listeners.forEach((listener) => listener());
 }
 
@@ -53,10 +58,30 @@ export function setSessionForTests(session: Session | null) {
   set(session);
 }
 
+/** How long sign-out waits for the push token to come off the account. */
+const FORGET_PUSH_MS = 4000;
+
+/** Settles when `work` does or after `ms`, whichever is first; never rejects. */
+function atMost(work: () => Promise<unknown>, ms: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeUp = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, ms);
+  });
+  return Promise.race([work().then(() => undefined, () => undefined), timeUp]).then(() => clearTimeout(timer));
+}
+
+/**
+ * Sign this phone out, always. Never rejects, and never waits on the network for more than
+ * a few seconds.
+ */
 export async function signOut() {
-  // The token is removed while the request can still say whose it is.
-  const { forgetPushToken } = await import('@/lib/push');
-  await forgetPushToken();
-  await supabase.auth.signOut().catch(() => {});
+  // The push token comes off the account first, while the request can still say whose it
+  // is. Offline or slow, sign-out goes on without it.
+  await atMost(() => import('@/lib/push').then(({ forgetPushToken }) => forgetPushToken()), FORGET_PUSH_MS);
+  clearCommunityDrafts();
+  // 'local' removes the stored session before it asks the server to end it. The default
+  // ('global') keeps the session when that request fails (offline, a 5xx), and the next
+  // token refresh then signs the previous student back in.
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   set(null);
 }

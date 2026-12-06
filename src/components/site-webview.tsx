@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ComponentRef, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Platform, StyleSheet, View, type HostInstance } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -21,16 +21,20 @@ import { bridgeScript, navigateScript, parseBridgeMessage, replyScript, scrollTo
 import { shareFile } from '@/lib/files';
 import { openOutside, shareLink } from '@/lib/open';
 import { requestPushToken } from '@/lib/push';
+import { useSession } from '@/lib/session';
 import { classifyUrl, cleanTitle, isIgnorableLoadError, isSiteUrl, SITE_HOSTS, siteUrl } from '@/lib/site';
 import { hideSplash } from '@/lib/splash';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 
-const BRIDGE = bridgeScript({
-  platform: Platform.OS,
-  appVersion: APP_VERSION,
-  siteHosts: SITE_HOSTS,
-});
+/** The bridge for the signed-in student: it wipes a web sign-in kept for anyone else. */
+const bridgeFor = (userId: string | null | undefined) =>
+  bridgeScript({
+    platform: Platform.OS,
+    appVersion: APP_VERSION,
+    siteHosts: SITE_HOSTS,
+    userId,
+  });
 
 /**
  * Appended to the web view's user agent. On iOS it also carries the token the site already
@@ -65,6 +69,10 @@ export function SiteWebView({ initialPath, insetTop, onTitleChange, onUrlChange,
   const webRef = useRef<ComponentRef<typeof WebView>>(null);
   const containerRef = useRef<HostInstance>(null);
   const keyboardOverlap = useKeyboardOverlap(containerRef);
+  const session = useSession();
+  // undefined while the stored session is still being read, so nothing is wiped by mistake.
+  const userId = session === undefined ? undefined : (session?.user.id ?? null);
+  const bridge = useMemo(() => bridgeFor(userId), [userId]);
 
   const [source, setSource] = useState(() => ({ uri: siteUrl(initialPath) }));
   // Bumped to remount the WebView after a failed load or a crashed web process.
@@ -90,6 +98,15 @@ export function SiteWebView({ initialPath, insetTop, onTitleChange, onUrlChange,
     setProgress(0);
     setPainted(false);
   }, []);
+
+  // Another student (or nobody) now: start again from the first page, so the bridge wipes the
+  // previous student's simplytk.com sign-in before the site reads it.
+  const shownFor = useRef(userId);
+  useEffect(() => {
+    if (shownFor.current === userId) return;
+    shownFor.current = userId;
+    remount(siteUrl(initialPath));
+  }, [userId, initialPath, remount]);
 
   useImperativeHandle(
     ref,
@@ -239,7 +256,7 @@ export function SiteWebView({ initialPath, insetTop, onTitleChange, onUrlChange,
           onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
           onOpenWindow={onOpenWindow}
           onFileDownload={({ nativeEvent }) => void openOutside(nativeEvent.downloadUrl, 'browser')}
-          injectedJavaScriptBeforeContentLoaded={BRIDGE}
+          injectedJavaScriptBeforeContentLoaded={bridge}
           onMessage={onMessage}
           onNavigationStateChange={onNavigationStateChange}
           onLoadProgress={({ nativeEvent }) => setProgress(nativeEvent.progress)}

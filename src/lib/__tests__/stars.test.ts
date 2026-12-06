@@ -1,6 +1,7 @@
 import { Alert } from 'react-native';
 
-import { loadStars, rollBack, toggleStar } from '../stars';
+import { getStarred, loadStars, rollBack, toggleStar } from '../stars';
+import { star, unstar } from '../tracker/queries';
 import type { Opening } from '../tracker/queries';
 
 jest.mock('../supabase', () => ({ supabase: {} }));
@@ -53,5 +54,18 @@ describe('toggleStar', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(alert).toHaveBeenCalledTimes(1);
     alert.mockRestore();
+  });
+
+  it('ignores a second tap while a star is saving, so the screen ends as the server does', async () => {
+    await loadStars();
+    let land: () => void = () => {};
+    jest.mocked(star).mockImplementationOnce(() => new Promise<void>((resolve) => (land = resolve)));
+    const first = toggleStar(opening('b'));
+    await toggleStar(opening('b'));
+    land();
+    await first;
+    expect(star).toHaveBeenCalledTimes(1);
+    expect(unstar).not.toHaveBeenCalled();
+    expect(getStarred()?.some((o) => o.id === 'b')).toBe(true);
   });
 });

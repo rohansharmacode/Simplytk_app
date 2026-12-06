@@ -38,6 +38,14 @@ add-to-calendar, cover letter and share card buttons do) are handed to the app, 
 offers them through the share sheet. `navigator.clipboard.writeText` falls back to the
 system clipboard if the WebView refuses it. Neither needs changes on the website.
 
+The web view's sign-in follows the app's. Before the site's scripts run, the app reads the
+stored Supabase session (`localStorage['sb-<ref>-auth-token']`, or its `-user` key) and, if it
+belongs to someone other than the student signed in to the app, or the app is signed out,
+clears the site's `localStorage` (all but `simplytk-theme`) and `sessionStorage`. Web views
+start again from their first page when the app's student changes. Cookies are not cleared
+(the app has no cookie API in Expo Go), so the site should keep nothing per student in
+cookies.
+
 ## 2. Push alerts
 
 Alerts for starred openings are the main reason to install the app. The app asks for

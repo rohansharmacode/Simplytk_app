@@ -11,6 +11,7 @@ import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
+import { afterSend, getCommentDraft, setCommentDraft } from '@/lib/community/drafts';
 import { categoryName, commentProblem, communityGate, createLikeAnswers, reportProblem, sentMessage, threadComments, withPendingVote, withVote } from '@/lib/community/feed';
 import {
   createComment,
@@ -23,12 +24,6 @@ import {
 } from '@/lib/site-api';
 import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
-
-/**
- * Unsent comments by post id. A back swipe unmounts the screen, so a half-written comment
- * waits here and is back when the post opens again; sending it clears it.
- */
-const drafts = new Map<string, string>();
 
 /** One community post with its comments: like, reply, report, and take down your own. */
 export default function PostScreen() {
@@ -46,11 +41,12 @@ export default function PostScreen() {
     }));
   }, id);
   const web = { path: `/community/${id}`, title: 'Community' };
-  const [draft, setDraftText] = useState(() => drafts.get(id) ?? '');
+  // A half-written comment outlives a back swipe in the drafts store and is back when the
+  // post opens again; sending it clears it.
+  const [draft, setDraftText] = useState(() => getCommentDraft(id));
   const setDraft = (text: string) => {
     setDraftText(text);
-    if (text.trim()) drafts.set(id, text);
-    else drafts.delete(id);
+    setCommentDraft(id, text);
   };
   // Likes on their way, by "post:id" or "comment:id", so a double tap can't like then unlike.
   const liking = useRef(new Set<string>());
@@ -60,6 +56,9 @@ export default function PostScreen() {
   const box = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [replyTo, setReplyTo] = useState<{ id: string; username: string } | null>(null);
   const [sending, setSending] = useState(false);
+  // Set at once on the first tap, before the busy button has drawn, so a quick second tap
+  // can't send the same comment again.
+  const sendingNow = useRef(false);
   const [reporting, setReporting] = useState<{ target: CommunityTarget; id: string } | null>(null);
   const [reason, setReason] = useState('');
   const [reportBusy, setReportBusy] = useState(false);
@@ -116,18 +115,21 @@ export default function PostScreen() {
   }
 
   async function send() {
+    if (sendingNow.current) return;
     const problem = commentProblem(draft);
     if (problem) {
       Alert.alert('Can’t post that yet', problem);
       return;
     }
+    sendingNow.current = true;
     setSending(true);
     // Promise chains, not try/finally: the React Compiler skips any function with a finally.
     await (async () => {
       const sent = draft;
       const { held } = await createComment(id, sent.trim(), replyTo?.id ?? null);
-      // Keep anything typed while it was sending: the store holds the box's latest text.
-      if ((drafts.get(id) ?? '').trim() === sent.trim()) setDraft('');
+      // Keep anything typed while it was sending, but not the sent text: the store holds the
+      // box's latest text.
+      setDraft(afterSend(getCommentDraft(id), sent));
       setReplyTo(null);
       const note = sentMessage(held, 'comment');
       if (note) Alert.alert('Comment sent', note);
@@ -136,7 +138,10 @@ export default function PostScreen() {
       .catch((failure: unknown) => {
         alertFailure('Couldn’t post your comment', failure, web);
       })
-      .finally(() => setSending(false));
+      .finally(() => {
+        sendingNow.current = false;
+        setSending(false);
+      });
   }
 
   async function sendReport() {

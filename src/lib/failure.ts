@@ -20,6 +20,8 @@ export const MISSING_TEXT = 'This needs a website update before it works in the 
 export const OFFLINE_TEXT = 'Couldn’t reach simplytk.com. Check your connection and try again.';
 export const SERVER_TEXT = 'simplytk.com had a problem with that. Try again in a moment.';
 export const SIGNED_OUT_TEXT = 'Your sign-in has expired. Sign out and back in, then try again.';
+/** A 403: signed in, but this account may not do it (a clan rule, someone else's post). */
+export const FORBIDDEN_TEXT = 'Your account can’t do that.';
 export const GENERIC_TEXT = 'Something went wrong. Try again in a moment.';
 
 /** The label of the button that opens the screen's page on the website. */
@@ -42,8 +44,13 @@ function readsAsSentence(message: string): boolean {
   return true;
 }
 
+/** A bare refusal word ("Forbidden") says nothing the fixed sentence doesn't. */
+const BARE_REFUSAL = /^(forbidden|unauthori[sz]ed|access denied|not allowed|permission denied)\.?$/i;
+
 function fromStatus(status: number): string {
-  if (status === 401 || status === 403) return SIGNED_OUT_TEXT;
+  // Only 401 means the sign-in is gone; 403 is a refusal for a signed-in student.
+  if (status === 401) return SIGNED_OUT_TEXT;
+  if (status === 403) return FORBIDDEN_TEXT;
   if (status >= 500) return SERVER_TEXT;
   return GENERIC_TEXT;
 }
@@ -60,8 +67,14 @@ export function describeFailure(failure: unknown): FailureText {
   // them unless they are a status line or point at an API path.
   if (name === 'SiteApiError') {
     const code = failure instanceof Error && 'status' in failure ? Number(failure.status) : 0;
-    if (code === 401 || code === 403) return { text: SIGNED_OUT_TEXT, missing: false };
-    if (code >= 500 || STATUS_ONLY.test(message.trim()) || /\/api\//.test(message) || !message.trim()) {
+    if (code === 401) return { text: SIGNED_OUT_TEXT, missing: false };
+    if (
+      code >= 500 ||
+      STATUS_ONLY.test(message.trim()) ||
+      /\/api\//.test(message) ||
+      !message.trim() ||
+      (code === 403 && BARE_REFUSAL.test(message.trim()))
+    ) {
       return { text: fromStatus(code), missing: false };
     }
     return { text: message.trim(), missing: false };
