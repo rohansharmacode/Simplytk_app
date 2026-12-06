@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Button, Card, Kicker } from '@/components/ui';
+import { Button, Card, Kicker, useLargeText } from '@/components/ui';
 import { Radius, Spacing, Tabular, toneColors, type Tone } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hapticCorrect, hapticFinished } from '@/lib/haptics';
@@ -29,6 +29,8 @@ export function DeckStudy({
   sample?: boolean;
 }) {
   const palette = usePalette();
+  // The summary's three numbers stack at a large text size so none of them cuts off.
+  const largeText = useLargeText();
   const [queue, setQueue] = useState<DeckCard[]>(cards);
   const [flipped, setFlipped] = useState(false);
   const [tally, setTally] = useState<Record<Grade, number>>({ again: 0, hard: 0, good: 0, easy: 0 });
@@ -60,15 +62,15 @@ export function DeckStudy({
         <Text accessibilityRole="header" style={[styles.summaryTitle, { color: palette.text }]}>
           Sitting done
         </Text>
-        <View style={styles.summaryStats}>
+        <View style={largeText ? styles.summaryStatsStacked : styles.summaryStats}>
           {[
             ['Cards', String(results.size)],
             ['Accuracy', `${accuracy}%`],
             ['Next due', due ? whenLabel(due) : 'None'],
           ].map(([label, value]) => (
-            <View key={label} style={styles.flex}>
+            <View key={label} style={largeText ? undefined : styles.flex}>
               <Kicker>{label}</Kicker>
-              <Text style={[styles.summaryValue, Tabular, { color: palette.text }]} numberOfLines={1}>
+              <Text style={[styles.summaryValue, Tabular, { color: palette.text }]} numberOfLines={largeText ? undefined : 1}>
                 {value}
               </Text>
             </View>
@@ -170,6 +172,7 @@ const styles = StyleSheet.create({
   gradeWhen: { fontSize: 12, opacity: 0.8 },
   summaryTitle: { fontSize: 22, fontWeight: '700', letterSpacing: -0.4 },
   summaryStats: { flexDirection: 'row', gap: Spacing.three },
+  summaryStatsStacked: { gap: Spacing.three },
   summaryValue: { fontSize: 24, fontWeight: '700', marginTop: 4 },
   tally: { fontSize: 13 },
 });

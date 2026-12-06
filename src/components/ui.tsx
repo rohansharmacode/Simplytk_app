@@ -13,6 +13,7 @@ import {
   Pressable,
   RefreshControl,
   StyleSheet,
+  useWindowDimensions,
   View,
   type StyleProp,
   type ViewStyle,
@@ -32,6 +33,20 @@ import { usePalette, useScheme } from '@/hooks/use-palette';
  */
 
 export type Icon = { ios: SFSymbol; android: AndroidSymbol };
+
+/**
+ * The text size from which numbers that sit side by side stack instead. React Native reports
+ * iOS's largest standard Dynamic Type size (xxxLarge) as 1.35 and Android's "Largest" as 1.3;
+ * every accessibility size is above both. Below it, iOS's xxLarge (1.24) still fits "Freezes
+ * left" in a third of the hero and "Interviews" in a quarter of a card on a 375 pt phone; at
+ * 1.3 they no longer do.
+ */
+export const LARGE_TEXT_SCALE = 1.3;
+
+/** True when the reader's text size is large enough that stat columns stack. */
+export function useLargeText() {
+  return useWindowDimensions().fontScale >= LARGE_TEXT_SCALE;
+}
 
 /** Room under the content for the floating tab bar. */
 const BOTTOM_ROOM = Platform.OS === 'web' ? 112 : Spacing.six;
@@ -316,12 +331,17 @@ export function Hero({ children, style }: { children: ReactNode; style?: StylePr
 
 /** A row of numbers along the bottom of the hero card. */
 export function HeroStats({ stats }: { stats: { value: string; label: string; color?: string }[] }) {
+  // At a large text size the columns can't hold their labels, so each number takes a line of
+  // its own with its label beside it, wrapping if it must.
+  const large = useLargeText();
   return (
-    <View style={[styles.heroStats, { borderTopColor: onHero.line }]}>
+    <View style={[styles.heroStats, large && styles.heroStatsStacked, { borderTopColor: onHero.line }]}>
       {stats.map((stat) => (
-        <View key={stat.label} style={styles.heroStat}>
+        <View key={stat.label} style={large ? styles.heroStatStacked : styles.heroStat}>
           <Text style={[styles.heroStatValue, Tabular, { color: stat.color ?? onHero.text }]}>{stat.value}</Text>
-          <Text style={[styles.heroStatLabel, { color: onHero.secondary }]} numberOfLines={1}>
+          <Text
+            style={[styles.heroStatLabel, large && styles.stackedLabel, { color: onHero.secondary }]}
+            numberOfLines={large ? undefined : 1}>
             {stat.label}
           </Text>
         </View>
@@ -475,6 +495,10 @@ export function Row({
   onPress?: () => void;
 }) {
   const palette = usePalette();
+  // At a large text size the title and subtitle wrap instead of cutting off, and the pill moves
+  // under them so it can't squeeze them.
+  const large = useLargeText();
+  const pillView = pill ? <Pill label={pill.label} tone={pill.tone ?? tone} onPress={pill.onPress ?? onPress} /> : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -483,21 +507,20 @@ export function Row({
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: palette.muted }]}>
       {leading ?? (icon ? <IconTile icon={icon} tone={tone} /> : null)}
       <View style={styles.rowText}>
-        <Text style={[styles.rowTitle, { color: palette.text }]} numberOfLines={1}>
+        <Text style={[styles.rowTitle, { color: palette.text }]} numberOfLines={large ? undefined : 1}>
           {title}
         </Text>
         {subtitle ? (
-          <Text style={[styles.rowSubtitle, { color: palette.textSecondary }]} numberOfLines={1}>
+          <Text style={[styles.rowSubtitle, { color: palette.textSecondary }]} numberOfLines={large ? undefined : 1}>
             {subtitle}
           </Text>
         ) : null}
+        {large && pillView ? <View style={styles.rowPillStacked}>{pillView}</View> : null}
       </View>
-      {pill ? (
+      {pill && !large ? (
         // Capped, so a long stage ("Online test done") at a large text size can't squeeze the
         // title and subtitle down to nothing.
-        <View style={styles.rowPill}>
-          <Pill label={pill.label} tone={pill.tone ?? tone} onPress={pill.onPress ?? onPress} />
-        </View>
+        <View style={styles.rowPill}>{pillView}</View>
       ) : null}
       {chevron ? (
         <SymbolView
@@ -852,6 +875,19 @@ const styles = StyleSheet.create({
   heroStatLabel: {
     fontSize: 12,
   },
+  heroStatsStacked: {
+    flexDirection: 'column',
+    gap: Spacing.two,
+  },
+  heroStatStacked: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: Spacing.two,
+  },
+  /** A label beside its number in a stacked stat: takes the rest of the line and wraps. */
+  stackedLabel: {
+    flex: 1,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -936,6 +972,10 @@ const styles = StyleSheet.create({
   rowPill: {
     maxWidth: '45%',
     flexShrink: 1,
+  },
+  rowPillStacked: {
+    alignSelf: 'flex-start',
+    marginTop: Spacing.one,
   },
   pill: {
     borderRadius: Radius.pill,

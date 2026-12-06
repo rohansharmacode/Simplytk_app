@@ -59,6 +59,11 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   event handlers is `useQuestionClock` in the same file.
 - A pressable `Card` with buttons inside (Star, Apply, Like) lists them in `actions` too: a
   screen reader reads the card as one element and can't reach a nested button otherwise.
+- Large text: `useLargeText()` (`src/components/ui.tsx`) is true from a font scale of 1.3
+  (Android "Largest", iOS xxxLarge and every accessibility size). Then numbers that sit side
+  by side (`HeroStats`, the applications funnel, the home glance cards, a summary's stats)
+  stack one per line, value then label, and labels wrap instead of cutting off; a `Row`'s
+  title and subtitle wrap and its pill moves under them. The default size is unchanged.
 - Tap targets are 44 pt or more. A smaller control keeps its look and makes up the rest with
   `hitSlop` (Chip 34 pt + 5 above and below, Pill 32 pt + 6).
 - A screen that isn't a scroll view (a drill's play bar, the deck) starts below the iOS

@@ -20,6 +20,7 @@ import {
   Screen,
   SectionHeader,
   Title,
+  useLargeText,
 } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -59,6 +60,8 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   // Starred openings swipe sideways, a little of the next card showing, as in Music.
   const cardWidth = Math.min(useWindowDimensions().width * 0.82, 420);
+  // Side by side, the glance cards cut off their numbers and notes at a large text size.
+  const largeText = useLargeText();
 
   useFocusEffect(
     useCallback(() => {
@@ -197,8 +200,8 @@ export default function HomeScreen() {
       </Group>
 
       <SectionHeader title="At a glance" icon={{ ios: 'chart.bar.fill', android: 'bar_chart' }} tone="green" />
-      <View style={styles.glance}>
-        <Card style={styles.glanceCard} onPress={() => router.push('/daily')}
+      <View style={largeText ? styles.glanceStacked : styles.glance}>
+        <Card style={largeText ? styles.glanceCardStacked : styles.glanceCard} onPress={() => router.push('/daily')}
           accessibilityLabel={streak ? `Streak, ${streak.week.filter((d) => d.played).length} of 7 days this week` : 'Streak'}>
           <Kicker color={palette.tint}>This week</Kicker>
           <Text style={[styles.glanceValue, Tabular, { color: palette.text }]}>
@@ -207,7 +210,7 @@ export default function HomeScreen() {
           </Text>
           {streak ? <StreakStrip streak={streak} height={30} /> : null}
         </Card>
-        <Card style={styles.glanceCard} onPress={() => router.push('/ranks?board=league')}
+        <Card style={largeText ? styles.glanceCardStacked : styles.glanceCard} onPress={() => router.push('/ranks?board=league')}
           accessibilityLabel={
             league
               ? `League, ${league.you.rank} of ${league.members.length}, ${zoneLabel(league.you.zone, league.tier)}, ${timeLeft(league.endsAt, now)}`
@@ -220,7 +223,7 @@ export default function HomeScreen() {
               <Text style={[styles.glanceUnit, { color: palette.textSecondary }]}> of {league.members.length}</Text>
             ) : null}
           </Text>
-          <Text style={[styles.glanceNote, { color: palette.textSecondary }]} numberOfLines={2}>
+          <Text style={[styles.glanceNote, { color: palette.textSecondary }]} numberOfLines={largeText ? undefined : 2}>
             {league
               ? `${zoneLabel(league.you.zone, league.tier)} · ${timeLeft(league.endsAt, now)}`
               : 'Weekly league'}
@@ -291,6 +294,12 @@ const styles = StyleSheet.create({
   },
   glanceCard: {
     flex: 1,
+    gap: Spacing.two,
+  },
+  glanceStacked: {
+    gap: Spacing.three,
+  },
+  glanceCardStacked: {
     gap: Spacing.two,
   },
   glanceValue: {
