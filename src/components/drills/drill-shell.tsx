@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { Button, Kicker } from '@/components/ui';
-import { MonoFont, Radius, Spacing, Type } from '@/constants/theme';
+import { MonoFont, Radius, Readable, Spacing, Type } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -192,7 +192,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
             style={[styles.progress, { backgroundColor: palette.tint, width: `${fraction * 100}%` }]}
           />
         </View>
-        <View key={run} style={styles.flex}>
+        <View key={run} style={[styles.flex, Readable]}>
           {children({ addPoint, losePoint, problems: log.session?.problems ?? null, answer, answerWaitMs: waitMs })}
         </View>
       </View>
@@ -202,7 +202,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
         <ResultCard

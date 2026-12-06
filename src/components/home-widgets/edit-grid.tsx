@@ -29,6 +29,7 @@ import {
   nearestIndex,
   WIDGETS,
   type Frame,
+  type GridColumns,
   type LayoutItem,
   type WidgetSize,
 } from '@/lib/home-widgets/layout';
@@ -51,18 +52,22 @@ const orderOf = (items: LayoutItem[]) => items.map((item) => item.id).join('|');
 
 /**
  * Home in edit mode: every card as a tile of the same height, in Home's order and widths
- * (small two to a row, large the full width). Hold a tile and drag it: it follows the finger
+ * (on a phone small two to a row and large the full width; on a wide window four small or two
+ * large to a row). Hold a tile and drag it: it follows the finger
  * 1:1, the others make room, and it settles into place on release. Each tile also has a
  * remove button, a size toggle and screen reader actions to move it without dragging.
  */
 export function EditGrid({
   items,
+  columns,
   onMove,
   onRemove,
   onResize,
   onDragging,
 }: {
   items: LayoutItem[];
+  /** Home's columns, so a card lands where Home will draw it. */
+  columns: GridColumns;
   onMove: (from: number, to: number) => void;
   onRemove: (id: string) => void;
   onResize: (id: string, size: WidgetSize) => void;
@@ -73,7 +78,7 @@ export function EditGrid({
   const { fontScale } = useWindowDimensions();
   // Room for the icon, two lines of title and the corner buttons, growing with the text size.
   const rowHeight = Math.round(70 + 40 * Math.min(fontScale, 2.5));
-  const grid = { width, rowHeight, gap: GAP };
+  const grid = { width, rowHeight, gap: GAP, columns };
 
   const [drag, setDrag] = useState<Drag | null>(null);
   // The gesture's callbacks can outlive a render, so they read the latest values from here.

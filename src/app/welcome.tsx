@@ -131,7 +131,7 @@ export default function WelcomeScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.background }]}>
-      <View style={[styles.top, { paddingTop: insets.top + Spacing.two }]}>
+      <View style={[styles.top, styles.column, { paddingTop: insets.top + Spacing.two }]}>
         <View style={styles.topSide} />
         <StepProgress index={index} count={steps.length} />
         <View style={[styles.topSide, styles.topRight]}>
@@ -151,7 +151,7 @@ export default function WelcomeScreen() {
 
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingBottom: Spacing.six }]}
+        contentContainerStyle={[styles.content, styles.column, { paddingBottom: Spacing.six }]}
         showsVerticalScrollIndicator={false}>
         <Animated.View key={step} entering={direction === 'forward' ? forward : backward} style={styles.step}>
           <View style={styles.heading}>
@@ -255,7 +255,7 @@ export default function WelcomeScreen() {
         </Animated.View>
       </ScrollView>
 
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + Spacing.three}]}>
+      <View style={[styles.bottom, styles.column, { paddingBottom: insets.bottom + Spacing.three }]}>
         {index > 0 ? (
           <PressableScale
             accessibilityRole="button"
@@ -307,7 +307,10 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.five,
-    // A comfortable reading width on a tablet, centred.
+  },
+  // A comfortable reading width on a tablet, centred: the progress, the steps and the buttons
+  // line up in one column, so Continue never stretches across an iPad.
+  column: {
     width: '100%',
     maxWidth: 560,
     alignSelf: 'center',

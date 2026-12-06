@@ -14,7 +14,7 @@ import {
   partStyles,
 } from '@/components/drills/numerical-reasoning-parts';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -124,7 +124,7 @@ export function NumericalReasoningDrill() {
         />
         <ScrollView
           key={index}
-          contentContainerStyle={[styles.play, { paddingBottom: Spacing.six + insets.bottom }]}
+          contentContainerStyle={[styles.play, { paddingBottom: Spacing.six + insets.bottom }, Readable]}
           contentInsetAdjustmentBehavior="never">
           <NumericalTableView table={problem.table} />
           <Text style={[partStyles.question, { color: palette.text }]} accessibilityRole="header">
@@ -163,7 +163,7 @@ export function NumericalReasoningDrill() {
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={partStyles.content}
+      contentContainerStyle={[partStyles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' ? (
         <ResultCard

@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
 
@@ -89,7 +89,7 @@ export function Lobby({
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {result ? (
         <ResultCard

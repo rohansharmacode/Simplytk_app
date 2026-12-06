@@ -18,7 +18,7 @@ import {
 import { useQuizRun } from '@/components/drills/probability-run';
 import { Text } from '@/components/text';
 import { Card } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Readable, Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore } from '@/lib/best-scores';
 import {
@@ -76,7 +76,7 @@ export function ProbabilityDrill({ mode = PROBABILITY_STANDARD }: { mode?: Proba
           urgent={perQuestion && quiz.left <= 10}
         />
         {quiz.examRun ? <ExamBanner departures={quiz.departures} /> : null}
-        <ScrollView contentContainerStyle={partStyles.board} contentInsetAdjustmentBehavior="automatic">
+        <ScrollView contentContainerStyle={[partStyles.board, Readable]} contentInsetAdjustmentBehavior="automatic">
           <View style={styles.prompt}>
             <Text style={[styles.question, { color: palette.text }]} accessibilityRole="header">
               {problem.prompt}
@@ -110,7 +110,7 @@ export function ProbabilityDrill({ mode = PROBABILITY_STANDARD }: { mode?: Proba
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={partStyles.content}
+      contentContainerStyle={[partStyles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
         <ResultCard

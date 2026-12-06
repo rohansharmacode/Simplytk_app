@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RunSection, RunShell, RunStatus, type Run } from '@/components/drills/motion-shell';
 import { Text } from '@/components/text';
 import { Button } from '@/components/ui';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { countdownClock } from '@/lib/drills/motion';
 import {
@@ -241,7 +241,7 @@ function SituationalRun({ run }: { run: Run }) {
         valueLabel="Time left"
         fraction={remaining / SITUATIONAL_DURATION}
       />
-      <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.play}>
+      <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.play, Readable]}>
         <Text style={[styles.scenario, { color: palette.text }]}>{item.scenario}</Text>
         <Text style={[styles.caption, { color: palette.textSecondary }]} accessibilityLiveRegion="polite">
           {rankPrompt(order.length).toUpperCase()}

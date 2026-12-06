@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
-import { MonoFont, Radius, Spacing, Tabular } from '@/constants/theme';
+import { MonoFont, Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -173,7 +173,7 @@ export function WonderlicStyleTestDrill() {
             {sprintClock(secondsLeft)}
           </Text>
         </View>
-        <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.board, { paddingBottom: Spacing.six + insets.bottom }]}>
+        <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.board, { paddingBottom: Spacing.six + insets.bottom }, Readable]}>
           {examRun ? (
             <View style={styles.banner} accessibilityLiveRegion="polite">
               <Text style={[styles.note, { color: departures > 0 ? palette.warning : palette.textSecondary }]}>
@@ -223,7 +223,7 @@ export function WonderlicStyleTestDrill() {
     <ScrollView
       ref={scroll}
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'finished' && result ? (
         <ResultCard

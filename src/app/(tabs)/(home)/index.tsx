@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { GestureScrollView } from '@/components/gesture-scroll-view';
 import { EditGrid } from '@/components/home-widgets/edit-grid';
@@ -10,6 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { refreshDaily, useDaily } from '@/lib/daily/store';
 import {
   defaultLayout,
+  gridColumns,
   moveWidget,
   packRows,
   removeWidget,
@@ -23,6 +24,9 @@ import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
 import { loadStars, useStars } from '@/lib/stars';
 import { daysLeft, upcomingStarred } from '@/lib/tracker/openings';
+
+/** Between cards side by side, as in the edit grid. */
+const GAP = Spacing.three;
 
 function greeting(now: Date) {
   const hour = Number(now.toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/London' }));
@@ -77,6 +81,8 @@ export default function HomeScreen() {
   const [dragging, setDragging] = useState(false);
   // Side by side, small cards cut off their numbers and notes at a large text size.
   const largeText = useLargeText();
+  // Four columns on a wide window (an iPad in full screen), two on a phone or in a narrow split.
+  const columns = gridColumns(useWindowDimensions().width);
 
   useFocusEffect(
     useCallback(() => {
@@ -119,7 +125,7 @@ export default function HomeScreen() {
         {editItems.length === 0 ? (
           <Empty title="Home is empty" body="Add a card for anything you use often." />
         ) : (
-          <EditGrid items={editItems} onMove={moveShown} onRemove={removeCard} onResize={resizeCard} onDragging={setDragging} />
+          <EditGrid items={editItems} columns={columns} onMove={moveShown} onRemove={removeCard} onResize={resizeCard} onDragging={setDragging} />
         )}
         <View style={styles.editActions}>
           <Button label="Add widget" onPress={() => router.push('/home-widgets')} />
@@ -175,21 +181,28 @@ export default function HomeScreen() {
           action={<Button variant="secondary" label="Edit Home" onPress={startEditing} />}
         />
       ) : (
-        packRows(items).map((row) => {
+        packRows(items, columns).map((row) => {
           const first = items[row[0]];
-          if (first.size === 'large') return <HomeWidget key={first.id} id={first.id} size="large" data={data} />;
-          // Small cards two to a row; at a large text size each takes the full width.
+          const span = (index: number) => (items[index].size === 'large' ? 2 : 1);
+          const used = row.reduce((sum, index) => sum + span(index), 0);
+          // Each card is `span` columns and the gaps between them wide, as in the edit grid.
+          const width = (n: number) => ({ flexGrow: n, flexShrink: 1, flexBasis: (n - 1) * GAP });
+          // A card that fills its row alone (a large one on a phone) needs no row around it.
+          if (row.length === 1 && used === columns) return <HomeWidget key={first.id} id={first.id} size={first.size} data={data} />;
+          // At a large text size each card takes the full width: side by side they cut off their numbers.
           if (largeText) {
-            return row.map((index) => <HomeWidget key={items[index].id} id={items[index].id} size="small" data={data} />);
+            return row.map((index) => <HomeWidget key={items[index].id} id={items[index].id} size={items[index].size} data={data} />);
           }
           return (
-            <View key={row.map((index) => items[index].id).join('+')} style={styles.pair}>
+            <View key={row.map((index) => items[index].id).join('+')} style={styles.row}>
               {row.map((index) => (
-                <View key={items[index].id} style={styles.half}>
-                  <HomeWidget id={items[index].id} size="small" data={data} />
+                // On a wide window a cell also clips what scrolls sideways (Starred), so its next
+                // card peeks at the cell's edge instead of running into the gap.
+                <View key={items[index].id} style={[styles.cell, width(span(index)), columns > 2 && styles.clip]}>
+                  <HomeWidget id={items[index].id} size={items[index].size} data={data} />
                 </View>
               ))}
-              {row.length === 1 ? <View style={styles.half} /> : null}
+              {used < columns ? <View style={[styles.cell, width(columns - used)]} /> : null}
             </View>
           );
         })
@@ -199,13 +212,15 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  pair: {
+  row: {
     flexDirection: 'row',
-    gap: Spacing.three,
+    gap: GAP,
   },
-  half: {
-    flex: 1,
+  cell: {
     minWidth: 0,
+  },
+  clip: {
+    overflow: 'hidden',
   },
   editActions: {
     gap: Spacing.three,

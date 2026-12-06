@@ -11,7 +11,7 @@ import {
 } from '@/components/drills/inductive-shell';
 import { ShapeArt } from '@/components/drills/inductive-tile';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import {
@@ -314,7 +314,7 @@ function Board({ run }: { run: ItemRun }) {
       />
       <ScrollView
         key={tally.answered}
-        contentContainerStyle={[styles.content, { paddingBottom: Spacing.six + insets.bottom }]}>
+        contentContainerStyle={[styles.content, { paddingBottom: Spacing.six + insets.bottom }, Readable]}>
         <Strip panels={item.panels} width={width} />
         <Text style={[styles.prompt, { color: palette.textSecondary }]}>Which comes fifth?</Text>
         <Options item={item} width={width} onPick={(id) => answer(id)} />

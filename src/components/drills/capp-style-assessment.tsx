@@ -25,7 +25,7 @@ import {
 } from '@/components/drills/numerical-reasoning-parts';
 import { NumericalBarChart, NumericalTableView } from '@/components/drills/numerical-reasoning-table';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -222,7 +222,7 @@ export function CappStyleAssessmentDrill() {
         <ScrollView
           key={index}
           style={styles.flex}
-          contentContainerStyle={styles.play}
+          contentContainerStyle={[styles.play, Readable]}
           contentInsetAdjustmentBehavior="never"
           keyboardShouldPersistTaps="handled">
           <Text style={[partStyles.note, Tabular, { color: palette.textSecondary }]}>
@@ -351,7 +351,7 @@ export function CappStyleAssessmentDrill() {
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={partStyles.content}
+      contentContainerStyle={[partStyles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' ? (
         <ResultCard

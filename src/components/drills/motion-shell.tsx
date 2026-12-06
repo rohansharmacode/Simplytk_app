@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { Kicker } from '@/components/ui';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -75,7 +75,7 @@ export function RunShell({ slug, intro, rules, resultLabel, format = String, exa
   if (phase === 'playing') {
     return (
       <View key={run} style={[styles.flex, { backgroundColor: palette.background }]}>
-        {children({ finish })}
+        <View style={[styles.flex, Readable]}>{children({ finish })}</View>
       </View>
     );
   }
@@ -83,7 +83,7 @@ export function RunShell({ slug, intro, rules, resultLabel, format = String, exa
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
         <ResultCard

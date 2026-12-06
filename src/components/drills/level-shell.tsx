@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
 import { Button } from '@/components/ui';
-import { Spacing, Tabular, Type } from '@/constants/theme';
+import { Readable, Spacing, Tabular, Type } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useSiteScore } from '@/hooks/use-site-score';
@@ -97,6 +97,7 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
       <ScrollView
         key={run}
         style={{ backgroundColor: palette.background }}
+        contentContainerStyle={Readable}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled">
         {children({ finish })}
@@ -107,7 +108,7 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
         <ResultCard

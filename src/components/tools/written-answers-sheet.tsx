@@ -3,7 +3,7 @@ import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Readable, Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 
 /**
@@ -56,7 +56,7 @@ export function WrittenAnswersSheet({
               <Text style={[styles.done, { color: palette.tint }]}>Done</Text>
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          <ScrollView contentContainerStyle={[styles.body, Readable]} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
         </View>

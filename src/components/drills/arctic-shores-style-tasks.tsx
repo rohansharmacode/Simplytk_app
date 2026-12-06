@@ -16,7 +16,7 @@ import { TeamSalesTask } from '@/components/drills/arctic/arctic-team-sales';
 import { TicketsTask } from '@/components/drills/arctic/arctic-tickets';
 import { TokenSearchTask } from '@/components/drills/arctic/arctic-token-search';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -115,7 +115,7 @@ export function ArcticShoresStyleTasksDrill() {
         <ScrollView
           style={styles.flex}
           // Below the bar already, so only the home indicator is left to clear.
-          contentContainerStyle={[styles.playing, { paddingBottom: Spacing.six + insets.bottom }]}>
+          contentContainerStyle={[styles.playing, { paddingBottom: Spacing.six + insets.bottom }, Readable]}>
           <View style={styles.column}>
             <TaskView key={task.key} session={session} onDone={finishTask} />
           </View>
@@ -129,7 +129,7 @@ export function ArcticShoresStyleTasksDrill() {
       // A new key per screen, so each brief and the result open at the top.
       key={`${phase}-${index}`}
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       <View style={styles.column}>
         {phase === 'ready' ? (

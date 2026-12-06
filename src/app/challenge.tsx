@@ -137,51 +137,54 @@ export default function ChallengeScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: palette.background }}>
-      {phase.kind === 'playing' ? (
-        <Run
-          problems={phase.problems}
-          number={phase.number}
-          onFinish={(events) => void finish(phase.sessionId, phase.problems, phase.number, events)}
-        />
-      ) : (
-        <View style={styles.page}>
-          <CloseButton onPress={() => router.back()} />
-          {phase.kind === 'loading' || phase.kind === 'submitting' ? <Loading /> : null}
-          {phase.kind === 'unavailable' ? (
-            <View style={styles.message}>
-              <Text style={[styles.messageText, { color: palette.text }]}>{phase.reason}</Text>
-              {phase.retry ? (
+      {/* One column on an iPad, so the keypad and choices keep a phone's reach. */}
+      <View style={styles.column}>
+        {phase.kind === 'playing' ? (
+          <Run
+            problems={phase.problems}
+            number={phase.number}
+            onFinish={(events) => void finish(phase.sessionId, phase.problems, phase.number, events)}
+          />
+        ) : (
+          <View style={styles.page}>
+            <CloseButton onPress={() => router.back()} />
+            {phase.kind === 'loading' || phase.kind === 'submitting' ? <Loading /> : null}
+            {phase.kind === 'unavailable' ? (
+              <View style={styles.message}>
+                <Text style={[styles.messageText, { color: palette.text }]}>{phase.reason}</Text>
+                {phase.retry ? (
+                  <Button
+                    label="Try again"
+                    onPress={() => {
+                      setPhase({ kind: 'loading' });
+                      setAttempt((n) => n + 1);
+                    }}
+                  />
+                ) : null}
+                {phase.web ? (
+                  <Button
+                    label="Practise a drill"
+                    onPress={() => {
+                      router.back();
+                      router.push('/drills');
+                    }}
+                  />
+                ) : null}
+              </View>
+            ) : null}
+            {phase.kind === 'unsaved' ? (
+              <View style={styles.message}>
+                <Text style={[styles.messageText, { color: palette.text }]}>{phase.reason}</Text>
                 <Button
                   label="Try again"
-                  onPress={() => {
-                    setPhase({ kind: 'loading' });
-                    setAttempt((n) => n + 1);
-                  }}
+                  onPress={() => void finish(phase.sessionId, phase.problems, phase.number, phase.events)}
                 />
-              ) : null}
-              {phase.web ? (
-                <Button
-                  label="Practise a drill"
-                  onPress={() => {
-                    router.back();
-                    router.push('/drills');
-                  }}
-                />
-              ) : null}
-            </View>
-          ) : null}
-          {phase.kind === 'unsaved' ? (
-            <View style={styles.message}>
-              <Text style={[styles.messageText, { color: palette.text }]}>{phase.reason}</Text>
-              <Button
-                label="Try again"
-                onPress={() => void finish(phase.sessionId, phase.problems, phase.number, phase.events)}
-              />
-            </View>
-          ) : null}
-          {phase.kind === 'done' ? <Finished result={phase.result} problems={phase.problems} number={phase.number} /> : null}
-        </View>
-      )}
+              </View>
+            ) : null}
+            {phase.kind === 'done' ? <Finished result={phase.result} problems={phase.problems} number={phase.number} /> : null}
+          </View>
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -547,6 +550,12 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 15,
     fontWeight: '500',
+  },
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 560,
+    alignSelf: 'center',
   },
   flex: {
     flex: 1,

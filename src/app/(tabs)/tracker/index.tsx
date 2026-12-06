@@ -22,7 +22,7 @@ import { OpeningCard } from '@/components/opening-card';
 import { StatTiles } from '@/components/progress-panels';
 import { Text, TextInput } from '@/components/text';
 import { Chip, ChipFace, Empty, GlassButton, Loading, Segmented, Title } from '@/components/ui';
-import { Spacing, Type } from '@/constants/theme';
+import { Readable, Spacing, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hideSplash } from '@/lib/splash';
 import { loadStars, useStars } from '@/lib/stars';
@@ -542,7 +542,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
   return (
     <FlatList
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.list}
+      contentContainerStyle={[styles.list, Readable]}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"

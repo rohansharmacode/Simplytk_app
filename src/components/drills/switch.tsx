@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Lobby, RunBar, type FrameResult } from '@/components/drills/sequences-frame';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
@@ -130,7 +130,7 @@ function Board({ run, remaining, onPick }: { run: SwitchRun; remaining: number; 
         ]}
       />
       <ScrollView
-        contentContainerStyle={[styles.board, { paddingBottom: Math.max(insets.bottom, Spacing.four) }]}
+        contentContainerStyle={[styles.board, { paddingBottom: Math.max(insets.bottom, Spacing.four) }, Readable]}
         contentInsetAdjustmentBehavior="never">
         <View style={styles.chain}>
           <SymbolRow symbols={puzzle.input} label="Input row" />

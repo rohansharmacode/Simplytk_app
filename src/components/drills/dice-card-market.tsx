@@ -14,6 +14,7 @@ import {
   Stepper,
 } from '@/components/drills/make-market-parts';
 import { Text } from '@/components/text';
+import { Readable } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
@@ -189,7 +190,7 @@ export function MarketGame({ kind }: { kind: MarketGameKind }) {
           ]}
           fraction={deciding ? secondsLeft / settings.seconds : undefined}
         />
-        <ScrollView style={s.flex} contentContainerStyle={s.play}>
+        <ScrollView style={s.flex} contentContainerStyle={[s.play, Readable]}>
           <AssetTiles
             faces={(deciding ? round.faces : round.values).map((face) => (face === null ? null : config.renderFace(face)))}
             highlight={deciding ? undefined : round.faces.map((face) => face === null)}

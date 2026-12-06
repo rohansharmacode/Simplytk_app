@@ -3,7 +3,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { Button, Card, Kicker } from '@/components/ui';
-import { Spacing, Tabular } from '@/constants/theme';
+import { Readable, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { accuracy, correctAnswerText, formatDuration, type Exercise, type LessonOutcome } from '@/lib/learn/engine';
 import { finishHeadline } from '@/lib/learn/wording';
@@ -45,7 +45,7 @@ export function LessonFinish({
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: palette.background }]}>
-      <ScrollView contentContainerStyle={styles.body}>
+      <ScrollView contentContainerStyle={[styles.body, Readable]}>
         <View style={styles.head}>
           <Kicker>{review ? 'Review' : title}</Kicker>
           <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>

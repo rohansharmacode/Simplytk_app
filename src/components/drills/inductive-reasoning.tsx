@@ -11,7 +11,7 @@ import {
 } from '@/components/drills/inductive-shell';
 import { InductiveTileGrid } from '@/components/drills/inductive-tile';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import {
@@ -134,7 +134,7 @@ function Board({ run }: { run: ItemRun }) {
         remaining={remaining}
         total={INDUCTIVE_DURATION}
       />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Spacing.six + insets.bottom }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Spacing.six + insets.bottom }, Readable]}>
         <Text style={[styles.prompt, { color: palette.textSecondary }]}>Find the odd one out.</Text>
         <InductiveTileGrid
           key={shown}

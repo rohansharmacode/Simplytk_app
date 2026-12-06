@@ -1,5 +1,7 @@
 import type { Href } from 'expo-router';
 
+import { isWide } from '@/lib/adaptive';
+
 import { FEATURE_SECTIONS, featureShown, type Feature, type FeatureIcon } from './catalogue';
 
 /**
@@ -241,45 +243,60 @@ export function visibleItems(layout: HomeLayout, os: string, known: ReadonlyMap<
 }
 
 /**
- * Rows as Home draws them: a large card alone, small cards two to a row in order. A small card
- * followed by a large one sits alone, at half width.
+ * Columns in Home's grid: two on a phone, four on a wide window (an iPad in full screen). A small
+ * card takes one column and a large one two, so a phone shows small cards two to a row and large
+ * ones at full width, and a wide window four small or two large to a row.
  */
-export function packRows(items: readonly LayoutItem[]): number[][] {
+export type GridColumns = 2 | 4;
+
+export function gridColumns(windowWidth: number): GridColumns {
+  return isWide(windowWidth) ? 4 : 2;
+}
+
+function spanOf(size: WidgetSize): number {
+  return size === 'large' ? 2 : 1;
+}
+
+/**
+ * Rows as Home draws them, filled in order: a card that does not fit in what is left of a row
+ * starts the next one. On a phone that is a large card alone and small cards two to a row, and a
+ * small card followed by a large one sits alone, at half width.
+ */
+export function packRows(items: readonly LayoutItem[], columns: GridColumns = 2): number[][] {
   const rows: number[][] = [];
-  let open: number[] | null = null;
+  let used: number = columns;
   items.forEach((item, index) => {
-    if (item.size === 'large') {
-      open = null;
-      rows.push([index]);
-    } else if (open) {
-      open.push(index);
-      open = null;
-    } else {
-      open = [index];
-      rows.push(open);
+    const span = spanOf(item.size);
+    if (used + span > columns) {
+      rows.push([]);
+      used = 0;
     }
+    rows[rows.length - 1].push(index);
+    used += span;
   });
   return rows;
 }
 
 export type Frame = { x: number; y: number; width: number; height: number };
 
+export type Grid = { width: number; rowHeight: number; gap: number; columns?: GridColumns };
+
 /**
  * Where each card sits in the edit grid, where every row is `rowHeight` tall: the positions the
  * drag animates between. Returns one frame per item, in the items' order, and the grid's height.
  */
-export function gridFrames(
-  items: readonly LayoutItem[],
-  { width, rowHeight, gap }: { width: number; rowHeight: number; gap: number },
-): { frames: Frame[]; height: number } {
-  const half = (width - gap) / 2;
+export function gridFrames(items: readonly LayoutItem[], { width, rowHeight, gap, columns = 2 }: Grid): { frames: Frame[]; height: number } {
+  const column = (width - gap * (columns - 1)) / columns;
   const frames: Frame[] = new Array(items.length);
-  const rows = packRows(items);
+  const rows = packRows(items, columns);
   rows.forEach((row, rowIndex) => {
     const y = rowIndex * (rowHeight + gap);
-    row.forEach((index, column) => {
-      const large = items[index].size === 'large';
-      frames[index] = { x: large ? 0 : column * (half + gap), y, width: large ? width : half, height: rowHeight };
+    let x = 0;
+    row.forEach((index) => {
+      const span = spanOf(items[index].size);
+      const cardWidth = span * column + (span - 1) * gap;
+      frames[index] = { x, y, width: cardWidth, height: rowHeight };
+      x += cardWidth + gap;
     });
   });
   return { frames, height: rows.length ? rows.length * (rowHeight + gap) - gap : 0 };
@@ -289,11 +306,7 @@ export function gridFrames(
  * For a card picked up at `from`: the centre it would land on if dropped at each index. The
  * drag compares the finger with these to find where the card goes.
  */
-export function dropCentres(
-  items: readonly LayoutItem[],
-  from: number,
-  grid: { width: number; rowHeight: number; gap: number },
-): { x: number; y: number }[] {
+export function dropCentres(items: readonly LayoutItem[], from: number, grid: Grid): { x: number; y: number }[] {
   const layout: HomeLayout = { version: LAYOUT_VERSION, items: [...items] };
   return items.map((_, to) => {
     const moved = moveWidget(layout, from, to).items;

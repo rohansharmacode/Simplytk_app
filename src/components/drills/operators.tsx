@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ItemRunShell, RunStatus, type ItemRun } from '@/components/drills/inductive-shell';
 import { ShapeArt } from '@/components/drills/inductive-tile';
 import { Text } from '@/components/text';
-import { MonoFont, Radius, Spacing } from '@/constants/theme';
+import { MonoFont, Radius, Readable, Spacing } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import {
@@ -186,7 +186,7 @@ function Board({ run }: { run: ItemRun }) {
         remaining={remaining}
         total={OPERATOR_DURATION}
       />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Spacing.six + insets.bottom }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Spacing.six + insets.bottom }, Readable]}>
         <View style={styles.legend} accessibilityLabel="The operators">
           {puzzle.legend.map((entry) => (
             <View key={entry.letter} style={styles.legendRow} accessible accessibilityLabel={`${entry.letter}: ${entry.description}`}>

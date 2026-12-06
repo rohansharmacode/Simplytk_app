@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ResultCard } from '@/components/drills/result-card';
 import { BATTERY_GAMES } from '@/components/drills/battery-games';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -103,7 +103,7 @@ export function BatteryRun({ slug, intro, strongRun, games }: Props) {
         <ScrollView
           key={index}
           style={styles.flex}
-          contentContainerStyle={[styles.board, { paddingBottom: Spacing.six + insets.bottom }]}
+          contentContainerStyle={[styles.board, { paddingBottom: Spacing.six + insets.bottom }, Readable]}
           keyboardShouldPersistTaps="handled">
           <Game onDone={finishGame} seconds={game.seconds} />
         </ScrollView>
@@ -114,7 +114,7 @@ export function BatteryRun({ slug, intro, strongRun, games }: Props) {
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'intro' ? (
         <>

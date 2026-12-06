@@ -5,6 +5,7 @@ import {
   defaultLayout,
   dropCentres,
   featureTarget,
+  gridColumns,
   gridFrames,
   LAYOUT_VERSION,
   moveWidget,
@@ -203,5 +204,56 @@ describe('the grid', () => {
     expect(nearestIndex(centres, 60, 30)).toBe(0);
     expect(nearestIndex(centres, 230, 310)).toBe(4);
     expect(nearestIndex([], 0, 0)).toBe(-1);
+  });
+});
+
+describe('the grid on a wide window', () => {
+  const grid = { width: 630, rowHeight: 80, gap: 10, columns: 4 as const };
+
+  it('has four columns from an iPad in full screen, two on a phone or a narrow split', () => {
+    expect(gridColumns(393)).toBe(2);
+    expect(gridColumns(507)).toBe(2);
+    expect(gridColumns(699)).toBe(2);
+    expect(gridColumns(700)).toBe(4);
+    expect(gridColumns(834)).toBe(4);
+    expect(gridColumns(1194)).toBe(4);
+  });
+
+  it('puts four small or two large cards to a row', () => {
+    // daily, attention | deck, week, league | starred
+    expect(packRows(defaultLayout().items, 4)).toEqual([[0, 1], [2, 3, 4], [5]]);
+    expect(
+      packRows(
+        [
+          { id: 'a', size: 'small' },
+          { id: 'b', size: 'small' },
+          { id: 'c', size: 'small' },
+          { id: 'd', size: 'large' },
+          { id: 'e', size: 'small' },
+        ],
+        4,
+      ),
+    ).toEqual([[0, 1, 2], [3, 4]]);
+  });
+
+  it('places each card in quarter or half widths', () => {
+    const { frames, height } = gridFrames(defaultLayout().items, grid);
+    // Columns are (630 - 3 * 10) / 4 = 150 wide; a large card is two of them and the gap.
+    expect(frames[0]).toEqual({ x: 0, y: 0, width: 310, height: 80 });
+    expect(frames[1]).toEqual({ x: 320, y: 0, width: 310, height: 80 });
+    expect(frames[2]).toEqual({ x: 0, y: 90, width: 310, height: 80 });
+    expect(frames[3]).toEqual({ x: 320, y: 90, width: 150, height: 80 });
+    expect(frames[4]).toEqual({ x: 480, y: 90, width: 150, height: 80 });
+    expect(frames[5]).toEqual({ x: 0, y: 180, width: 310, height: 80 });
+    expect(height).toBe(3 * 80 + 2 * 10);
+  });
+
+  it('works out drops with the same columns it draws', () => {
+    const items = defaultLayout().items;
+    // League (small, index 4) dragged to the top lands in the first quarter.
+    const centres = dropCentres(items, 4, grid);
+    expect(centres[0]).toEqual({ x: 75, y: 40 });
+    expect(centres[4]).toEqual({ x: 480 + 75, y: 90 + 40 });
+    expect(nearestIndex(centres, 70, 30)).toBe(0);
   });
 });

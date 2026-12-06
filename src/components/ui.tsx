@@ -23,8 +23,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { PressableScale } from '@/components/pressable-scale';
 import { CenteredText, Text } from '@/components/text';
-import { cardShadow, Press, Radius, Spacing, Tabular, type Tone, toneColors, Type } from '@/constants/theme';
+import { cardShadow, Press, Radius, Readable, Spacing, Tabular, type Tone, toneColors, Type } from '@/constants/theme';
 import { usePalette, useScheme } from '@/hooks/use-palette';
+import { isWide } from '@/lib/adaptive';
 import { hapticSelect } from '@/lib/haptics';
 
 /**
@@ -49,6 +50,11 @@ export const LARGE_TEXT_SCALE = 1.3;
 /** True when the reader's text size is large enough that stat columns stack. */
 export function useLargeText() {
   return useWindowDimensions().fontScale >= LARGE_TEXT_SCALE;
+}
+
+/** True on a wide window (an iPad in full screen); follows Split View and rotation as they happen. */
+export function useWideWindow() {
+  return isWide(useWindowDimensions().width);
 }
 
 /** Room under the content for the floating tab bar. */
@@ -99,7 +105,7 @@ export function Screen({
     <KeyboardRoom>
       <ScrollComponent
         style={{ flex: 1, backgroundColor: palette.background }}
-        contentContainerStyle={[styles.content, { paddingTop: topPad + Spacing.three, paddingBottom: BOTTOM_ROOM }]}
+        contentContainerStyle={[styles.content, Readable, { paddingTop: topPad + Spacing.three, paddingBottom: BOTTOM_ROOM }]}
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         scrollEnabled={scrollEnabled}
@@ -136,7 +142,7 @@ export function Screen({
         {footer ? (
           // A pushed screen has no tab bar under the footer, so it keeps clear of the home indicator.
           <View style={{ paddingBottom: Platform.OS === 'web' ? 96 : insets.bottom, backgroundColor: palette.surface }}>
-            {footer}
+            <View style={Readable}>{footer}</View>
           </View>
         ) : null}
       </View>

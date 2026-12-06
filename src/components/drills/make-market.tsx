@@ -15,6 +15,7 @@ import {
 } from '@/components/drills/make-market-parts';
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { Text, TextInput } from '@/components/text';
+import { Readable } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
@@ -166,7 +167,7 @@ export function MakeMarketDrill() {
         <KeyboardRoom>
           <ScrollView
             style={s.flex}
-            contentContainerStyle={s.play}
+            contentContainerStyle={[s.play, Readable]}
             keyboardShouldPersistTaps="handled"
             automaticallyAdjustKeyboardInsets>
             <View style={s.centre}>

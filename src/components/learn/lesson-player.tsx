@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ExerciseView } from '@/components/learn/exercise-views';
 import { Text } from '@/components/text';
 import { Button, Kicker } from '@/components/ui';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hapticCorrect, hapticWrong } from '@/lib/haptics';
 import {
@@ -107,7 +107,7 @@ export function LessonPlayer({
           </Text>
         </View>
 
-        <ScrollView style={styles.flex} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView style={styles.flex} contentContainerStyle={[styles.body, Readable]} keyboardShouldPersistTaps="handled">
           {stage === 'teach' && teach ? (
             <View style={styles.gap}>
               <Kicker>Learn</Kicker>
@@ -165,7 +165,7 @@ export function LessonPlayer({
             <View style={styles.gap} accessibilityLiveRegion="polite">
               <ScrollView
                 style={[styles.verdict, { backgroundColor: checked.correct ? palette.successSoft : palette.dangerSoft }]}
-                contentContainerStyle={styles.verdictBody}>
+                contentContainerStyle={[styles.verdictBody, Readable]}>
                 <Text style={[styles.verdictTitle, { color: checked.correct ? palette.success : palette.danger }]}>
                   {checked.correct ? 'Correct' : 'Incorrect'}
                 </Text>

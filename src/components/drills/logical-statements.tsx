@@ -17,7 +17,7 @@ import {
 import { useQuizRun } from '@/components/drills/probability-run';
 import { Text } from '@/components/text';
 import { Card } from '@/components/ui';
-import { Spacing, Tabular } from '@/constants/theme';
+import { Readable, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore } from '@/lib/best-scores';
 import { LOGIC_COPY, LOGIC_EXAMPLE, LOGIC_REVEAL_MS, logicSummary } from '@/lib/drills/logical-statements';
@@ -66,7 +66,7 @@ export function LogicalStatementsDrill() {
           fraction={quiz.fraction}
         />
         {quiz.examRun ? <ExamBanner departures={quiz.departures} /> : null}
-        <ScrollView contentContainerStyle={partStyles.board} contentInsetAdjustmentBehavior="automatic">
+        <ScrollView contentContainerStyle={[partStyles.board, Readable]} contentInsetAdjustmentBehavior="automatic">
           <Statements item={item} />
           <View style={partStyles.options} accessibilityLabel="Your verdict">
             {item.options.map((label) => (
@@ -98,7 +98,7 @@ export function LogicalStatementsDrill() {
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={partStyles.content}
+      contentContainerStyle={[partStyles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
         <ResultCard

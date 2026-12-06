@@ -12,7 +12,7 @@ import type { PymetricsGameProps } from '@/components/drills/pymetrics/pymetrics
 import { PymetricsStop } from '@/components/drills/pymetrics/pymetrics-stop';
 import { PymetricsTowers } from '@/components/drills/pymetrics/pymetrics-towers';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -114,7 +114,7 @@ export function PymetricsStyleGamesDrill() {
       <ScrollView
         key={index}
         style={{ backgroundColor: palette.background }}
-        contentContainerStyle={styles.play}
+        contentContainerStyle={[styles.play, Readable]}
         contentInsetAdjustmentBehavior="automatic"
         alwaysBounceVertical={false}>
         <View style={styles.playHeader}>
@@ -131,7 +131,7 @@ export function PymetricsStyleGamesDrill() {
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'ready' ? (
         <View style={styles.intro}>

@@ -1,5 +1,7 @@
 import { Platform, type TextStyle } from 'react-native';
 
+import { READABLE_WIDTH } from '@/lib/adaptive';
+
 /**
  * simplytk.com's own palette in both schemes (its CSS tokens, converted from oklch to sRGB),
  * so the app and the website look like one product. The hero card is the logo's blue.
@@ -158,6 +160,13 @@ export function cardShadow(color: string) {
     elevation: color === 'rgba(0,0,0,0)' ? 0 : 1,
   };
 }
+
+/**
+ * A page's content column (a scroll view's `contentContainerStyle`, a sheet's body): the full
+ * width on a phone, centred at up to `READABLE_WIDTH` on a wide window, while the page's
+ * background, its large title and its bars stay full width. Width-free, so it also fits a sheet.
+ */
+export const Readable = { width: '100%', maxWidth: READABLE_WIDTH, alignSelf: 'center' } as const;
 
 /** Counters, timers, scores and ranks never jitter as their digits change. */
 export const Tabular = { fontVariant: ['tabular-nums' as const] };

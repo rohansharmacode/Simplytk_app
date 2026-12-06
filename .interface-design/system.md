@@ -239,6 +239,24 @@ text on iOS.
   adds one secondary fact at the top right. Signed out: the label, "Sign in to simplytk" and
   what will show there. The whole widget is one tap target to its screen.
 
+## iPad and wide windows
+
+- iPad runs the iPhone layout, widened by the window's width (`useWindowDimensions`), never by
+  device type, so Split View, Slide Over, Stage Manager and rotation reshape a page live. The
+  widths are in `src/lib/adaptive.ts`: `isWide` from 700 pt, `READABLE_WIDTH` 720 pt.
+- Content sits in one readable column, as Apple's readable content guide: `Readable` from
+  `src/constants/theme.ts` on a scroll view's `contentContainerStyle` (`Screen` and the Tracker
+  list already have it, and so does every drill's scroll view). The background, the large
+  title, the tab bar and pinned bars stay full width. On a phone `Readable` changes nothing.
+- Home's grid has four columns on a wide window (`gridColumns`): a small card takes one and a
+  large one two, so four small or two large to a row. The edit grid's drag uses the same
+  columns, so a card lands where Home draws it.
+- Full-screen flows keep a phone's reach: the daily challenge and the first-launch questions
+  are a 560 pt column, so the keypad and Continue never stretch across an iPad. Form sheets
+  and page sheets keep the system's iPad sizes.
+- Boards, cards and the swipe deck have their own caps (the deck's card is 420 pt at most and
+  its swipe thresholds are a share of the card's width), so nothing grows on a 13 inch screen.
+
 ## Motion
 
 Interface-design timings: under 300 ms, ease-out, press scale 0.97, stagger 30 to 80 ms,

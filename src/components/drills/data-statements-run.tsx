@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular, cardShadow } from '@/constants/theme';
+import { Radius, Readable, Spacing, Tabular, cardShadow } from '@/constants/theme';
 import { useHeaderInset } from '@/hooks/use-header-inset';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
@@ -173,7 +173,7 @@ export function StatementsRun<Tab extends string, Source>({
   return (
     <ScrollView
       style={{ backgroundColor: palette.background }}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, Readable]}
       contentInsetAdjustmentBehavior="automatic">
       {phase === 'done' && result ? (
         <ResultCard
@@ -335,7 +335,7 @@ function PlayBoard<Tab extends string>({
         })}
       </View>
 
-      <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.source}>
+      <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.source, Readable]}>
         <Text style={[styles.company, { color: palette.text }]}>
           {company}
           <Text style={[styles.companyTab, { color: palette.textSecondary }]}> · {tabNames[activeTab]}</Text>

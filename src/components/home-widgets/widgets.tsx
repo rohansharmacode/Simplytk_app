@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { openFeature } from '@/components/home-widgets/open-feature';
@@ -284,11 +284,13 @@ function NextDeadlineWidget({ data }: { data: HomeData }) {
 }
 
 function StarredWidget({ data }: { data: HomeData }) {
-  // Starred openings swipe sideways, a little of the next card showing, as in Music.
-  const cardWidth = Math.min(useWindowDimensions().width * 0.82, 420);
+  // Starred openings swipe sideways, a little of the next card showing, as in Music; in half
+  // of a wide window's grid the card is sized to its own column.
+  const [sectionWidth, setSectionWidth] = useState(Infinity);
+  const cardWidth = Math.min(useWindowDimensions().width * 0.82, 420, sectionWidth * 0.9);
   const { upcoming } = data;
   return (
-    <View style={styles.section}>
+    <View style={styles.section} onLayout={(event) => setSectionWidth(event.nativeEvent.layout.width)}>
       <SectionHeader
         title="Starred"
         icon={{ ios: 'star.fill', android: 'star' }}
