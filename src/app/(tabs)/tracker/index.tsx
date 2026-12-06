@@ -164,6 +164,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
   const openings = result && result.filters === filters ? result.rows : null;
   // Only the newest request may write results, so fast filter taps can't race.
   const request = useRef(0);
+  const loadingMoreRef = useRef(false);
   const now = result?.loadedAt ?? mountedAt;
 
   useFocusEffect(
@@ -236,10 +237,18 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
   }
 
   async function loadMore() {
-    if (view !== 'all' || !hasMore || loadingMore || openings === null) return;
+    // A refresh or a new first page is loading: its page would race this one. The ref stops a
+    // second onEndReached in the same frame, before loadingMore has re-rendered.
+    if (view !== 'all' || !hasMore || loadingMore || refreshing || openings === null) return;
+    if (loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
     setLoadingMore(true);
-    await load(filters, page + 1);
-    setLoadingMore(false);
+    try {
+      await load(filters, page + 1);
+    } finally {
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+    }
   }
 
   function toggleType(type: string) {

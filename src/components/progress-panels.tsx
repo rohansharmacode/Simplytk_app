@@ -1,5 +1,5 @@
 import { SymbolView } from 'expo-symbols';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -50,11 +50,17 @@ export function WeeklyTargetCard({ target: saved, sent }: { target: number | nul
     setTarget(saved);
   }
 
+  // One save at a time: a tap while one is in flight is ignored, so they can't land out of order.
+  const savingRef = useRef(false);
+
   const choose = (next: number | null) => {
+    if (savingRef.current) return;
+    savingRef.current = true;
     const before = target;
     setTarget(next);
     setError(null);
-    saveWeeklyTarget(next).then(
+    saveWeeklyTarget(next)
+      .then(
       (result) => {
         if (result?.saved === false) {
           setTarget(before);
@@ -65,7 +71,10 @@ export function WeeklyTargetCard({ target: saved, sent }: { target: number | nul
         setTarget(before);
         setError(describeFailure(failure).text);
       },
-    );
+    )
+      .finally(() => {
+        savingRef.current = false;
+      });
   };
 
   return (

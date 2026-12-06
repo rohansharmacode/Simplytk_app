@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Field } from '@/components/field';
@@ -88,6 +88,15 @@ export default function ApplicationScreen() {
   const [dateDraft, setDate] = useState<string | null>(null);
   const [remindDraft, setRemindOn] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  // Set before the re-render, so a second tap in the same frame is ignored too.
+  const savingRef = useRef(false);
+  const starSavingRef = useRef(false);
+  // The star as last shown, so two quick taps toggle from the right value.
+  const starredRef = useRef(false);
+  const storedStarred = !!data?.starred;
+  useEffect(() => {
+    if (!starSavingRef.current) starredRef.current = storedStarred;
+  }, [storedStarred]);
   const storedNotes = data?.notes ?? '';
   const storedDate = data?.applied_on?.slice(0, 10) ?? '';
   const storedRemind = data?.remind_on ?? '';
@@ -97,6 +106,8 @@ export default function ApplicationScreen() {
 
   // A save started from the sheet waits for it to close before it shows an Alert (iOS).
   async function save(what: string, write: () => Promise<void>) {
+    if (savingRef.current) return;
+    savingRef.current = true;
     setSaving(what);
     try {
       await write();
@@ -108,6 +119,7 @@ export default function ApplicationScreen() {
       const message = failed(failure);
       sheet.after(() => Alert.alert('Couldn’t save that', message));
     } finally {
+      savingRef.current = false;
       setSaving(null);
     }
   }
@@ -148,12 +160,21 @@ export default function ApplicationScreen() {
   }
 
   function toggleStar() {
+    if (starSavingRef.current) return;
+    starSavingRef.current = true;
+    const was = starredRef.current;
+    starredRef.current = !was;
     // Show it at once; put it back if the save fails.
-    setData((row) => (row ? { ...row, starred: !starred } : row));
-    setStarred(application.id, !starred).catch((failure) => {
-      setData((row) => (row ? { ...row, starred } : row));
-      Alert.alert('Couldn’t save that', failed(failure));
-    });
+    setData((row) => (row ? { ...row, starred: !was } : row));
+    setStarred(application.id, !was)
+      .catch((failure) => {
+        starredRef.current = was;
+        setData((row) => (row ? { ...row, starred: was } : row));
+        Alert.alert('Couldn’t save that', failed(failure));
+      })
+      .finally(() => {
+        starSavingRef.current = false;
+      });
   }
 
   function remove() {
