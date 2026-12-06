@@ -251,7 +251,7 @@ export default function MockInterviewScreen() {
       {data && stage === 'setup' ? (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>The recorded round, rehearsed</Kicker>
+            <Kicker color={onHero.secondary}>A timed round, rehearsed</Kicker>
             <Text style={styles.heroBody}>
               A countdown to think, a hard cap to answer, one follow-up, then a mark out of 10. Type, or tap the
               keyboard’s mic and speak.

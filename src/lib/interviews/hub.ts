@@ -37,7 +37,7 @@ export const INTERVIEW_HUB: HubSection[] = [
       { title: 'Interview course', blurb: 'Real interview questions, marked by an AI tutor.', path: '/interview-course', icon: { ios: 'list.bullet.rectangle', android: 'quiz' } },
       { title: 'Learn technicals', blurb: 'IB, asset management, FICC and quant technicals in short lessons.', path: '/learn', icon: { ios: 'graduationcap', android: 'school' } },
       { title: 'Firm prep', blurb: 'The questions a firm asks, answered and marked.', path: '/interview-prep', icon: { ios: 'building.columns', android: 'account_balance' } },
-      { title: 'HireVue prep', blurb: 'The recorded round, one question at a time.', path: '/mock-interview', icon: { ios: 'video', android: 'videocam' } },
+      { title: 'HireVue prep', blurb: 'A timed HireVue-style round, one question at a time.', path: '/mock-interview', icon: { ios: 'video', android: 'videocam' } },
       { title: 'Likely questions', blurb: 'The questions you are most likely to face, from your CV and the web.', path: '/likely-questions', icon: { ios: 'questionmark.bubble', android: 'contact_support' } },
       { title: 'AI interviewer', blurb: 'A mock interview built around your CV and the role.', path: '/ai-interviewer', icon: { ios: 'waveform', android: 'graphic_eq' } },
       { title: 'Quant interview', blurb: 'A full quant round: maths, markets and brainteasers.', path: '/quant-interview', icon: { ios: 'chart.line.uptrend.xyaxis', android: 'show_chart' } },

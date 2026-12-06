@@ -26,6 +26,8 @@ export type FieldProps = {
   autoCapitalize?: 'none' | 'sentences' | 'characters' | 'words';
   keyboardType?: 'default' | 'number-pad' | 'decimal-pad' | 'numbers-and-punctuation' | 'url';
   onSubmitEditing?: () => void;
+  /** For screens that move the cursor here, e.g. Reply on a comment. */
+  ref?: React.Ref<React.ComponentRef<typeof TextInput>>;
 };
 
 /** The app's one text box: a labelled box on the `raised` fill, 44 pt or taller. */
@@ -42,11 +44,13 @@ export function Field({
   autoCapitalize = 'sentences',
   keyboardType,
   onSubmitEditing,
+  ref,
 }: FieldProps) {
   const palette = usePalette();
   const bare = variant === 'bare';
   const input = (
     <TextInput
+      ref={ref}
       accessibilityLabel={label}
       accessibilityHint={hint}
       placeholder={bare ? (placeholder ?? label) : placeholder}

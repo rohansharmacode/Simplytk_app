@@ -1,11 +1,11 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
 
 import { Action, CommentItem, PostCard, ReportForm } from '@/components/community';
 import { Field } from '@/components/field';
 import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
-import { Text } from '@/components/text';
+import { Text, TextInput } from '@/components/text';
 import { Button, Card, Empty, Kicker, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
@@ -46,6 +46,7 @@ export default function PostScreen() {
   };
   // Likes on their way, by "post:id" or "comment:id", so a double tap can't like then unlike.
   const liking = useRef(new Set<string>());
+  const box = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [replyTo, setReplyTo] = useState<{ id: string; username: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [reporting, setReporting] = useState<{ target: CommunityTarget; id: string } | null>(null);
@@ -84,6 +85,11 @@ export default function PostScreen() {
       )
       .finally(() => liking.current.delete(key));
   }
+
+  // The box remounts under the comment, so focus it once that render is on screen.
+  useEffect(() => {
+    if (replyTo) box.current?.focus();
+  }, [replyTo]);
 
   function reply(to: { id: string; username: string }) {
     setReplyTo(to);
@@ -172,6 +178,7 @@ export default function PostScreen() {
         </View>
       ) : null}
       <Field
+        ref={box}
         variant="bare"
         label={replyTo ? `Your reply to ${replyTo.username}` : 'Your comment'}
         placeholder={replyTo ? 'Write a reply' : 'Add a comment'}
