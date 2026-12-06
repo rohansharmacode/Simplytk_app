@@ -182,6 +182,18 @@ jest.mock('@/lib/site-api', () => ({
   getAccount: jest.fn(),
   saveUsername: jest.fn(),
   deleteAccount: jest.fn(),
+  getOaLeaderboard: jest.fn(),
+  getHabits: jest.fn(),
+  addSiteHabit: jest.fn(),
+  updateSiteHabit: jest.fn(),
+  archiveSiteHabit: jest.fn(),
+  checkinSiteHabit: jest.fn(),
+  getDiary: jest.fn(),
+  getDiaryDay: jest.fn(),
+  saveSiteDiary: jest.fn(),
+  removeSiteDiary: jest.fn(),
+  submitContribution: jest.fn(),
+  getProgress: jest.fn(),
 }));
 jest.mock('@/lib/pick-cv', () => ({
   pickCv: jest.fn(() => Promise.resolve({ fileName: 'cv.pdf', fileBase64: 'JVBERi0=' })),
@@ -315,6 +327,14 @@ beforeEach(() => {
   resetWebViews();
   jest.clearAllMocks();
   setSessionForTests(SESSION);
+  // The preview routes answer as if the account is not in the preview, unless a test says so.
+  const missing = (path: string) => new SiteApi.SiteApiMissing(path);
+  jest.mocked(SiteApi.getOaLeaderboard).mockRejectedValue(missing('/api/app/oa-leaderboard'));
+  jest.mocked(SiteApi.getHabits).mockRejectedValue(missing('/api/app/habits'));
+  jest.mocked(SiteApi.getDiary).mockRejectedValue(missing('/api/app/diary'));
+  jest.mocked(SiteApi.getDiaryDay).mockRejectedValue(missing('/api/app/diary'));
+  jest.mocked(SiteApi.submitContribution).mockRejectedValue(missing('/api/app/contributions'));
+  jest.mocked(SiteApi.getProgress).mockRejectedValue(missing('/api/app/progress'));
   jest.mocked(Queries.fetchOpenings).mockResolvedValue({ rows: [OPENING], total: 1, pageCount: 1 } as never);
   jest.mocked(Queries.fetchOpening).mockResolvedValue(OPENING as never);
   jest.mocked(Queries.fetchStarred).mockResolvedValue([]);

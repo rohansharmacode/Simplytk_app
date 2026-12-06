@@ -72,7 +72,7 @@ function str(value: unknown, fallback = ''): string {
   return typeof value === 'string' ? value : fallback;
 }
 
-function parseHabit(value: unknown): Habit | null {
+export function parseHabit(value: unknown): Habit | null {
   if (!value || typeof value !== 'object') return null;
   const row = value as Record<string, unknown>;
   if (typeof row.id !== 'string' || !isValidHabitName(str(row.name))) return null;
@@ -103,7 +103,7 @@ function parseCheckin(value: unknown): Checkin | null {
   return { habitId: row.habitId, day: row.day, status: row.status };
 }
 
-function parseDiary(value: unknown): DiaryEntry | null {
+export function parseDiary(value: unknown): DiaryEntry | null {
   if (!value || typeof value !== 'object') return null;
   const row = value as Record<string, unknown>;
   if (typeof row.id !== 'string' || typeof row.day !== 'string' || !isRealDay(row.day)) return null;

@@ -181,6 +181,7 @@ export default function RootLayout() {
           <Stack.Screen name="post/[id]" options={{ title: '' }} />
           <Stack.Screen name="new-post" options={{ title: '' }} />
           <Stack.Screen name="clans" options={{ title: '' }} />
+          <Stack.Screen name="oa-leaderboard" options={{ title: '' }} />
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
@@ -251,6 +252,7 @@ export default function RootLayout() {
           <Stack.Screen name="season" options={{ title: '' }} />
           <Stack.Screen name="detection" options={{ title: '' }} />
           <Stack.Screen name="rewards" options={{ title: '' }} />
+          <Stack.Screen name="quest" options={{ title: '' }} />
           <Stack.Screen name="practice" options={{ title: '' }} />
           <Stack.Screen name="track" options={{ title: '' }} />
           {/* Health & Fitness and Self-improvement */}
