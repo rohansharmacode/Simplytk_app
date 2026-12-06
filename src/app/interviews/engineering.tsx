@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Bullets, Fact, Faqs, Heading, Para, PracticeModules, SiteLink, SourceLink } from '@/components/interviews';
 import { Text } from '@/components/text';
@@ -124,12 +124,13 @@ export default function EngineeringInterviewScreen() {
 function SiteLinkToModule({ id, title }: { id: string; title: string }) {
   const palette = usePalette();
   return (
-    <Text
+    <Pressable
       accessibilityRole="link"
+      hitSlop={8}
       onPress={() => router.push({ pathname: '/course/[module]', params: { module: id } })}
-      style={[styles.moduleLink, { color: palette.tint }]}>
-      {title}
-    </Text>
+      style={({ pressed }) => [styles.moduleLinkBox, pressed && { opacity: 0.6 }]}>
+      <Text style={[styles.moduleLink, { color: palette.tint }]}>{title}</Text>
+    </Pressable>
   );
 }
 
@@ -138,4 +139,5 @@ const styles = StyleSheet.create({
   card: { gap: Spacing.three },
   small: { fontSize: 12, lineHeight: 17 },
   moduleLink: { fontSize: 15, fontWeight: '600', paddingVertical: 6 },
+  moduleLinkBox: { alignSelf: 'flex-start' },
 });

@@ -59,6 +59,12 @@ const SECTIONS: { title: string; tone: Tone; items: Item[] }[] = [
         icon: { ios: 'timer', android: 'timer' },
       },
       {
+        label: 'TMUA Logic and Proof',
+        subtitle: 'Paper 2 logic against the clock',
+        href: '/tmua-logic',
+        icon: { ios: 'function', android: 'function' },
+      },
+      {
         label: 'Study plan',
         subtitle: 'Every topic marked, weakest first',
         href: '/universities/plan',

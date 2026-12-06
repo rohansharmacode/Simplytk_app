@@ -1,6 +1,7 @@
+import * as Notifications from 'expo-notifications';
 import { useFocusEffect } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, AppState, StyleSheet, View } from 'react-native';
 
 import { Field } from '@/components/field';
 import { Text } from '@/components/text';
@@ -34,11 +35,44 @@ import {
   remainingMs,
   resumeTimer,
   startTimer,
+  type RunningTimer,
 } from '@/lib/self-improvement/focus-timer';
 import { hideSplash } from '@/lib/splash';
 import { newId } from '@/lib/uuid';
 
 type Outcome = FinishOutcome | { kind: 'discarded' };
+
+const END_NOTIFICATION = 'focus-timer-end';
+
+/**
+ * The website shows a system notification when a session ends in a tab nobody is looking
+ * at. The app's equivalent: while it is in the background, a local notification is due at
+ * the moment the timer ends, and only where notifications are already allowed (nothing is
+ * asked for here). It is taken back the moment the app is open again.
+ */
+async function scheduleEndNotification(timer: RunningTimer, now: number) {
+  try {
+    const left = remainingMs(timer, now);
+    if (isPaused(timer) || left <= 0) return;
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') return;
+    await Notifications.scheduleNotificationAsync({
+      identifier: END_NOTIFICATION,
+      content: { title: 'Focus session finished', body: `${formatMinutes(Math.round(timer.lengthMs / 60_000))} on ${timer.label}.` },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(now + left) },
+    });
+  } catch {
+    // No notification on this device. The timer does not depend on it.
+  }
+}
+
+function cancelEndNotification() {
+  try {
+    void Notifications.cancelScheduledNotificationAsync(END_NOTIFICATION).catch(() => {});
+  } catch {
+    // Nothing was scheduled.
+  }
+}
 
 function outcomeLine(outcome: Outcome): string {
   if (outcome.kind === 'logged') return `${formatMinutes(outcome.session.minutes)} logged`;
@@ -56,6 +90,10 @@ export default function FocusScreen() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const timer = state.timer;
   const today = localDayKey(new Date(now));
+  const latestTimer = useRef(timer);
+  useEffect(() => {
+    latestTimer.current = timer;
+  });
 
   // The clock is worked out from timestamps; the tick only asks for a redraw. A timer that
   // ran out, here or while the app was closed, is logged on the next tick.
@@ -66,17 +104,36 @@ export default function FocusScreen() {
       if (isComplete(timer, at)) {
         let result: FinishOutcome | null = null;
         update((current) => {
+          // Only the timer this tick was started for: a second tick before the redraw finds
+          // it already logged and changes nothing.
+          if (current.timer?.id !== timer.id) return current;
           const finished = finishTimer(current, at, localDayKey(new Date(timer.startedAt)));
           result = finished.outcome;
           return finished.state;
         });
-        setOutcome(result);
-        hapticFinished();
+        if (result) {
+          setOutcome(result);
+          hapticFinished();
+        }
       }
       setNow(at);
     }, 250);
     return () => clearInterval(id);
   }, [timer, update]);
+
+  // Back from the background: redraw at once (the day may have changed while away, with no
+  // timer ticking) and take back the end-of-session notification. Going away: set it.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') {
+        cancelEndNotification();
+        setNow(Date.now());
+      } else if (next === 'background' && latestTimer.current) {
+        void scheduleEndNotification(latestTimer.current, Date.now());
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   const start = () => {
     const at = Date.now();

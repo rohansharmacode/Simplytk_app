@@ -76,6 +76,7 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/flashcards', '/flashcards'],
   ['/a-level-computer-science-flashcards', '/a-level-computer-science-flashcards'],
   ['/periodic-table', '/periodic-table'],
+  ['/tmua-logic', '/tmua-logic'],
   ['/physics-equations', '/physics-equations'],
   // The dashboard's tabs and the pages around Progress.
   ['/dashboard/deadlines', '/deadlines'],
@@ -104,7 +105,7 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
 ];
 
 /** Native screens that read the site page's query string (module, topic and set). */
-const KEEPS_QUERY = ['/universities/questions', '/universities/timed'];
+const KEEPS_QUERY = ['/universities/questions', '/universities/timed', '/tmua-logic'];
 
 /**
  * Pages under a native section that are still web pages, e.g. the dashboard's alerts, and any
@@ -183,6 +184,7 @@ const APP_ROUTES = [
   '/flashcards',
   '/a-level-computer-science-flashcards',
   '/periodic-table',
+  '/tmua-logic',
   '/physics-equations',
   '/deadlines',
   '/alerts',

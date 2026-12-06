@@ -12,6 +12,7 @@ import {
   type GradeBook,
 } from '@/lib/grades';
 import { planFor, PLAN_LENGTH } from '@/lib/admissions/plan';
+import { courseCopyFor } from '@/lib/interviews/university';
 import { admissionsBank, markAdmissionsSet, summariseTopics } from '@/lib/admissions/practice';
 import {
   getAdmissionsProgress,
@@ -232,5 +233,15 @@ describe('selling nothing on iOS', () => {
       'Personal statement reviews are not available in the iOS app. Everything free works here as it does on the web.',
     );
     expect(PS_REVIEW_INCLUDED.some((line) => /£/.test(line))).toBe(false);
+  });
+});
+
+describe('courseCopyFor', () => {
+  it('words EFDS, engineering and careers modules as their own pages do', () => {
+    expect(courseCopyFor('efds-prices').solutionHeading).toBe('A strong line of reasoning');
+    expect(courseCopyFor('eng-circuits').solutionHeading).toBe('One clear way through');
+    expect(courseCopyFor('eng-circuits').web.path).toBe('/engineering-interview');
+    expect(courseCopyFor('quant-mental').solutionHeading).toBe('Worked solution');
+    expect(courseCopyFor('quant-mental').web.path).toBe('/interview-course');
   });
 });

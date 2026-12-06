@@ -241,6 +241,7 @@ export default function RootLayout() {
           <Stack.Screen name="diary" options={{ title: '' }} />
           <Stack.Screen name="stacks" options={{ title: '' }} />
           <Stack.Screen name="focus" options={{ title: '' }} />
+          <Stack.Screen name="tmua-logic" options={{ title: '' }} />
         </Stack.Protected>
         {/* Legal and info pages open signed out too. */}
         <Stack.Screen name="privacy" options={{ title: '' }} />
