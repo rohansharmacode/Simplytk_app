@@ -94,6 +94,14 @@ export const HOME_WIDGETS: WidgetDef[] = [
     live: true,
   },
   {
+    id: 'quest',
+    title: 'Quest',
+    line: 'Your world on the quest road and the next one',
+    icon: { ios: 'map', android: 'map' },
+    sizes: BOTH,
+    live: true,
+  },
+  {
     id: 'starred',
     title: 'Starred',
     line: 'Your starred openings, nearest deadline first',
@@ -103,8 +111,38 @@ export const HOME_WIDGETS: WidgetDef[] = [
   },
 ];
 
-/** Features whose card shows live numbers; the rest are shortcuts. */
-const LIVE_FEATURES = new Set(['applications', 'opening-soon']);
+/**
+ * Features whose card shows the student's own state (src/components/home-widgets/live.tsx);
+ * the rest are shortcuts.
+ */
+export const LIVE_FEATURES: ReadonlySet<string> = new Set([
+  'applications',
+  'opening-soon',
+  'deadlines',
+  'my-stats',
+  'season',
+  'alerts',
+  'outreach-queue',
+  'cv-rater',
+  'cover-letter',
+  'written-answers',
+  'cold-email',
+  'learn',
+  'course',
+  'interview-prep',
+  'mock-interview',
+  'drills',
+  'duels',
+  'oa-prep',
+  'practice',
+  'rewards',
+  'academics',
+  'tmua-logic',
+  'ps-builder',
+  'study-coach',
+  'health-fitness',
+  'self-improvement',
+]);
 
 function featureWidget(feature: Feature): WidgetDef {
   return {

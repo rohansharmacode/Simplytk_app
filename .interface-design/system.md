@@ -230,7 +230,16 @@ text on iOS.
   full width). A summary card is a centred `Card` (`WidgetCard`): a blue `Kicker`, a `title1`
   figure with a `subhead` unit, a `footnote` note; a shortcut card is an `IconTile`, the name
   in `headline` and its one line. Any More feature can be a card (the catalogue is one list
-  for both). Edit Home (a glass button in the bar, or a hold on a card) shows every card as
+  for both). A feature with stored state is a live card (`SummaryCard`,
+  `src/components/home-widgets/card.tsx`, wording in `src/lib/home-widgets/summaries.ts`): the
+  card's name as the blue `Kicker`, then the student's own figure (the last CV score, lessons
+  done) or a `headline` in its place (the next firm, the quest world), and one `footnote`
+  line; a large card adds up to three more `footnote` facts. A figure or headline takes
+  `danger`, `warning` or `success` only for a date about to pass or a result (a day's habits
+  done). Before anything is stored it says so in words ("Not rated yet") with what to do
+  first, never a zero dressed as a score; while loading a dash; when the data can't be read
+  the feature's own line. Cards share their sources (`src/lib/home-widgets/cache.ts`) and
+  reload on a return to Home when older than a minute. Edit Home (a glass button in the bar, or a hold on a card) shows every card as
   a tile of one height on the `surface` fill with the `hair` edge, a red remove button at its
   top left and a blue size toggle at its top right; the bar's checkmark is Done, then a
   primary Add widget and a secondary Reset to default. The Add widget sheet is a page sheet
