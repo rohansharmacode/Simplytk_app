@@ -98,7 +98,7 @@ const mockAvatars = {
   getPublicUrl: jest.fn((path: string) => ({
     data: { publicUrl: `https://kfrlrioicoltydcmkpoi.supabase.co/storage/v1/object/public/avatars/${path}` },
   })),
-  list: jest.fn(() => Promise.resolve({ data: [{ name: 'old.jpg' }], error: null })),
+  list: jest.fn(() => Promise.resolve({ data: [{ name: '1000.jpg' }], error: null })),
   remove: jest.fn(() => Promise.resolve({ data: [], error: null })),
 };
 jest.mock('@/lib/profile-photo', () => ({ pickProfilePhoto: jest.fn(() => Promise.resolve(new ArrayBuffer(8))) }));
@@ -926,6 +926,13 @@ describe('Live Home cards', () => {
     await launch();
     // The snapshot route answers "missing" in these tests.
     expect(screen.getByLabelText('Drills, Online test practice against the clock')).toBeTruthy();
+  });
+
+  it('says the habits can’t be read, rather than show the phone’s log, when the site fails while signed in', async () => {
+    jest.mocked(SiteApi.getHabits).mockRejectedValue(new SiteApi.SiteApiError('Server error', 500));
+    homeWith([{ id: 'self-improvement', size: 'small' }]);
+    await launch();
+    expect(screen.getByLabelText('Self-improvement, Habits, diary and focus')).toBeTruthy();
   });
 
   it('gives every live card in the picker a card on Home', async () => {
@@ -2942,8 +2949,59 @@ describe('Profile picture and name', () => {
     expect(options).toEqual({ contentType: 'image/jpeg' });
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({ data: { avatar: { color: 'blue', glyph: null, image: `${BUCKET}${path}` } } });
     expect(mockAvatars.list).toHaveBeenCalledWith('user-1');
-    expect(mockAvatars.remove).toHaveBeenCalledWith(['user-1/old.jpg']);
+    expect(mockAvatars.remove).toHaveBeenCalledWith(['user-1/1000.jpg']);
     expect(screen.getByText('Change photo')).toBeTruthy();
+  });
+
+  it('keeps the new photo file when the save gets no answer, since the account may point at it', async () => {
+    jest.mocked(supabase.auth.updateUser).mockRejectedValueOnce(new Error('Network request failed'));
+    await launch('/account');
+    await press('Choose a photo');
+    await flush();
+    expect(mockAvatars.upload).toHaveBeenCalled();
+    expect(mockAvatars.remove).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith('Couldn’t change your photo', 'Couldn’t save your picture. Check your connection and try again.');
+  });
+
+  it('removes the new photo file when the account clearly refuses it', async () => {
+    jest.mocked(supabase.auth.updateUser).mockResolvedValueOnce({ data: { user: null }, error: { name: 'AuthApiError', status: 422 } } as never);
+    await launch('/account');
+    await press('Choose a photo');
+    await flush();
+    const [path] = jest.mocked(mockAvatars.upload).mock.calls[0] as unknown as [string];
+    expect(mockAvatars.remove).toHaveBeenCalledWith([path]);
+    expect(mockAvatars.list).not.toHaveBeenCalled();
+  });
+
+  it('holds the colours and pictures still while a photo uploads', async () => {
+    jest.mocked(pickProfilePhoto).mockReturnValueOnce(new Promise(() => {}));
+    await launch('/account');
+    await press('Choose a photo');
+    expect(screen.getByLabelText('Rose').props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByLabelText('🦊').props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('keeps a name still being saved when a picture save fails meanwhile', async () => {
+    let answerName: (result: unknown) => void = () => {};
+    jest
+      .mocked(supabase.auth.updateUser)
+      .mockReturnValueOnce(new Promise((resolve) => (answerName = resolve)) as never)
+      .mockResolvedValueOnce({ data: { user: null }, error: { message: 'offline' } } as never);
+    await launch('/account');
+    await type('Name', 'Ada Lovelace');
+    await press('Save name');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Rose'));
+    });
+    await flush();
+    expect(screen.getByLabelText('Your initials').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByLabelText('Rose').props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.getByLabelText('Name').props.value).toBe('Ada Lovelace');
+    await act(async () =>
+      answerName({ data: { user: { id: 'user-1', user_metadata: { full_name: 'Ada Lovelace' } } }, error: null }),
+    );
+    await flush();
+    expect(screen.getByLabelText('Name').props.value).toBe('Ada Lovelace');
   });
 
   it('changes nothing when the photo picker is cancelled', async () => {

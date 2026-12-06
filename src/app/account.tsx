@@ -364,11 +364,12 @@ function ProfileCard() {
               key={color}
               accessibilityRole="radio"
               accessibilityLabel={COLOR_NAMES[color]}
-              accessibilityState={{ selected: on }}
+              accessibilityState={{ selected: on, disabled: uploading }}
+              disabled={uploading}
               haptic
               hitSlop={4}
               onPress={() => choose({ ...avatar, color, image: null })}
-              style={[styles.swatch, on && { borderColor: palette.tint }]}>
+              style={[styles.swatch, on && { borderColor: palette.tint }, uploading && styles.swatchBusy]}>
               <View style={[styles.swatchFill, { backgroundColor: AvatarGradients[color][0] }]} />
             </PressableScale>
           );
@@ -382,11 +383,12 @@ function ProfileCard() {
               key={glyph ?? 'initials'}
               accessibilityRole="radio"
               accessibilityLabel={glyph ?? 'Your initials'}
-              accessibilityState={{ selected: on }}
+              accessibilityState={{ selected: on, disabled: uploading }}
+              disabled={uploading}
               haptic
               hitSlop={4}
               onPress={() => choose({ ...avatar, glyph, image: null })}
-              style={[styles.swatch, { backgroundColor: on ? palette.tintSoft : palette.raised }]}>
+              style={[styles.swatch, { backgroundColor: on ? palette.tintSoft : palette.raised }, uploading && styles.swatchBusy]}>
               <Text style={[glyph ? styles.glyph : styles.initials, { color: palette.text }]}>{glyph ?? profile.initials}</Text>
             </PressableScale>
           );
@@ -497,6 +499,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  swatchBusy: { opacity: 0.5 },
   swatchFill: {
     width: 30,
     height: 30,

@@ -12,9 +12,10 @@ import {
   parseAvatarChoice,
   profileInitials,
   sameAvatar,
+  saveMayHaveLanded,
   type AvatarChoice,
 } from '@/lib/profile';
-import { getSession, useSession } from '@/lib/session';
+import { getSession, onAccountChange, useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -29,7 +30,7 @@ const PREFIX = avatarPublicPrefix(SUPABASE_URL);
 type Metadata = { avatar?: unknown; full_name?: unknown; name?: unknown };
 
 type State = {
-  /** A change on its way to the server, drawn until it is saved or fails. */
+  /** The changes on their way to the server, merged in the order made, each drawn until it is saved or fails. */
   pending: Metadata | null;
   /** The freshest copy read from the server for this sign-in, newer than the session's. */
   fetched: { token: string; metadata: Metadata } | null;
@@ -37,6 +38,29 @@ type State = {
 
 let state: State = { pending: null, fetched: null };
 const listeners = new Set<() => void>();
+
+/** Each save's own change while it is on its way, by its number. */
+const inFlight = new Map<number, Metadata>();
+
+/**
+ * Every read and save takes the next number when it starts, and its answer is laid down only
+ * when no later one has answered already: a slow, older answer never covers a newer one.
+ */
+let version = 0;
+let appliedVersion = 0;
+
+function mergedPending(): Metadata | null {
+  if (inFlight.size === 0) return null;
+  const ids = [...inFlight.keys()].sort((a, b) => a - b);
+  return Object.assign({}, ...ids.map((id) => inFlight.get(id)));
+}
+
+/** The account's metadata as answer `id` gave it, unless a later answer is drawn already. */
+function fetchedFrom(id: number, token: string, metadata: Metadata): Partial<State> {
+  if (id <= appliedVersion) return {};
+  appliedVersion = id;
+  return { fetched: { token, metadata } };
+}
 
 function update(patch: Partial<State>) {
   state = { ...state, ...patch };
@@ -90,12 +114,13 @@ function currentAvatar(): AvatarChoice {
 export async function refreshProfile(): Promise<void> {
   const session = getSession();
   if (!session) return;
+  const id = ++version;
   const { data, error } = await Promise.resolve()
     .then(() => supabase.auth.getUser())
     .catch(() => ({ data: { user: null }, error: true }));
   // Signed out or in as someone else meanwhile, or a change being saved: keep what is drawn.
   if (error || !data.user || data.user.id !== getSession()?.user.id || state.pending) return;
-  update({ fetched: { token: session.access_token, metadata: data.user.user_metadata ?? {} } });
+  update(fetchedFrom(id, session.access_token, data.user.user_metadata ?? {}));
 }
 
 const REFRESH_EVERY_MS = 5 * 60_000;
@@ -108,11 +133,17 @@ export function refreshProfileSometimes(now = Date.now()): void {
   void refreshProfile();
 }
 
-/** A save that failed, with words to show as they are. */
+/**
+ * A save that failed, with words to show as they are. `mayHaveLanded` is true when no clear
+ * answer came back (offline, timed out), so the account may hold the change after all.
+ */
 export class ProfileSaveError extends Error {
-  constructor(message: string) {
+  mayHaveLanded: boolean;
+
+  constructor(message: string, mayHaveLanded = false) {
     super(message);
     this.name = 'ProfileSaveError';
+    this.mayHaveLanded = mayHaveLanded;
   }
 }
 
@@ -121,26 +152,25 @@ export class ProfileSaveError extends Error {
  * back and throws a ProfileSaveError with `failure` as its message. Saving what is already
  * saved is the same as saving it once.
  */
-let saves = 0;
-
 async function saveMetadata(patch: Metadata, failure: string): Promise<void> {
   const session = getSession();
   if (!session) throw new ProfileSaveError('You’re signed out. Sign in again to change your profile.');
-  // Two quick taps: only the newest save decides what is drawn once they have both answered.
-  const id = ++saves;
-  update({ pending: { ...(state.pending ?? {}), ...patch } });
+  // Two quick taps: each save lays its own change over what is drawn and takes back only that.
+  const id = ++version;
+  inFlight.set(id, patch);
+  update({ pending: mergedPending() });
   const result = await Promise.resolve()
     .then(() => supabase.auth.updateUser({ data: patch }))
-    .catch(() => ({ data: { user: null }, error: true }));
-  const newest = id === saves;
+    .catch((thrown: unknown) => ({ data: { user: null }, error: thrown ?? true }));
+  inFlight.delete(id);
   if (result.error || !result.data.user) {
-    if (newest) update({ pending: null });
-    throw new ProfileSaveError(failure);
+    update({ pending: mergedPending() });
+    throw new ProfileSaveError(failure, saveMayHaveLanded(result.error ?? true));
   }
   const latest = getSession();
   update({
-    pending: newest ? null : state.pending,
-    fetched: { token: latest?.access_token ?? session.access_token, metadata: result.data.user.user_metadata ?? {} },
+    pending: mergedPending(),
+    ...fetchedFrom(id, latest?.access_token ?? session.access_token, result.data.user.user_metadata ?? {}),
   });
 }
 
@@ -160,12 +190,21 @@ export async function saveDisplayName(raw: string): Promise<void> {
   await saveMetadata({ full_name: name }, 'Couldn’t save your name. Check your connection and try again.');
 }
 
+/** The photo saves, one after another, so two quick picks never clear each other's file. */
+let photoQueue: Promise<unknown> = Promise.resolve();
+
 /**
  * Uploads a prepared picture (a 256 pt square JPEG, see src/lib/profile-photo.ts) to the
  * student's own folder, saves it as the picture and then clears their earlier uploads, as
- * the site does. A failed upload changes nothing.
+ * the site does. A failed upload changes nothing. A second photo waits for the first.
  */
-export async function savePhoto(bytes: ArrayBuffer): Promise<void> {
+export function savePhoto(bytes: ArrayBuffer): Promise<void> {
+  const run = photoQueue.then(() => uploadPhoto(bytes));
+  photoQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function uploadPhoto(bytes: ArrayBuffer): Promise<void> {
   const userId = getSession()?.user.id;
   if (!userId) throw new ProfileSaveError('You’re signed out. Sign in again to change your profile.');
   const path = avatarPath(userId, Date.now());
@@ -178,8 +217,11 @@ export async function savePhoto(bytes: ArrayBuffer): Promise<void> {
   try {
     await saveAvatar({ ...currentAvatar(), image: url });
   } catch (failure) {
-    // The account still points at the old picture, so the new file goes.
-    await bucket.remove([path]).catch(() => undefined);
+    // A clear refusal leaves the account on the old picture, so the new file goes. With no
+    // clear answer the account may point at it now, so it stays (a spare file harms nothing).
+    if (!(failure instanceof ProfileSaveError && failure.mayHaveLanded)) {
+      await bucket.remove([path]).catch(() => undefined);
+    }
     throw failure;
   }
   await clearOldPictures(userId, path);
@@ -201,9 +243,18 @@ async function clearOldPictures(userId: string, keep: string) {
   }
 }
 
-/** For tests: forget changes and fetched copies. */
-export function resetProfileForTests() {
-  state = { pending: null, fetched: null };
+/**
+ * Forget changes and fetched copies, on sign-out or when another account signs in (and in
+ * tests). An answer still on its way from before is dropped when it comes.
+ */
+export function resetProfile() {
+  inFlight.clear();
+  appliedVersion = version;
   lastRefresh = 0;
-  saves = 0;
+  photoQueue = Promise.resolve();
+  update({ pending: null, fetched: null });
 }
+
+export const resetProfileForTests = resetProfile;
+
+onAccountChange(resetProfile);

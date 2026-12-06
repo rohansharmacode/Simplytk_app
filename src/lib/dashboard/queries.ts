@@ -244,15 +244,18 @@ export async function fetchDetectionStats(now = Date.now()): Promise<DetectionSt
 
 export type CvScore = { score: number; created_at: string; target_role: string | null };
 
-/** The student's CV ratings, oldest first, for the score history (`cv_ratings`, their own). */
+/**
+ * The student's latest 50 CV ratings, oldest first, for the score history (`cv_ratings`, their
+ * own). Read newest first so the cap drops the oldest, then put back in time order.
+ */
 export async function fetchCvScores(): Promise<CvScore[]> {
   const { data, error } = await supabase
     .from('cv_ratings')
     .select('score, created_at, target_role')
-    .order('created_at', { ascending: true })
+    .order('created_at', { ascending: false })
     .limit(50);
   if (error) throw new Error(error.message);
-  return ((data ?? []) as CvScore[]).filter((row) => Number.isFinite(Number(row.score)));
+  return ((data ?? []) as CvScore[]).filter((row) => Number.isFinite(Number(row.score))).reverse();
 }
 
 // ---- /track ----------------------------------------------------------------------------------

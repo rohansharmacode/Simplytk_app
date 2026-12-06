@@ -68,6 +68,7 @@ import {
   getProgress,
   getPsBuilder,
   getStudyCoach,
+  SiteApiMissing,
   type OaBoard,
 } from '@/lib/site-api';
 import { bestVariant } from '@/lib/tmua-logic/run';
@@ -143,7 +144,7 @@ function cvRaterSummaryFor(rows: Awaited<ReturnType<typeof fetchCvScores>>, now:
 function DrillsCard(props: Props) {
   // Both at once: the snapshot names the last drill, the board holds its best.
   const progress = useProgress(props.data);
-  const board = useWidgetData('oa-board', fetchOaBoard, props.data);
+  const board = useWidgetData('oa-board', fetchOaBoard, props.data, { needsAccount: false });
   const summary = from(progress, line(props.id), (view) => {
     const snapshot = completeSnapshot(view.journey);
     return drillsSummary(snapshot.tests, snapshot.week.sessions, boardGames(board.value), props.data.now);
@@ -152,7 +153,7 @@ function DrillsCard(props: Props) {
 }
 
 function OaCard(props: Props) {
-  const board = useWidgetData('oa-board', fetchOaBoard, props.data);
+  const board = useWidgetData('oa-board', fetchOaBoard, props.data, { needsAccount: false });
   return (
     <Live
       {...props}
@@ -268,19 +269,25 @@ function AcademicsCard(props: Props) {
 function SelfImprovementCard(props: Props) {
   const today = localDayKey(props.data.now);
   // Signed in, the habit tracker and diary live on the site; before its routes are live, or
-  // signed out, on the phone (src/hooks/use-daily-log-sync.ts).
+  // signed out, on the phone (src/hooks/use-daily-log-sync.ts). Signed in and the site can't
+  // be reached, the phone's copy may be out of date, so the card says so instead.
   const signedIn = !!props.data.userId;
   const site = useWidgetData(
     'habits',
-    () => (signedIn ? getHabits(today, new Date().getTimezoneOffset()).then((answer) => parseSiteHabits(answer?.habits)) : Promise.resolve(null)),
+    () => getHabits(today, new Date().getTimezoneOffset()).then((answer) => parseSiteHabits(answer?.habits)),
     props.data,
   );
-  const diary = useWidgetData('diary', () => (signedIn ? getDiary() : Promise.resolve(null)), props.data);
+  const diary = useWidgetData('diary', getDiary, props.data);
   const [log] = useDeviceLog('daily-log', parseDailyLog);
-  const loading = site.at === 0 && !site.error;
-  const habits = site.value ?? habitsWithDays(log, {}, today);
-  const diaryToday = diary.value ? diary.value.entries.some((entry) => entry.day === today) : diaryEntry(log, today) !== null;
-  const summary = loading ? loadingSummary(line(props.id)) : habitsSummary(summariseAll(habits, today), diaryToday);
+  const onPhone = (entry: CacheEntry<unknown>) => !signedIn || (entry.value == null && entry.error instanceof SiteApiMissing);
+  const summary = (() => {
+    if (onPhone(site)) {
+      return habitsSummary(summariseAll(habitsWithDays(log, {}, today), today), diaryEntry(log, today) !== null);
+    }
+    if (site.value == null) return site.error ? unavailableSummary(line(props.id)) : loadingSummary(line(props.id));
+    const diaryToday = diary.value ? diary.value.entries.some((entry) => entry.day === today) : null;
+    return habitsSummary(summariseAll(site.value, today), diaryToday);
+  })();
   return <Live {...props} summary={summary} />;
 }
 

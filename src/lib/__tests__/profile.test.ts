@@ -13,6 +13,7 @@ import {
   pickedImageProblem,
   profileInitials,
   sameAvatar,
+  saveMayHaveLanded,
 } from '@/lib/profile';
 
 const PREFIX = avatarPublicPrefix('https://project.supabase.co/');
@@ -89,6 +90,21 @@ describe('photo upload', () => {
       'user-1/1.jpg',
       'user-1/2.webp',
     ]);
+  });
+
+  it('leaves uploads newer than the one saved, and files named some other way', () => {
+    expect(oldAvatarPaths('user-1', ['10.jpg', '20.jpg', '30.webp', 'photo.jpg'], 'user-1/20.jpg')).toEqual(['user-1/10.jpg']);
+    expect(oldAvatarPaths('user-1', ['10.jpg'], 'user-1/photo.jpg')).toEqual([]);
+  });
+
+  it('treats a save with no clear answer as one that may have landed', () => {
+    expect(saveMayHaveLanded(true)).toBe(true);
+    expect(saveMayHaveLanded(new Error('Network request failed'))).toBe(true);
+    expect(saveMayHaveLanded({ name: 'AuthRetryableFetchError', status: 0 })).toBe(true);
+    expect(saveMayHaveLanded({ name: 'AuthApiError', status: 504 })).toBe(true);
+    expect(saveMayHaveLanded({ name: 'AuthApiError', status: 408 })).toBe(true);
+    expect(saveMayHaveLanded({ name: 'AuthApiError', status: 422 })).toBe(false);
+    expect(saveMayHaveLanded({ name: 'AuthApiError', status: 401 })).toBe(false);
   });
 
   it('turns away a file that is not an image or is over 15 MB, as the site does', () => {

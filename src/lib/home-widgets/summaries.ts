@@ -301,7 +301,7 @@ export function applicationsSummary(rows: readonly ApplicationRowLike[]): Widget
     .filter(({ n }) => n > 0)
     .map(({ group, n }) => `${n} ${n === 1 ? group.one : (group.many ?? group.one)}`);
   const applied = internships.length - stages.filter((stage) => stage === 'not_started').length;
-  const interviews = stages.filter((stage) => stage === 'interview' || stage === 'interview_done' || stage === 'offer').length;
+  const interviews = stages.filter((stage) => stage === 'interview' || stage === 'interview_done').length;
   const note = `${applied} applied · ${interviews} at interview`;
   const more: string[] = [];
   for (let i = 0; i < parts.length && more.length < 3; i += 2) more.push(parts.slice(i, i + 2).join(' · '));
@@ -470,14 +470,19 @@ export function habitsSummary(habits: HabitsToday | null, diaryToday: boolean | 
 
 export type LiftLike = { exercise: string; weightKg: number; reps: number; performedOn: string };
 
-/** Training days this week against the target, and the last session's top set. */
+/**
+ * Training days in the last 7 days (today and the six before) against the target, and the last
+ * session's top set. A day after today (a set logged ahead, or a phone clock moved back) counts
+ * for neither.
+ */
 export function liftSummary(
-  entries: readonly LiftLike[],
+  allEntries: readonly LiftLike[],
   target: number,
   today: string,
   exerciseLabel: (id: string) => string,
   now: Date,
 ): WidgetSummary {
+  const entries = allEntries.filter((entry) => entry.performedOn <= today);
   if (entries.length === 0) return empty('No sessions logged', 'Log a set to follow your strength');
   const lastDay = entries.reduce((latest, entry) => (entry.performedOn > latest ? entry.performedOn : latest), '');
   const weekStart = new Date(new Date(`${today}T00:00:00`).getTime() - 6 * DAY_MS);
@@ -489,11 +494,11 @@ export function liftSummary(
   const more = [`Top set: ${exerciseLabel(top.exercise)} ${top.weightKg} kg x ${top.reps}`];
   return {
     figure: `${days.size}/${target}`,
-    unit: ' sessions this week',
+    unit: ' sessions, last 7 days',
     note,
     more,
     tone: days.size >= target ? 'good' : null,
-    label: `${days.size} of ${target} sessions this week, ${note}`,
+    label: `${days.size} of ${target} sessions in the last 7 days, ${note}`,
   };
 }
 

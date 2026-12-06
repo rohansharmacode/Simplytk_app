@@ -66,12 +66,40 @@ export function avatarPath(userId: string, now: number): string {
   return `${userId}/${now}.jpg`;
 }
 
-/** The student's earlier uploads, to clear once a new one is saved. */
+/** The upload time an avatar file's name carries (`<ms>.<ext>`), or null when it has none. */
+function uploadStamp(name: string): number | null {
+  const match = /^(\d+)\.[a-z0-9]+$/i.exec(name);
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * The student's uploads from before `keep`, to clear once it is saved. Only files named with
+ * an earlier time go: a later one may belong to a save still on its way (another device, or a
+ * second pick), and a file named some other way is left alone.
+ */
 export function oldAvatarPaths(userId: string, names: string[], keep: string): string[] {
+  const keepStamp = uploadStamp(keep.slice(keep.lastIndexOf('/') + 1));
+  if (keepStamp === null) return [];
   return names
     .filter((name) => name && !name.includes('/') && !name.startsWith('.'))
-    .map((name) => `${userId}/${name}`)
-    .filter((path) => path !== keep);
+    .filter((name) => {
+      const stamp = uploadStamp(name);
+      return stamp !== null && stamp < keepStamp;
+    })
+    .map((name) => `${userId}/${name}`);
+}
+
+/**
+ * Whether a failed account save may still have reached the server: no answer at all (offline,
+ * timed out, a thrown error), or a gateway or server error. Only a clear refusal means the
+ * account still points at the old picture.
+ */
+export function saveMayHaveLanded(error: unknown): boolean {
+  if (error === true || error == null || typeof error !== 'object') return true;
+  const { name, status } = error as { name?: unknown; status?: unknown };
+  if (name === 'AuthRetryableFetchError') return true;
+  if (typeof status !== 'number' || status === 0) return true;
+  return status >= 500 || status === 408;
 }
 
 /** Why a picked file can't be a picture, in the site's words, or null when it can. */

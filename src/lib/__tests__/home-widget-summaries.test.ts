@@ -184,7 +184,8 @@ describe('deadlines and applications', () => {
       { status: 'applied', kind: 'event' },
     ]);
     expect(summary.figure).toBe('7');
-    expect(summary.note).toBe('6 applied · 2 at interview');
+    // An offer has moved past interview, so it is not counted there.
+    expect(summary.note).toBe('6 applied · 1 at interview');
     expect(summary.more).toEqual(['1 not started · 2 applied', '1 at online test · 1 at interview', '1 offer · 1 rejected']);
     expect(applicationsSummary([]).headline).toBe('Nothing tracked');
   });
@@ -304,7 +305,7 @@ describe('habits and training', () => {
     expect(habitsSummary({ total: 0, doneToday: 0, openToday: 0, week: null }, null).note).toBe('Pick a few to tick off each day');
   });
 
-  it('counts training days this week and the last top set', () => {
+  it('counts training days in the last 7 days and the last top set', () => {
     const summary = liftSummary(
       [
         { exercise: 'squat', weightKg: 100, reps: 5, performedOn: '2026-11-20' },
@@ -317,8 +318,26 @@ describe('habits and training', () => {
       (id) => id,
       NOW,
     );
-    expect(summary).toMatchObject({ figure: '2/3', note: 'Last yesterday', more: ['Top set: deadlift 140 kg x 3'] });
+    expect(summary).toMatchObject({ figure: '2/3', unit: ' sessions, last 7 days', note: 'Last yesterday' });
+    expect(summary.more).toEqual(['Top set: deadlift 140 kg x 3']);
+    expect(summary.label).toBe('2 of 3 sessions in the last 7 days, Last yesterday');
     expect(liftSummary([], 3, '2026-12-06', String, NOW).headline).toBe('No sessions logged');
+  });
+
+  it('leaves out sessions dated after today', () => {
+    const summary = liftSummary(
+      [
+        { exercise: 'squat', weightKg: 100, reps: 5, performedOn: '2026-12-05' },
+        { exercise: 'bench', weightKg: 200, reps: 1, performedOn: '2026-12-09' },
+      ],
+      3,
+      '2026-12-06',
+      (id) => id,
+      NOW,
+    );
+    expect(summary).toMatchObject({ figure: '1/3', note: 'Last yesterday', more: ['Top set: squat 100 kg x 5'] });
+    const future = [{ exercise: 'squat', weightKg: 1, reps: 1, performedOn: '2027-01-01' }];
+    expect(liftSummary(future, 3, '2026-12-06', String, NOW).headline).toBe('No sessions logged');
   });
 });
 
@@ -398,13 +417,65 @@ describe('the shared widget cache', () => {
     await loadShared('c', () => Promise.resolve('first'));
     await loadShared('c', () => Promise.reject(new Error('offline')), { force: true });
     expect(readCached('c')).toMatchObject({ value: 'first', error: new Error('offline') });
-    expect(isStale(readCached('c'), Date.now(), 60_000)).toBe(true);
+    expect(isStale(readCached('c'), Date.now(), 60_000)).toBe(false);
+    expect(isStale(readCached('c'), Date.now() + 30_000, 60_000)).toBe(true);
     // A load that throws before it returns a promise is caught too.
-    await loadShared('c', () => {
-      throw new Error('boom');
-    });
+    await loadShared(
+      'c',
+      () => {
+        throw new Error('boom');
+      },
+      { now: Date.now() + 31_000 },
+    );
     expect(readCached('c').value).toBe('first');
     expect(listener).toHaveBeenCalled();
+    stop();
+  });
+
+  it('waits 30 seconds before asking a failed source again, unless pulled to refresh', async () => {
+    const load = jest.fn(() => Promise.reject(new Error('offline')));
+    await loadShared('d', load);
+    const failedAt = readCached('d').failedAt!;
+    await loadShared('d', load, { now: failedAt + 10_000 });
+    expect(load).toHaveBeenCalledTimes(1);
+    await loadShared('d', load, { now: failedAt + 30_000 });
+    expect(load).toHaveBeenCalledTimes(2);
+    await loadShared('d', load, { force: true });
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(isStale({ at: 0, error: new Error('x'), failedAt: 1_000 }, 20_000, 60_000)).toBe(false);
+    expect(isStale({ at: 0, error: new Error('x') }, 20_000, 60_000)).toBe(true);
+  });
+
+  it('fetches again after an older fetch when pulled to refresh, once for every card', async () => {
+    let finishOld: (value: string) => void = () => {};
+    const old = jest.fn(() => new Promise<string>((resolve) => (finishOld = resolve)));
+    const fresh = jest.fn(() => Promise.resolve('fresh'));
+    const first = loadShared('e', old);
+    const pulls = [loadShared('e', fresh, { force: true }), loadShared('e', fresh, { force: true })];
+    await Promise.resolve();
+    finishOld('old');
+    await Promise.all([first, ...pulls]);
+    expect(fresh).toHaveBeenCalledTimes(1);
+    expect(readCached('e').value).toBe('fresh');
+  });
+
+  it('shares one fetch between cards pulled to refresh together', async () => {
+    const load = jest.fn(() => Promise.resolve(1));
+    await Promise.all([loadShared('f', load, { force: true }), loadShared('f', load, { force: true })]);
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops an answer that arrives after the cache is reset, and tells listeners of the reset', async () => {
+    let finish: (value: string) => void = () => {};
+    const pending = loadShared('g', () => new Promise<string>((resolve) => (finish = resolve)));
+    const listener = jest.fn();
+    const stop = subscribeCached('g', listener);
+    resetWidgetCache();
+    expect(listener).toHaveBeenCalled();
+    await Promise.resolve();
+    finish('last student');
+    await pending;
+    expect(readCached('g').value).toBeUndefined();
     stop();
   });
 });

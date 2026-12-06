@@ -11,6 +11,18 @@ type State = { session: Session | null | undefined };
 
 let state: State = { session: undefined };
 const listeners = new Set<() => void>();
+const accountListeners = new Set<() => void>();
+
+/**
+ * Calls `listener` when the student signs out or another account signs in, so stores that
+ * hold the last student's data (Home's card cache, the profile) can forget it.
+ */
+export function onAccountChange(listener: () => void): () => void {
+  accountListeners.add(listener);
+  return () => {
+    accountListeners.delete(listener);
+  };
+}
 
 function set(session: Session | null) {
   if (state.session === session) return;
@@ -18,7 +30,10 @@ function set(session: Session | null) {
   state = { session };
   // Signed out, or someone else now (also when the server ended the session): the previous
   // student's unsent posts and comments go with them.
-  if (before !== undefined && before?.user.id !== session?.user.id) clearCommunityDrafts();
+  if (before !== undefined && before?.user.id !== session?.user.id) {
+    clearCommunityDrafts();
+    accountListeners.forEach((listener) => listener());
+  }
   listeners.forEach((listener) => listener());
 }
 
