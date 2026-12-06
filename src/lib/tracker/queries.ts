@@ -1,10 +1,11 @@
+import { trackOpening } from '@/lib/applications/queries';
 import { supabase } from '@/lib/supabase';
 import { deadlineCutoff, firmSearchTerm, PRE_UNI_TYPES, type Filters } from '@/lib/tracker/openings';
 
 /**
  * Openings come straight from the website's database: `jobs` and `companies` are public
- * to read, and `saved_jobs` (the website's stars) is each student's own under row-level
- * security. So a star in the app is a star on simplytk.com and the other way round.
+ * to read, and `applications` (the website's stars and tracker) is each student's own under
+ * row-level security. So a star in the app is a star on simplytk.com and the other way round.
  */
 export type Opening = {
   id: string;
@@ -69,26 +70,46 @@ export async function fetchOpening(id: string): Promise<Opening | null> {
   return (data as unknown as Opening | null) ?? null;
 }
 
-/** The signed-in student's starred openings, newest star first. */
+/**
+ * The signed-in student's starred openings, newest first. On simplytk.com a star is a row
+ * in the application tracker (`applications`, any stage), which also drives the deadline
+ * reminders. Stars made before the app moved to that still sit in the old `saved_jobs`
+ * bookmark table, so both are read.
+ */
 export async function fetchStarred(): Promise<Opening[]> {
-  const { data, error } = await supabase
-    .from('saved_jobs')
-    .select(`created_at, jobs(${OPENING_COLUMNS})`)
-    .order('created_at', { ascending: false })
-    .limit(200);
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as unknown as { jobs: Opening | null }[])
+  const [tracked, bookmarked] = await Promise.all([
+    supabase
+      .from('applications')
+      .select(`updated_at, jobs(${OPENING_COLUMNS})`)
+      .not('job_id', 'is', null)
+      .order('updated_at', { ascending: false })
+      .limit(200),
+    supabase
+      .from('saved_jobs')
+      .select(`created_at, jobs(${OPENING_COLUMNS})`)
+      .order('created_at', { ascending: false })
+      .limit(200),
+  ]);
+  if (tracked.error) throw new Error(tracked.error.message);
+  if (bookmarked.error) throw new Error(bookmarked.error.message);
+  const rows = [...(tracked.data ?? []), ...(bookmarked.data ?? [])] as unknown as { jobs: Opening | null }[];
+  const seen = new Set<string>();
+  return rows
     .map((row) => row.jobs)
-    .filter((job): job is Opening => job !== null);
+    .filter((job): job is Opening => job !== null && !seen.has(job.id) && !!seen.add(job.id));
 }
 
+/** Star: the opening joins the tracker at "not started", as on the website. A tracked one keeps its stage. */
 export async function star(jobId: string): Promise<void> {
-  const { error } = await supabase.from('saved_jobs').insert({ job_id: jobId });
-  // Already starred (on the web, or by a double tap) is fine.
-  if (error && error.code !== '23505') throw new Error(error.message);
+  await trackOpening(jobId, 'not_started');
 }
 
+/** Unstar: off the tracker and out of the old bookmarks, as the website's star does. */
 export async function unstar(jobId: string): Promise<void> {
-  const { error } = await supabase.from('saved_jobs').delete().eq('job_id', jobId);
+  const [tracked, bookmarked] = await Promise.all([
+    supabase.from('applications').delete().eq('job_id', jobId),
+    supabase.from('saved_jobs').delete().eq('job_id', jobId),
+  ]);
+  const error = tracked.error ?? bookmarked.error;
   if (error) throw new Error(error.message);
 }

@@ -3,7 +3,8 @@
 The native app reads openings and stars straight from the website's Lovable Cloud project
 (`jobs`, `companies`, `expected_openings` and `opportunities` are public to read;
 `saved_jobs` and `applications` are each student's own under row-level security, and the
-app writes `applications` the way the site's `src/lib/user-tracker.ts` does), and signs in through its auth with the same accounts. Everything else
+app writes `applications` the way the site's `src/lib/user-tracker.ts` does: a star is an
+`applications` row at "not started", and `saved_jobs` is only read for stars made before that), and signs in through its auth with the same accounts. Everything else
 runs server code that only the website has, behind a small JSON API under
 `https://simplytk.com/api/app/`.
 
