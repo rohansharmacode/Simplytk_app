@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
+  Easing,
   interpolate,
   ReduceMotion,
   useAnimatedStyle,
@@ -29,7 +30,7 @@ import { toggleStar, useStars } from '@/lib/stars';
 import { typeLabel } from '@/lib/tracker/openings';
 import type { Opening } from '@/lib/tracker/queries';
 
-const EASE_OUT = { duration: 220 };
+const EASE_OUT = { duration: 220, easing: Easing.out(Easing.cubic) };
 
 /**
  * New openings, one card at a time, as on simplytk.com/deck. Right saves (the star and the
@@ -54,6 +55,9 @@ export default function DeckScreen() {
 
   const x = useSharedValue(0);
   const y = useSharedValue(0);
+  // True from the moment a card starts flying off until the next card is in place, so a
+  // second tap or grab can't file the same card twice.
+  const busy = useSharedValue(false);
 
   // The gesture's callbacks can outlive a render, so they read the latest state from here.
   const latest = useRef({ cards, index, stars: stars.list });
@@ -61,17 +65,22 @@ export default function DeckScreen() {
     latest.current = { cards, index, stars: stars.list };
   });
 
-  // The next card starts where a card should: in the middle.
-  useEffect(() => {
+  // The next card starts where a card should: in the middle, before it is painted. The
+  // top card's view is reused (not keyed), so its animated style always stays attached.
+  useLayoutEffect(() => {
     x.set(0);
     y.set(0);
-  }, [index, x, y]);
+    busy.set(false);
+  }, [index, x, y, busy]);
 
   const commit = useCallback(
     async (outcome: SwipeOutcome) => {
       const { cards, index, stars } = latest.current;
       const opening = cards[index];
-      if (!opening) return;
+      if (!opening) {
+        busy.set(false);
+        return;
+      }
       hapticCorrect();
       setLast(null);
       setIndex(index + 1);
@@ -89,7 +98,7 @@ export default function DeckScreen() {
         Alert.alert('Couldn’t save that', failure instanceof Error ? failure.message : String(failure));
       }
     },
-    [],
+    [busy],
   );
 
   async function undo() {
@@ -107,10 +116,13 @@ export default function DeckScreen() {
   /** Flies the card off the way the outcome points, then files it. */
   function flyOut(outcome: SwipeOutcome) {
     'worklet';
+    if (busy.get()) return;
+    busy.set(true);
     const motion = { ...EASE_OUT, reduceMotion: ReduceMotion.System };
     const done = (finished?: boolean) => {
       'worklet';
       if (finished !== false) scheduleOnRN(commit, outcome);
+      else busy.set(false);
     };
     if (outcome === 'apply') {
       y.set(withTiming(-height, motion, done));
@@ -122,11 +134,13 @@ export default function DeckScreen() {
   const pan = usePanGesture({
     onUpdate: (event) => {
       'worklet';
+      if (busy.get()) return;
       x.set(event.translationX);
       y.set(Math.min(0, event.translationY));
     },
     onDeactivate: (event) => {
       'worklet';
+      if (busy.get()) return;
       const outcome = swipeOutcome({
         dx: event.translationX,
         dy: event.translationY,
@@ -195,7 +209,7 @@ export default function DeckScreen() {
           </Animated.View>
         ) : null}
         <GestureDetector gesture={pan}>
-          <Animated.View key={current.id} style={[StyleSheet.absoluteFill, topStyle]}>
+          <Animated.View style={[StyleSheet.absoluteFill, topStyle]}>
             <DeckCard opening={current} />
             <Animated.View style={[styles.stamp, styles.stampLeft, { borderColor: palette.success }, saveStyle]}>
               <Text style={[styles.stampText, { color: palette.success }]}>SAVE</Text>
