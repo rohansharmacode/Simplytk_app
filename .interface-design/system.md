@@ -213,6 +213,15 @@ text on iOS.
   the inputs, `Field`/`Choice`/`Stepper`/`DayPicker` take them, `BigStat`, `Facts` and
   `Table` give the answer, `Notice` holds a caution, `PrivacyLine` says where a log is kept,
   `RelatedTools` ends the page. Hubs list their tools with `ToolList` (`src/components/hub.tsx`).
+- iPhone home screen widgets (`src/widgets/`, SwiftUI through `@expo/ui`): the system
+  font (Inter is not in the widget extension) on Apple's text styles, `systemBackground`
+  behind. A `footnote` 500 label in `tint` at the top left (the `Kicker`), the subject in
+  `headline` 600 or the figure at 40/600 with `monospacedDigit`, a `subheadline` secondary
+  line, and one `footnote` 600 status line in an accent (`tint`; `danger` when a deadline is
+  today or tomorrow, `success` when today's challenge is done, amber for the streak's
+  flame). Hex values are the theme's, light and dark by `environment.colorScheme`. Medium
+  adds one secondary fact at the top right. Signed out: the label, "Sign in to simplytk" and
+  what will show there. The whole widget is one tap target to its screen.
 
 ## Motion
 

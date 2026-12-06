@@ -86,7 +86,51 @@
       "expo-sharing",
       "expo-sqlite",
       "expo-apple-authentication",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.simplytk.app",
+          "widgets": [
+            {
+              "name": "NextDeadline",
+              "displayName": "Next deadline",
+              "description": "The soonest deadline among your starred openings.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/NextDeadline.tsx"
+              }
+            },
+            {
+              "name": "Streak",
+              "displayName": "Daily streak",
+              "description": "Your daily challenge streak and whether today's is done.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/Streak.tsx"
+              }
+            },
+            {
+              "name": "League",
+              "displayName": "League",
+              "description": "Your weekly league and your place in it.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/League.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
