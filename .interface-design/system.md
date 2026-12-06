@@ -44,7 +44,10 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
 
 ## Components (reuse, do not reinvent)
 
-- `Title` (eyebrow over large title), `SectionHeader` (tile, title, count).
+- `Title` (eyebrow over large title), `SectionHeader` (tile, title, count). Under a native
+  navigation bar the system draws the large title and nothing can sit above it, so the
+  eyebrow loses its small caps and leads the subtitle as a plain secondary line under the
+  title. Give a tab no brand-only eyebrow ("simplytk"): it would read as noise there.
 - `Hero` + `HeroStats`: one blue card per screen at most.
 - `Group` of `Row`s: inset grouped list with a coloured `IconTile`, title, subtitle, and a
   chevron when it pushes or opens a page. No chevron when it leaves the app.
@@ -105,5 +108,18 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
 ## Motion
 
 Interface-design timings: under 300 ms, ease-out, press scale 0.97, stagger 30 to 80 ms,
-reduce motion respected. Gestures (swipe deck, sheets) track the finger 1:1 on the UI
+reduce motion respected.
+
+Press feedback is one component, `PressableScale` (`src/components/pressable-scale.tsx`),
+values in `Press` (`src/constants/theme.ts`): Reanimated on the UI thread, ease-out cubic,
+120 ms in and 180 ms out, and Reduce Motion jumps to the end state. Never a `pressed &&`
+style swap.
+
+- Buttons, chips, pills, round and glass buttons: scale 0.97.
+- A whole pressable `Card`: scale 0.985, Apple's value for big surfaces (0.97 of a full
+  width card moves its edges too far).
+- `Row`s in a `Group`: no scale, the `muted` fill eases in, as Settings highlights a row.
+- Text links (a `SectionHeader` with "See all", Undo) and unselected segments: opacity 0.6.
+- Selection haptic (`haptic`, or `hapticSelection()`): a `Chip`, a `Segmented` change and
+  the star. Answers, finishes and commits keep their own haptics in `src/lib/haptics.ts`. Gestures (swipe deck, sheets) track the finger 1:1 on the UI
 thread with Reanimated and Gesture Handler, fling by velocity, haptic on commit.

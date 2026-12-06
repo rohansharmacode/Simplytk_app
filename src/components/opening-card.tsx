@@ -1,8 +1,9 @@
 import { Link } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Alert, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Image, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, useLongPressGesture } from 'react-native-gesture-handler';
 
+import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Card } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
@@ -17,20 +18,21 @@ export function StarButton({ opening, size = 22 }: { opening: Opening; size?: nu
   const palette = usePalette();
   const starred = useIsStarred(opening.id);
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={starred ? 'Remove star' : 'Star for alerts'}
       accessibilityState={{ selected: starred }}
       hitSlop={12}
       onPress={() => void toggleStar(opening)}
-      style={({ pressed }) => [styles.star, pressed && { opacity: 0.5 }]}>
+      haptic
+      style={styles.star}>
       <SymbolView
         name={{ ios: starred ? 'star.fill' : 'star', android: 'star', web: 'star' }}
         tintColor={starred ? palette.tint : palette.faint}
         size={size}
         type={starred ? 'monochrome' : undefined}
       />
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -168,19 +170,19 @@ export function OpeningCard({
           </View>
         ) : null}
         <View style={{ flex: 1 }} />
-        <Pressable
+        <PressableScale
           accessibilityRole="link"
           accessibilityLabel={`Apply to ${firm}`}
           hitSlop={8}
           onPress={apply}
-          style={({ pressed }) => [styles.apply, { backgroundColor: palette.tintSoft }, pressed && { opacity: 0.6 }]}>
+          style={[styles.apply, { backgroundColor: palette.tintSoft }]}>
           <Text style={[styles.applyLabel, { color: palette.tint }]}>Apply</Text>
           <SymbolView
             name={{ ios: 'arrow.up.right', android: 'arrow_outward', web: 'arrow_outward' }}
             tintColor={palette.tint}
             size={11}
           />
-        </Pressable>
+        </PressableScale>
       </View>
     </Card>
   );

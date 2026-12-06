@@ -2,7 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { Alert, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
@@ -17,10 +17,11 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { DeadlinePill, FirmLogo } from '@/components/opening-card';
+import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Button, Empty, Loading } from '@/components/ui';
 import { LoadError } from '@/components/load-error';
-import { Radius, Spacing, cardShadow } from '@/constants/theme';
+import { Press, Radius, Spacing, cardShadow } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { FLY_OUT_MS, dragRotation, flyOutDuration, swipeOutcome, type SwipeOutcome } from '@/lib/deck/deck';
@@ -117,10 +118,10 @@ export default function DeckScreen() {
 
   // The slot is always there, so the centred stack doesn't jump when Undo comes and goes.
   const undoButton = last ? (
-    <Pressable accessibilityRole="button" onPress={() => void undo()} hitSlop={12} style={styles.undo}>
+    <PressableScale accessibilityRole="button" onPress={() => void undo()} hitSlop={12} scaleTo={1} opacityTo={Press.dim} style={styles.undo}>
       <SymbolView name={{ ios: 'arrow.uturn.backward', android: 'undo', web: 'undo' }} tintColor={palette.tint} size={17} />
       <Text style={[styles.undoLabel, { color: palette.tint }]}>Undo</Text>
-    </Pressable>
+    </PressableScale>
   ) : (
     <View style={styles.undo} />
   );
@@ -333,18 +334,13 @@ function RoundButton({
 }) {
   const palette = usePalette();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.round,
-        { backgroundColor: palette.surface, borderColor: palette.hair },
-        cardShadow(palette.shadow),
-        pressed && { transform: [{ scale: 0.97 }] },
-      ]}>
+      style={[styles.round, { backgroundColor: palette.surface, borderColor: palette.hair }, cardShadow(palette.shadow)]}>
       <SymbolView name={{ ...icon, web: icon.android }} tintColor={color} size={26} />
-    </Pressable>
+    </PressableScale>
   );
 }
 
