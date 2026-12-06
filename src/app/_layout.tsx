@@ -198,6 +198,7 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          <Stack.Screen name="delete-account" options={{ title: '' }} />
           {/* Interview and CV tools */}
           <Stack.Screen name="written-answers" options={{ title: '' }} />
           <Stack.Screen name="outreach" options={{ title: '' }} />

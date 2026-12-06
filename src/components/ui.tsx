@@ -658,14 +658,16 @@ export function Button({
   /**
    * `primary` is the site's filled blue button, one per screen. `secondary` is its outline
    * button for a second action. `onHero` is the white button on the blue hero card.
+   * `destructive` is the filled red button for the last step of an action that can't be
+   * undone (deleting the account), never a page's everyday action.
    */
-  variant?: 'primary' | 'secondary' | 'onHero';
+  variant?: 'primary' | 'secondary' | 'onHero' | 'destructive';
   disabled?: boolean;
   busy?: boolean;
   icon?: Icon;
 }) {
   const palette = usePalette();
-  const color = variant === 'primary' ? palette.onTint : variant === 'onHero' ? '#2B54E8' : palette.text;
+  const color = variant === 'primary' || variant === 'destructive' ? palette.onTint : variant === 'onHero' ? '#2B54E8' : palette.text;
   return (
     <PressableScale
       accessibilityRole="button"
@@ -677,6 +679,7 @@ export function Button({
         variant === 'primary' && { backgroundColor: palette.tint },
         variant === 'secondary' && { borderWidth: 1, borderColor: palette.border },
         variant === 'onHero' && { backgroundColor: '#FFFFFF' },
+        variant === 'destructive' && { backgroundColor: palette.danger },
         (disabled || busy) && { opacity: 0.5 },
       ]}>
       {busy ? (

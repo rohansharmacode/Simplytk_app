@@ -103,6 +103,8 @@ text on iOS.
   figure in small flat cards, two or three across. `tint` is the highlighted card (blue wash,
   blue figure), `bad` a red figure for something closing.
 - `Button`: filled blue for the one main action, `secondary` is the site's outline button.
+  `destructive` is filled `danger` with `onTint` text, only for the last step of something that
+  can't be undone (deleting the account), behind a typed word and a final alert.
 - `Pill`: the site's `Badge`, plain coloured text with no fill. A pressable one dims like a link.
 - `Segmented`: the site's `TextTabs`, the one switch for views, periods and single-choice
   filters (a region, a category, a deadline window). Text choices, the chosen one heavier with a
