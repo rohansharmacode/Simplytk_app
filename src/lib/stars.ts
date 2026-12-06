@@ -52,8 +52,9 @@ let askedForPush = false;
 
 /** Asks before unstarring an opening the student has moved past "not started". */
 async function confirmUntrack(opening: Opening): Promise<boolean> {
-  const row = await fetchApplicationForJob(opening.id).catch(() => null);
-  if (!row || stageOf(row) === 'not_started') return true;
+  // If the lookup fails, ask anyway: a wrong prompt costs a tap, a wrong delete costs a row.
+  const row = await fetchApplicationForJob(opening.id).catch(() => undefined);
+  if (row === null || (row && stageOf(row) === 'not_started')) return true;
   return new Promise((resolve) =>
     Alert.alert('Remove from tracker?', untrackQuestion(opening.companies?.name), [
       { text: 'Keep', style: 'cancel', onPress: () => resolve(false) },

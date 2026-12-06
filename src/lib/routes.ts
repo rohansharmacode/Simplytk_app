@@ -256,6 +256,8 @@ const NATIVE_PAGES: Record<string, string> = {
   '/guides': '/guides',
   '/resources': '/resources',
   '/spring-week-playbook/free': '/playbook-free',
+  // The full playbook is paid, and the app sells nothing: its link opens the free edition.
+  '/spring-week-playbook': '/playbook-free',
   '/privacy': '/privacy',
   '/terms': '/terms',
   '/how-we-list': '/how-we-list',

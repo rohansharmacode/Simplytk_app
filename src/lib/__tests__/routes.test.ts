@@ -11,7 +11,7 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/guides/not-a-guide')).toBe(page('/guides/not-a-guide'));
     expect(hrefForSitePath('/spring-week-playbook/free')).toBe('/playbook-free');
     // The paid playbook stays on the web.
-    expect(hrefForSitePath('/spring-week-playbook')).toBe(page('/spring-week-playbook'));
+    expect(hrefForSitePath('/spring-week-playbook')).toBe('/playbook-free');
     for (const path of ['/resources', '/privacy', '/terms', '/how-we-list', '/why-simplytk', '/contact', '/societies', '/submit-opening', '/leave-a-review', '/explore', '/research-internships']) {
       expect(hrefForSitePath(path)).toBe(path);
     }
@@ -134,7 +134,7 @@ describe('hrefForSitePath', () => {
 
   it('opens everything else as a page', () => {
     expect(hrefForSitePath('/efds-playbook')).toBe(page('/efds-playbook'));
-    expect(hrefForSitePath('spring-week-playbook')).toBe(page('/spring-week-playbook'));
+    expect(hrefForSitePath('spring-week-playbook')).toBe('/playbook-free');
     expect(hrefForSitePath('/companies/optiver/spring-week/2027')).toBe(page('/companies/optiver/spring-week/2027'));
     expect(hrefForSitePath('/dailyish')).toBe(page('/dailyish'));
   });

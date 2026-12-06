@@ -187,11 +187,6 @@ export default function RootLayout() {
           <Stack.Screen name="guides/[slug]" options={{ title: '' }} />
           <Stack.Screen name="resources" options={{ title: '' }} />
           <Stack.Screen name="playbook-free" options={{ title: '' }} />
-          <Stack.Screen name="privacy" options={{ title: '' }} />
-          <Stack.Screen name="terms" options={{ title: '' }} />
-          <Stack.Screen name="how-we-list" options={{ title: '' }} />
-          <Stack.Screen name="why-simplytk" options={{ title: '' }} />
-          <Stack.Screen name="contact" options={{ title: '' }} />
           <Stack.Screen name="societies" options={{ title: '' }} />
           <Stack.Screen name="submit-opening" options={{ title: '' }} />
           <Stack.Screen name="leave-a-review" options={{ title: '' }} />
@@ -223,6 +218,12 @@ export default function RootLayout() {
           <Stack.Screen name="stacks" options={{ title: '' }} />
           <Stack.Screen name="focus" options={{ title: '' }} />
         </Stack.Protected>
+        {/* Legal and info pages open signed out too. */}
+        <Stack.Screen name="privacy" options={{ title: '' }} />
+        <Stack.Screen name="terms" options={{ title: '' }} />
+        <Stack.Screen name="how-we-list" options={{ title: '' }} />
+        <Stack.Screen name="why-simplytk" options={{ title: '' }} />
+        <Stack.Screen name="contact" options={{ title: '' }} />
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>
     </ThemeProvider>

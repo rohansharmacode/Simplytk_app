@@ -8,6 +8,7 @@ import { Text } from '@/components/text';
 import { Button, Card, Empty, Kicker, Loading, Screen } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useIsStarred } from '@/lib/stars';
 import { fetchApplicationForJob, setStage, trackOpening, type Application } from '@/lib/applications/queries';
 import { STAGE_LABELS, stageOf, type ApplicationStage } from '@/lib/applications/stages';
 import { openOutside, shareLink } from '@/lib/open';
@@ -47,7 +48,9 @@ export default function OpeningScreen() {
   const loadApplication = useCallback(() => {
     fetchApplicationForJob(id).then(setApplication, () => setApplication(null));
   }, [id]);
-  useEffect(loadApplication, [loadApplication]);
+  // A star or unstar elsewhere on this screen adds or removes the row, so look again.
+  const starred = useIsStarred(id);
+  useEffect(loadApplication, [loadApplication, starred]);
 
   async function pick(stage: ApplicationStage) {
     setPicking(false);
