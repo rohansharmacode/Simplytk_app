@@ -8,7 +8,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
-import { Button, Card, Group, Kicker, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Group, Kicker, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
 import { AvatarGradients, Spacing, Type } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -38,6 +38,7 @@ import {
   type ProfileVisibility,
 } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
+import { APPEARANCE_OPTIONS, setAppearance, useAppearance } from '@/lib/appearance';
 import { openWebPage } from '@/lib/web-pages';
 
 const WEB = { path: '/dashboard/settings', title: 'Account settings' };
@@ -259,6 +260,9 @@ export default function AccountScreen() {
               A GitHub link is marked verified once your account is linked to GitHub on simplytk.com.
             </Text>
           </Card>
+
+          <SectionHeader title="Appearance" />
+          <AppearancePicker />
 
           <Group>
             {[
@@ -533,3 +537,9 @@ const styles = StyleSheet.create({
     flex: 1.5,
   },
 });
+
+/** Light, Dark or Auto (the phone's setting). Saved on this phone. */
+function AppearancePicker() {
+  const appearance = useAppearance();
+  return <Segmented options={APPEARANCE_OPTIONS} value={appearance} onChange={setAppearance} />;
+}

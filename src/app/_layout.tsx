@@ -24,7 +24,11 @@ import { clearStars, loadStars } from '@/lib/stars';
 import { clearDaily } from '@/lib/daily/store';
 // Importing this keeps the splash up until the first page has loaded.
 import { hideSplash } from '@/lib/splash';
+import { loadAppearance } from '@/lib/appearance';
 import { useWidgetSync } from '@/lib/widgets/sync';
+
+// The saved Light, Dark or Auto choice, before the first screen draws.
+loadAppearance();
 
 /** How long the splash may wait for the stored session and the fonts before it goes. */
 const SPLASH_LIMIT_MS = 4000;
