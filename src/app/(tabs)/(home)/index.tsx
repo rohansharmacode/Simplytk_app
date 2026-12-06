@@ -48,7 +48,7 @@ function today(now: Date) {
 }
 
 /**
- * Home, laid out like Orbit's: today's challenge on the blue card with the numbers that
+ * Home: today's challenge on the app's one blue card (the logo's colour) with the numbers that
  * matter under it, then what needs doing (starred openings about to close, a streak at
  * risk), the week at a glance, and the starred openings.
  */
@@ -91,9 +91,8 @@ export default function HomeScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Title
-        eyebrow={today(now)}
         title="Today"
-        subtitle={name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}
+        subtitle={`${today(now)}. ${name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}`}
         actions={
           <>
             <GlassButton
@@ -103,8 +102,8 @@ export default function HomeScreen() {
             />
             <GlassButton
               icon={{ ios: 'person.crop.circle', android: 'account_circle' }}
-              label="More"
-              onPress={() => router.navigate('/more')}
+              label="Account"
+              onPress={() => router.push('/account')}
             />
           </>
         }
@@ -271,8 +270,8 @@ const styles = StyleSheet.create({
     color: onHero.text,
     fontSize: 26,
     lineHeight: 31,
-    fontWeight: '700',
-    letterSpacing: -0.6,
+    fontWeight: '600',
+    letterSpacing: -0.8,
     marginBottom: -Spacing.two,
   },
   heroBody: {
@@ -285,7 +284,7 @@ const styles = StyleSheet.create({
   heroScore: {
     color: onHero.text,
     fontSize: 38,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -1.2,
   },
   glance: {
@@ -303,8 +302,8 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   glanceValue: {
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 26,
+    fontWeight: '600',
     letterSpacing: -0.8,
   },
   glanceUnit: {

@@ -18,8 +18,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
+import { StatTiles } from '@/components/progress-panels';
 import { Text, TextInput } from '@/components/text';
-import { Chip, Empty, Hero, HeroStats, Kicker, Loading, Segmented, Title } from '@/components/ui';
+import { Chip, Empty, Loading, Segmented, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hideSplash } from '@/lib/splash';
@@ -189,32 +190,23 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
 
   const header = (
     <View style={[styles.header, { paddingTop: topInset + Spacing.four }]}>
-      <Title eyebrow="Openings" title={startStage === 'preuni' ? 'Pre-uni tracker' : 'Tracker'} />
+      <Title title={startStage === 'preuni' ? 'Pre-uni tracker' : 'Tracker'} />
 
-      <Hero style={styles.hero}>
-        <View style={styles.heroHead}>
-          <Kicker color={palette.tint}>Your tracker</Kicker>
-          <Text style={[styles.heroNote, { color: palette.textSecondary }]}>
-            {stage === 'preuni' ? `Pre-uni · ${REGION_LABELS[filters.region]}` : REGION_LABELS[filters.region]}
-          </Text>
-        </View>
-        <HeroStats
-          stats={[
-            {
-              value: stars.list ? String(starred.length) : '–',
-              label: 'Starred',
-            },
-            {
-              value: stars.list ? String(closingThisWeek) : '–',
-              label: 'Closing in 7d',
-            },
-            {
-              value: openings ? (openings.length >= PAGE_SIZE ? `${openings.length}+` : String(openings.length)) : '–',
-              label: 'Shown',
-            },
-          ]}
-        />
-      </Hero>
+      <StatTiles
+        columns={3}
+        items={[
+          { label: 'Starred', value: stars.list ? String(starred.length) : '–', tone: 'tint' },
+          {
+            label: 'Closing in 7 days',
+            value: stars.list ? String(closingThisWeek) : '–',
+            tone: closingThisWeek > 0 ? 'bad' : undefined,
+          },
+          {
+            label: 'Shown',
+            value: openings ? (openings.length >= PAGE_SIZE ? `${openings.length}+` : String(openings.length)) : '–',
+          },
+        ]}
+      />
 
       <View style={[styles.search, { backgroundColor: palette.raised }]}>
         <SymbolView
@@ -382,18 +374,6 @@ const styles = StyleSheet.create({
   list: {
     paddingHorizontal: Spacing.four,
     paddingBottom: Platform.OS === 'web' ? 112 : Spacing.six,
-  },
-  hero: {
-    gap: Spacing.three,
-  },
-  heroHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  heroNote: {
-    fontSize: 13,
-    fontWeight: '600',
   },
   header: {
     gap: Spacing.four,

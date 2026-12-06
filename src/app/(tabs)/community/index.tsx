@@ -133,8 +133,8 @@ export default function CommunityScreen() {
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Title
-        eyebrow="simplytk"
         title="Community"
+        subtitle="Questions, wins and test notes from students applying for the same things."
         actions={
           data?.available ? (
             <GlassButton icon={{ ios: 'square.and.pencil', android: 'edit_square' }} label="Write a post" onPress={write} />
@@ -145,8 +145,8 @@ export default function CommunityScreen() {
         {[
           <Row
             key="clans"
-            icon={{ ios: 'shield.lefthalf.filled', android: 'shield' }}
-            tone="amber"
+            icon={{ ios: 'shield.fill', android: 'shield' }}
+            tone="blue"
             title="Clans"
             subtitle="Team up and win the weekly tournament"
             chevron
@@ -165,7 +165,7 @@ export default function CommunityScreen() {
             <Row
               key="workshops"
               icon={{ ios: 'calendar', android: 'event' }}
-              tone="green"
+              tone="blue"
               title="Weekly workshops"
               subtitle="A live online workshop every week"
               chevron

@@ -6,7 +6,7 @@ import { GestureDetector, useLongPressGesture } from 'react-native-gesture-handl
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Card } from '@/components/ui';
-import { Spacing, Tabular } from '@/constants/theme';
+import { Press, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hapticLongPress } from '@/lib/haptics';
 import { openOutside, shareLink } from '@/lib/open';
@@ -36,20 +36,18 @@ export function StarButton({ opening, size = 22 }: { opening: Opening; size?: nu
   );
 }
 
-/** The deadline as a small tinted pill: red when it's days away, amber when it's close. */
+/**
+ * The deadline as the site's closing badge: plain text, red and semibold when it's days away,
+ * amber when it's close, grey otherwise. The words say it too, for anyone who can't see colour.
+ */
 export function DeadlinePill({ deadline, now }: { deadline: string | null; now: Date }) {
   const palette = usePalette();
   const label = deadlineLabel(deadline, now);
-  const [fill, ink] =
-    label.tone === 'urgent'
-      ? [palette.dangerSoft, palette.danger]
-      : label.tone === 'soon'
-        ? [palette.warningSoft, palette.warning]
-        : [palette.raised, palette.textSecondary];
+  const ink = label.tone === 'urgent' ? palette.danger : label.tone === 'soon' ? palette.warning : palette.textSecondary;
   return (
-    <View style={[styles.pill, { backgroundColor: fill }]}>
-      <Text style={[styles.pillLabel, Tabular, { color: ink }]}>{label.text}</Text>
-    </View>
+    <Text style={[styles.pillLabel, Tabular, label.tone !== 'urgent' && label.tone !== 'soon' && styles.pillQuiet, { color: ink }]}>
+      {label.text}
+    </Text>
   );
 }
 
@@ -163,11 +161,9 @@ export function OpeningCard({
       <View style={styles.footer}>
         <DeadlinePill deadline={opening.deadline} now={now} />
         {type ? (
-          <View style={[styles.pill, styles.shrink, { backgroundColor: palette.raised }]}>
-            <Text style={[styles.pillLabel, { color: palette.textSecondary }]} numberOfLines={1}>
-              {type}
-            </Text>
-          </View>
+          <Text style={[styles.pillLabel, styles.pillQuiet, styles.shrink, { color: palette.textSecondary }]} numberOfLines={1}>
+            {`· ${type}`}
+          </Text>
         ) : null}
         <View style={{ flex: 1 }} />
         <PressableScale
@@ -175,7 +171,9 @@ export function OpeningCard({
           accessibilityLabel={`Apply to ${firm}`}
           hitSlop={8}
           onPress={apply}
-          style={[styles.apply, { backgroundColor: palette.tintSoft }]}>
+          scaleTo={1}
+          opacityTo={Press.dim}
+          style={styles.apply}>
           <Text style={[styles.applyLabel, { color: palette.tint }]}>Apply</Text>
           <SymbolView
             name={{ ios: 'arrow.up.right', android: 'arrow_outward', web: 'arrow_outward' }}
@@ -277,25 +275,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
-  pill: {
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
   pillLabel: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
+  },
+  pillQuiet: {
+    fontWeight: '500',
   },
   apply: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderRadius: 999,
-    paddingHorizontal: 14,
+    paddingLeft: Spacing.two,
     paddingVertical: 7,
   },
   applyLabel: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
   },
 });
