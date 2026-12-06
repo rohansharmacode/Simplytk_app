@@ -220,7 +220,7 @@ export function WonderlicStyleTestDrill() {
         <View style={[styles.card, styles.result, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.caption, { color: palette.textSecondary }]}>SCORE</Text>
           <View style={styles.scoreRow}>
-            <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel="Final score">
+            <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${result.correct}`}>
               {result.correct}
             </Text>
             <Text style={[styles.outOf, { color: palette.textSecondary }]}>/{run.items.length}</Text>

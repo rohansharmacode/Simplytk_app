@@ -91,7 +91,7 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
         <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Text style={[styles.caption, { color: palette.textSecondary }]}>{resultLabel.toUpperCase()}</Text>
           <View style={styles.scoreRow}>
-            <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel="Final score">
+            <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${result.value}`}>
               {result.value}
             </Text>
             {unit ? <Text style={[styles.unit, { color: palette.textSecondary }]}>{unit}</Text> : null}

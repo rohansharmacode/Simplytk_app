@@ -91,7 +91,7 @@ export function BatteryRun({ slug, intro, strongRun, games }: Props) {
             {index + 1} / {games.length} · {game.name}
           </Text>
           {game.bounded === 'time' ? (
-            <Text style={[styles.clock, { color: palette.text }]} accessibilityLabel="Seconds left">
+            <Text style={[styles.clock, { color: palette.text }]} accessibilityLabel={`${secondsLeft} seconds left`}>
               {secondsLeft}s
             </Text>
           ) : null}
@@ -203,7 +203,7 @@ function Result({
     <>
       <View style={[styles.card, styles.resultCard, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <Text style={[styles.caption, { color: palette.textSecondary }]}>RESULT</Text>
-        <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel="Final score">
+        <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel={`Final score ${total}`}>
           {total}
         </Text>
         <Text style={[styles.note, styles.centred, { color: palette.textSecondary }]}>

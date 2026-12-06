@@ -709,7 +709,7 @@ export function Wordmark({ size = 22 }: { size?: number }) {
         />
       </View>
       <Text style={[styles.wordmarkText, { fontSize: size, color: palette.text }]}>
-        simply<Text style={{ color: palette.tint }}>tk</Text>
+        simply<Text style={[styles.wordmarkText, { color: palette.tint }]}>tk</Text>
       </Text>
     </View>
   );

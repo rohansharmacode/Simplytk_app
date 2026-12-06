@@ -1576,7 +1576,7 @@ describe('Mental Maths', () => {
     expect(screen.getByLabelText('Answer').props.value).toBe('');
 
     await flush(31_000);
-    expect(screen.getByLabelText('Final score').props.children).toBe(2);
+    expect(screen.getByLabelText(/^Final score /).props.children).toBe(2);
     expect(screen.getByText('New personal best')).toBeTruthy();
     expect(screen.getByText('Your best at this length: 2')).toBeTruthy();
   });
@@ -1627,7 +1627,7 @@ describe('Arrow Game', () => {
     expect(screen.getByLabelText(/^Score /).props.children).toBe(1);
 
     await flush(61_000);
-    expect(screen.getByLabelText('Final score').props.children).toBe(1);
+    expect(screen.getByLabelText(/^Final score /).props.children).toBe(1);
     expect(screen.getByText('3 answers, 67% correct. Strong is 60+ at 95%.')).toBeTruthy();
   });
 });
@@ -1653,7 +1653,7 @@ describe('Reaction Time', () => {
         await tap(screen.getByLabelText(/Tap to continue$/));
       }
     }
-    expect(screen.getByLabelText('Final score').props.children).toBe(250);
+    expect(screen.getByLabelText(/^Final score /).props.children).toBe(250);
     expect(screen.getByText('250 · 250 · 250 · 250 · 250 ms. Median is about 270.')).toBeTruthy();
     expect(screen.getByText('New personal best')).toBeTruthy();
   });
@@ -1667,7 +1667,7 @@ describe('Memory Digits', () => {
     let digits = '';
     await flush(200);
     for (let i = 0; i < length; i++) {
-      digits += screen.getByLabelText('Digit').props.children;
+      digits += screen.getByLabelText(/^Digit \d$/).props.children;
       await flush(750);
     }
     return digits;
@@ -1691,7 +1691,7 @@ describe('Memory Digits', () => {
 
     const second = await watch(4);
     await type(second.slice(0, 3) + String((Number(second[3]) + 1) % 10));
-    expect(screen.getByLabelText('Final score').props.children).toBe(3);
+    expect(screen.getByLabelText(/^Final score /).props.children).toBe(3);
     expect(screen.getByText('Average is 7.')).toBeTruthy();
   });
 });
@@ -1721,7 +1721,7 @@ describe('Sequence Memory', () => {
     expect(screen.getByText('Repeat 1/2')).toBeTruthy();
     const wrong = b === 'Square 1' ? 'Square 2' : 'Square 1';
     await tap(screen.getByLabelText(wrong));
-    expect(screen.getByLabelText('Final score').props.children).toBe(1);
+    expect(screen.getByLabelText(/^Final score /).props.children).toBe(1);
     expect(screen.getByText(`Next was square ${b.split(' ')[1]}. Average is about 8.`)).toBeTruthy();
   });
 });

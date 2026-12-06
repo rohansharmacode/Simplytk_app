@@ -31,5 +31,5 @@ it('does not count a point scored after time is up', async () => {
   await act(async () => {
     jest.advanceTimersByTime(250);
   });
-  expect(screen.getByLabelText('Final score')).toHaveTextContent('1');
+  expect(screen.getByLabelText(/^Final score /)).toHaveTextContent('1');
 });
