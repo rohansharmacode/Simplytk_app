@@ -10,7 +10,6 @@ import {
   Animated,
   ScrollView,
   Platform,
-  Pressable,
   RefreshControl,
   StyleSheet,
   useWindowDimensions,
@@ -21,8 +20,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardRoom } from '@/components/keyboard-room';
+import { hapticSelection, PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
-import { cardShadow, Radius, Spacing, Tabular, toneColors, type Tone } from '@/constants/theme';
+import { cardShadow, Press, Radius, Spacing, Tabular, toneColors, type Tone } from '@/constants/theme';
 import { usePalette, useScheme } from '@/hooks/use-palette';
 
 /**
@@ -193,7 +193,10 @@ export function Kicker({ children, color }: { children: ReactNode; color?: strin
 
 /**
  * An iOS large title. `eyebrow` is the small line above it (Orbit puts the date there),
- * `actions` the round glass buttons on its right.
+ * `actions` the round glass buttons on its right. Under a navigation bar the system draws the
+ * large title and nothing can sit above it, so there the eyebrow drops its small caps and
+ * leads the subtitle as a plain secondary line under the title (as the App Store puts an
+ * app's category), keeping what it says (the date, a firm's sector) without a stray label.
  */
 export function Title({
   eyebrow,
@@ -230,11 +233,10 @@ export function Title({
   }, [navigation, headerShown, title, actions]);
 
   if (headerShown) {
-    const line = [eyebrow, subtitle].filter(Boolean);
-    if (!line.length) return null;
+    if (!eyebrow && !subtitle) return null;
     return (
       <View style={styles.titleBlock}>
-        {eyebrow ? <Kicker>{eyebrow}</Kicker> : null}
+        {eyebrow ? <Text style={[styles.subtitle, styles.eyebrowLine, { color: palette.textSecondary }]}>{eyebrow}</Text> : null}
         {subtitle ? <Text style={[styles.subtitle, { color: palette.textSecondary }]}>{subtitle}</Text> : null}
       </View>
     );
@@ -267,23 +269,18 @@ export function GlassButton({ icon, label, onPress }: { icon: Icon; label: strin
   const glyph = <SymbolView name={{ ...icon, web: icon.android }} tintColor={palette.tint} size={inHeader ? 22 : 19} />;
   if (inHeader) {
     return (
-      <Pressable
+      <PressableScale
         accessibilityRole="button"
         accessibilityLabel={label}
         hitSlop={8}
         onPress={onPress}
         style={styles.headerButton}>
         {glyph}
-      </Pressable>
+      </PressableScale>
     );
   }
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      hitSlop={6}
-      onPress={onPress}
-      style={({ pressed }) => pressed && { transform: [{ scale: 0.94 }] }}>
+    <PressableScale accessibilityRole="button" accessibilityLabel={label} hitSlop={6} onPress={onPress}>
       {isLiquidGlassAvailable() ? (
         <GlassView glassEffectStyle="regular" isInteractive style={styles.glassButton}>
           {glyph}
@@ -302,7 +299,7 @@ export function GlassButton({ icon, label, onPress }: { icon: Icon; label: strin
           {glyph}
         </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -382,13 +379,14 @@ export function SectionHeader({
   );
   if (!action) return head;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${action.label}`}
       onPress={action.onPress}
-      style={({ pressed }) => pressed && { opacity: 0.5 }}>
+      scaleTo={1}
+      opacityTo={Press.dim}>
       {head}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -440,15 +438,16 @@ export function Card({
   ];
   if (!onPress) return <View style={base}>{children}</View>;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityActions={actions?.map(({ name, label }) => ({ name, label }))}
       onAccessibilityAction={(event) => actions?.find((action) => action.name === event.nativeEvent.actionName)?.onPress()}
       onPress={onPress}
-      style={({ pressed }) => [base, pressed && { transform: [{ scale: 0.985 }] }]}>
+      scaleTo={Press.cardScale}
+      style={base}>
       {children}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -508,14 +507,17 @@ export function Row({
   const large = useLargeText();
   const pillView = pill ? <Pill label={pill.label} tone={pill.tone ?? tone} onPress={pill.onPress ?? onPress} /> : null;
   const rowActions = actions ?? (pill?.onPress ? [{ name: 'pill', label: pill.label, onPress: pill.onPress }] : undefined);
+  // A list row highlights rather than shrinks, as in Settings; the fill eases in and out.
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityActions={rowActions?.length ? rowActions.map(({ name, label }) => ({ name, label })) : undefined}
       onAccessibilityAction={(event) => rowActions?.find((action) => action.name === event.nativeEvent.actionName)?.onPress()}
       disabled={!onPress && !rowActions?.length}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && !!onPress && { backgroundColor: palette.muted }]}>
+      scaleTo={1}
+      highlight={onPress ? palette.muted : undefined}
+      style={styles.row}>
       {leading ?? (icon ? <IconTile icon={icon} tone={tone} /> : null)}
       <View style={styles.rowText}>
         <Text style={[styles.rowTitle, { color: palette.text }]} numberOfLines={large ? undefined : 1}>
@@ -544,7 +546,7 @@ export function Row({
           size={13}
         />
       ) : null}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -553,16 +555,17 @@ export function Pill({ label, tone = 'blue', onPress }: { label: string; tone?: 
   const palette = usePalette();
   const colors = toneColors(palette, tone);
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       disabled={!onPress}
       onPress={onPress}
       hitSlop={6}
-      style={({ pressed }) => [styles.pill, { backgroundColor: colors.bg }, pressed && { opacity: 0.7 }]}>
+      scaleTo={onPress ? Press.scale : 1}
+      style={[styles.pill, { backgroundColor: colors.bg }]}>
       <Text style={[styles.pillLabel, { color: colors.fg }]} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -585,18 +588,17 @@ export function Button({
   const palette = usePalette();
   const color = variant === 'primary' ? palette.onTint : variant === 'onHero' ? '#2B54E8' : palette.tint;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={[
         styles.button,
         variant === 'primary' && { backgroundColor: palette.tint },
         variant === 'secondary' && { backgroundColor: palette.tintSoft },
         variant === 'onHero' && { backgroundColor: '#FFFFFF' },
         (disabled || busy) && { opacity: 0.5 },
-        pressed && { transform: [{ scale: 0.97 }] },
       ]}>
       {busy ? (
         <ActivityIndicator color={color} />
@@ -606,7 +608,7 @@ export function Button({
           <Text style={[styles.buttonLabel, { color }]}>{label}</Text>
         </>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -614,13 +616,14 @@ export function Button({
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const palette = usePalette();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      haptic
       // 34 pt capsule, 44 pt touch area.
       hitSlop={{ top: 5, bottom: 5 }}
-      style={({ pressed }) => [
+      style={[
         styles.chip,
         selected
           ? { backgroundColor: palette.tint }
@@ -632,10 +635,9 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
               },
               cardShadow(palette.shadow),
             ],
-        pressed && { opacity: 0.7 },
       ]}>
       <Text style={[styles.chipLabel, { color: selected ? palette.onTint : palette.text }]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -655,18 +657,26 @@ export function Segmented<T extends string>({
       {options.map(([option, label]) => {
         const selected = option === value;
         return (
-          <Pressable
+          <PressableScale
             key={option}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            onPress={() => onChange(option)}
+            // The chosen segment does nothing on a tap, so it gives no feedback; the others
+            // dim like a native segment and tick as the selection moves.
+            onPress={() => {
+              if (selected) return;
+              hapticSelection();
+              onChange(option);
+            }}
+            scaleTo={1}
+            opacityTo={selected ? 1 : Press.dim}
             style={[styles.segment, selected && [{ backgroundColor: palette.surface }, cardShadow(palette.shadow)]]}>
             <Text
               numberOfLines={1}
               style={[styles.segmentLabel, { color: selected ? palette.text : palette.textSecondary }]}>
               {label}
             </Text>
-          </Pressable>
+          </PressableScale>
         );
       })}
     </View>
@@ -842,6 +852,9 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 15,
     lineHeight: 21,
+  },
+  eyebrowLine: {
+    fontWeight: '600',
   },
   glassButton: {
     width: 42,

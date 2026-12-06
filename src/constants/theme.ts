@@ -123,3 +123,16 @@ export function cardShadow(color: string) {
 
 /** Counters, timers, scores and ranks never jitter as their digits change. */
 export const Tabular = { fontVariant: ['tabular-nums' as const] };
+
+/**
+ * Press feedback (`PressableScale`): ease-out, 120 ms in and 180 ms out. Buttons, chips and
+ * pills shrink to 0.97; a whole card to 0.985, Apple's value for big surfaces, since 0.97 of a
+ * full-width card moves its edges too far; text links dim to 0.6.
+ */
+export const Press = {
+  scale: 0.97,
+  cardScale: 0.985,
+  dim: 0.6,
+  inMs: 120,
+  outMs: 180,
+} as const;

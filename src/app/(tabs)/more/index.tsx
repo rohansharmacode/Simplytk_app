@@ -226,7 +226,7 @@ export default function MoreScreen() {
                   icon={item.icon}
                   tone={item.label === 'Sign out' ? 'red' : section.tone}
                   title={item.label}
-                  chevron={'path' in item}
+                  chevron={!('onPress' in item)}
                   onPress={() => open(item)}
                 />
               ))}
