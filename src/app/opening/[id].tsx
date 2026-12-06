@@ -13,26 +13,9 @@ import { useIsStarred } from '@/lib/stars';
 import { fetchApplicationForJob, setStage, trackOpening, type Application } from '@/lib/applications/queries';
 import { STAGE_LABELS, stageOf, type ApplicationStage } from '@/lib/applications/stages';
 import { openOutside, shareLink } from '@/lib/open';
-import { SITE_ORIGIN } from '@/lib/site';
 import { hideSplash } from '@/lib/splash';
-import { deadlineLabel, formatDate, typeLabel } from '@/lib/tracker/openings';
+import { deadlineLabel, formatDate, openingUrl, typeLabel } from '@/lib/tracker/openings';
 import { fetchOpening, type Opening } from '@/lib/tracker/queries';
-
-function slugPart(value: string) {
-  return value
-    .toLowerCase()
-    .replace(/&/g, ' and ')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60)
-    .replace(/-+$/g, '');
-}
-
-/** The opening's page on simplytk.com, for sharing (src/lib/opening-slug.ts there). */
-function openingUrl(opening: Opening) {
-  const readable = [opening.companies?.slug ?? 'opening', slugPart(opening.title)].filter(Boolean).join('-');
-  return `${SITE_ORIGIN}/openings/${readable}-${opening.id}`;
-}
 
 /** One opening, with its apply link. Where a tapped alert lands. */
 export default function OpeningScreen() {

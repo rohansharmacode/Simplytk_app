@@ -1,14 +1,16 @@
-import { router } from 'expo-router';
+import { Link } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { GestureDetector, useLongPressGesture } from 'react-native-gesture-handler';
 
 import { Text } from '@/components/text';
 import { Card } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { openOutside } from '@/lib/open';
+import { hapticLongPress } from '@/lib/haptics';
+import { openOutside, shareLink } from '@/lib/open';
 import { toggleStar, useIsStarred } from '@/lib/stars';
-import { deadlineLabel, typeLabel } from '@/lib/tracker/openings';
+import { deadlineLabel, openingUrl, typeLabel } from '@/lib/tracker/openings';
 import type { Opening } from '@/lib/tracker/queries';
 
 export function StarButton({ opening, size = 22 }: { opening: Opening; size?: number }) {
@@ -75,7 +77,11 @@ export function FirmLogo({
   );
 }
 
-/** One opening, laid out like a card in Orbit's Discover feed. */
+/**
+ * One opening, laid out like a card in Orbit's Discover feed. Holding it opens a menu with
+ * Star, Open apply link and Share: the system context menu on iOS (`Link.Menu`), an alert on
+ * Android, where Expo Router draws no menu. A screen reader gets the same three as actions.
+ */
 export function OpeningCard({
   opening,
   now,
@@ -90,14 +96,36 @@ export function OpeningCard({
   const firm = opening.companies?.name ?? '';
   const type = typeLabel(opening.programme_type);
   const starred = useIsStarred(opening.id);
-  return (
+  const star = () => void toggleStar(opening);
+  const apply = () => void openOutside(opening.apply_url, 'browser');
+  const share = () => void shareLink({ title: `${firm} ${opening.title}`.trim(), url: openingUrl(opening) });
+  const showAndroidMenu = () => {
+    hapticLongPress();
+    // Android alerts hold three buttons; tapping outside closes it.
+    Alert.alert(
+      opening.title,
+      firm || undefined,
+      [
+        { text: starred ? 'Unstar' : 'Star', onPress: star },
+        { text: 'Share', onPress: share },
+        { text: 'Open apply link', onPress: apply },
+      ],
+      { cancelable: true },
+    );
+  };
+  const longPress = useLongPressGesture({
+    enabled: Platform.OS === 'android',
+    runOnJS: true,
+    onActivate: showAndroidMenu,
+  });
+  const card = (
     <Card
       // The card's label replaces what it shows, so it carries the deadline too.
       accessibilityLabel={`${firm} ${opening.title}, ${deadlineLabel(opening.deadline, now).text}`}
-      onPress={() => router.push({ pathname: '/opening/[id]', params: { id: opening.id } })}
       actions={[
-        { name: 'star', label: starred ? 'Remove star' : 'Star for alerts', onPress: () => void toggleStar(opening) },
-        { name: 'apply', label: `Apply to ${firm}`, onPress: () => void openOutside(opening.apply_url, 'browser') },
+        { name: 'star', label: starred ? 'Remove star' : 'Star for alerts', onPress: star },
+        { name: 'apply', label: `Apply to ${firm}`, onPress: apply },
+        { name: 'share', label: 'Share', onPress: share },
       ]}
       style={styles.card}>
       {note ? (
@@ -144,7 +172,7 @@ export function OpeningCard({
           accessibilityRole="link"
           accessibilityLabel={`Apply to ${firm}`}
           hitSlop={8}
-          onPress={() => void openOutside(opening.apply_url, 'browser')}
+          onPress={apply}
           style={({ pressed }) => [styles.apply, { backgroundColor: palette.tintSoft }, pressed && { opacity: 0.6 }]}>
           <Text style={[styles.applyLabel, { color: palette.tint }]}>Apply</Text>
           <SymbolView
@@ -156,6 +184,24 @@ export function OpeningCard({
       </View>
     </Card>
   );
+  // Link passes the card its onPress (a push to the opening) through Link.Trigger.
+  const link = (
+    <Link push href={{ pathname: '/opening/[id]', params: { id: opening.id } }} asChild>
+      <Link.Trigger>{card}</Link.Trigger>
+      <Link.Menu>
+        <Link.MenuAction icon={starred ? 'star.slash' : 'star'} onPress={star}>
+          {starred ? 'Unstar' : 'Star'}
+        </Link.MenuAction>
+        <Link.MenuAction icon="arrow.up.right.square" onPress={apply}>
+          Open apply link
+        </Link.MenuAction>
+        <Link.MenuAction icon="square.and.arrow.up" onPress={share}>
+          Share
+        </Link.MenuAction>
+      </Link.Menu>
+    </Link>
+  );
+  return Platform.OS === 'android' ? <GestureDetector gesture={longPress}>{link}</GestureDetector> : link;
 }
 
 const styles = StyleSheet.create({
