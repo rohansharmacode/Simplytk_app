@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { Alert, Image, Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, useLongPressGesture } from 'react-native-gesture-handler';
 
+import { Pop } from '@/components/motion';
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Card } from '@/components/ui';
@@ -26,12 +27,15 @@ export function StarButton({ opening, size = 22 }: { opening: Opening; size?: nu
       onPress={() => void toggleStar(opening)}
       haptic
       style={styles.star}>
-      <SymbolView
-        name={{ ios: starred ? 'star.fill' : 'star', android: 'star', web: 'star' }}
-        tintColor={starred ? palette.tint : palette.faint}
-        size={size}
-        type={starred ? 'monochrome' : undefined}
-      />
+      {/* Starring pops the star (to 1.2 and back, 260 ms); unstarring is quiet. */}
+      <Pop active={starred}>
+        <SymbolView
+          name={{ ios: starred ? 'star.fill' : 'star', android: 'star', web: 'star' }}
+          tintColor={starred ? palette.tint : palette.faint}
+          size={size}
+          type={starred ? 'monochrome' : undefined}
+        />
+      </Pop>
     </PressableScale>
   );
 }
