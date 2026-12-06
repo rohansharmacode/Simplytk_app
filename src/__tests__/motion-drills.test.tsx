@@ -93,6 +93,22 @@ it('motion: a solve in the fewest moves scores 3', async () => {
   expect(screen.getByLabelText(/^Final score /).props.children).toBe('3');
 });
 
+it('motion: a move after time is up does not count', async () => {
+  pin.example = true;
+  await render(<Frame><MotionDrill /></Frame>);
+  await fireEvent.press(screen.getByText('Start'));
+  // Past the end of the run, before the clock's next reading ends it on screen.
+  jest.setSystemTime(Date.now() + 361_000);
+  const block = screen.getByLabelText('The 2 by 1 block at row 1, column 3');
+  await fireEvent(block, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+  await fireEvent.press(screen.getByLabelText('Slide the 2 by 1 block down 1 cell.'));
+  expect(screen.getByText('0 moves')).toBeTruthy();
+  await act(async () => {
+    jest.advanceTimersByTime(300);
+  });
+  expect(screen.getByText('0 solved, 0 in the fewest moves, 0 skipped')).toBeTruthy();
+});
+
 it('balloons: one pump and collect a balloon until the run ends', async () => {
   await render(<Frame><BalloonsDrill /></Frame>);
   await fireEvent.press(screen.getByText('Start'));

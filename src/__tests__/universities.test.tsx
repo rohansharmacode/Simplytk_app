@@ -210,6 +210,22 @@ describe('ESAT and TMUA practice', () => {
     expect(screen.getByText(/Time ran out at \d+ minutes/)).toBeTruthy();
   });
 
+  it('keeps no choice made after the end time', async () => {
+    await launch('/universities/timed?module=esat_maths1&set=check');
+    await press('Start starter check');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/^A, /));
+    });
+    expect(screen.getByLabelText(/^A, /).props.accessibilityState.selected).toBe(true);
+    // Past the end time, before the clock's next reading ends the set.
+    jest.setSystemTime(Date.now() + 16 * 60_000);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/^B, /));
+    });
+    expect(screen.getByLabelText(/^A, /).props.accessibilityState.selected).toBe(true);
+    expect(screen.getByLabelText(/^B, /).props.accessibilityState.selected).toBe(false);
+  });
+
   it('asks for a starter check before there is a plan', async () => {
     await launch('/universities/plan');
     expect(screen.getByText('No ESAT answers on this phone yet.')).toBeTruthy();

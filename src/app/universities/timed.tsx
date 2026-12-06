@@ -344,7 +344,11 @@ function Runner({ sitting, onFinish }: { sitting: Sitting; onFinish: (result: Ti
             key={question.id}
             question={question}
             chosen={answers[position]}
-            onChoose={(choice) => setAnswers((current) => current.map((answer, i) => (i === position ? choice : answer)))}
+            onChoose={(choice) => {
+              // A choice after the end time but before the next clock tick is not kept.
+              if (finished.current || Date.now() >= endsAt) return;
+              setAnswers((current) => current.map((answer, i) => (i === position ? choice : answer)));
+            }}
             reveal={false}
           />
 

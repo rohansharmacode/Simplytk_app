@@ -123,6 +123,31 @@ it('keeps the last answer of the wonderlic paper in the review', async () => {
   expect(screen.getAllByText(/\(skipped\)$/)).toHaveLength(49);
 });
 
+it('ignores a wonderlic answer after the clock', async () => {
+  await render(<WonderlicStyleTestDrill />, { wrapper: Safe });
+  await fireEvent.press(screen.getByText('Start'));
+  await fireEvent.press(screen.getByText('Skip'));
+  expect(screen.getByText('2/50')).toBeTruthy();
+  // Past 12:00, before the clock's next reading ends the paper on screen.
+  jest.setSystemTime(Date.now() + 721_000);
+  await fireEvent.press(screen.getByText('Skip'));
+  expect(screen.getByText('2/50')).toBeTruthy();
+});
+
+it('reads each response trial to a screen reader', async () => {
+  const labels: Record<string, RegExp> = {
+    collect: /^Respond\. Letter [A-Z]$/,
+    connect: /^Respond\. Letter [A-Z]\. Rule now: respond on a (vowel|consonant)$/,
+    synchronise: /^Respond\. Digit \d$/,
+  };
+  for (const [key, label] of Object.entries(labels)) {
+    const Game = BATTERY_GAMES[key as keyof typeof BATTERY_GAMES];
+    const { unmount } = await render(<Game onDone={jest.fn()} seconds={60} />);
+    expect(screen.getByLabelText(label)).toBeTruthy();
+    await unmount();
+  }
+});
+
 /** Two activations of one panel in the same frame, as two fingers landing together. */
 const activateTwice = async (label: string) => {
   const panel = screen.getByLabelText(label);
