@@ -58,8 +58,14 @@ type Phase =
 export default function ChallengeScreen() {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
-  // Back mid-run, or with answers not yet saved, asks before the run is thrown away.
-  useLeaveGuard(phase.kind === 'playing' || phase.kind === 'unsaved');
+  // Back mid-run, while the score is sending, or with answers not yet saved, asks first.
+  useLeaveGuard(
+    phase.kind === 'playing' || phase.kind === 'submitting' || phase.kind === 'unsaved',
+    undefined,
+    phase.kind === 'unsaved'
+      ? { title: 'Leave the challenge?', message: 'Your answers so far are not saved.' }
+      : { title: 'Leave the challenge?', message: 'This run will not count.' },
+  );
 
   // Try again bumps this, which asks for today's challenge once more.
   const [attempt, setAttempt] = useState(0);
