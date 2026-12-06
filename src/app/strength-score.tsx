@@ -2,12 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import {
   BarRow,
   BigStat,
   Choice,
-  Field,
   FieldRow,
   MathNote,
   Notice,
@@ -106,13 +106,13 @@ export default function StrengthScoreScreen() {
 
       <StepCard step={1} title="Your lifts">
         <Choice label="Sex" options={SEXES} value={sex} onChange={setSex} />
-        <Field label="Bodyweight (kg)" value={bodyweight} onChangeText={setBodyweight} />
+        <Field keyboardType="decimal-pad" label="Bodyweight (kg)" value={bodyweight} onChangeText={setBodyweight} />
         <Choice label="Equipment" options={EQUIPMENT} value={equipment} onChange={setEquipment} />
         <FieldRow>
-          <Field label="Squat" value={squat} onChangeText={setSquat} />
-          <Field label="Bench" value={bench} onChangeText={setBench} />
+          <Field keyboardType="decimal-pad" label="Squat" value={squat} onChangeText={setSquat} />
+          <Field keyboardType="decimal-pad" label="Bench" value={bench} onChangeText={setBench} />
         </FieldRow>
-        <Field label="Deadlift" value={deadlift} onChangeText={setDeadlift} />
+        <Field keyboardType="decimal-pad" label="Deadlift" value={deadlift} onChangeText={setDeadlift} />
         {total !== null ? (
           <Text style={[styles.body, Tabular, { color: palette.textSecondary }]}>
             Total <Text style={[styles.strong, { color: palette.text }]}>{`${total} kg`}</Text>
@@ -153,8 +153,9 @@ export default function StrengthScoreScreen() {
               <View key={index} style={[styles.rival, { borderTopColor: palette.hair }]}>
                 <Field label="Name" value={rival.name} onChangeText={(name) => updateRival(index, { name })} keyboardType="default" autoCapitalize="sentences" />
                 <FieldRow>
-                  <Field label="Total (kg)" value={rival.total} onChangeText={(text) => updateRival(index, { total: text })} />
+                  <Field keyboardType="decimal-pad" label="Total (kg)" value={rival.total} onChangeText={(text) => updateRival(index, { total: text })} />
                   <Field
+                    keyboardType="decimal-pad"
                     label="Bodyweight (kg)"
                     value={rival.bodyweightKg}
                     onChangeText={(text) => updateRival(index, { bodyweightKg: text })}
@@ -191,7 +192,7 @@ export default function StrengthScoreScreen() {
           ) : null}
 
           <StepCard step={2} title="Total for a target score">
-            <Field label={`Target ${SYSTEM_LABELS[system]} score`} value={targetScore} onChangeText={setTargetScore} />
+            <Field keyboardType="decimal-pad" label={`Target ${SYSTEM_LABELS[system]} score`} value={targetScore} onChangeText={setTargetScore} />
             {needed !== null ? (
               <BigStat
                 label={`Total at ${bodyweightKg} kg`}

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Radius, Spacing } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { describePeg, PYMETRICS, tapTower, towersMessage, towersReadout, type TowersResult } from '@/lib/drills/pymetrics';
 import {
@@ -21,7 +22,6 @@ import {
   gameStyles,
   Prompt,
   StatusRow,
-  useCountdown,
   wholeSeconds,
   type PymetricsGameProps,
 } from './pymetrics-shared';
@@ -57,7 +57,7 @@ export function PymetricsTowers({ session, onDone }: PymetricsGameProps) {
     if (solved) hapticCorrect();
   };
 
-  const left = useCountdown(!settled, TOWERS_SECONDS * 1000, index, () => settle(false, moves), 250);
+  const left = useCountdown({ ms: TOWERS_SECONDS * 1000, active: !settled, resetKey: index }, () => settle(false, moves));
 
   useEffect(() => {
     startedAt.current = Date.now();

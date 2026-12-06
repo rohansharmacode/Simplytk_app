@@ -4,6 +4,7 @@ import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withT
 
 import { Text } from '@/components/text';
 import { Spacing } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import {
   BALLOON_HEX,
@@ -21,7 +22,7 @@ import {
 } from '@/lib/drills/site/arctic-tasks';
 import { hapticCorrect, hapticWrong } from '@/lib/haptics';
 
-import { Pad, TaskMessage, TaskPrompt, TaskStatus, kitStyles, useCountdown, useTaskEnd, type ArcticTaskProps } from './arctic-kit';
+import { Pad, TaskMessage, TaskPrompt, TaskStatus, kitStyles, useTaskEnd, type ArcticTaskProps } from './arctic-kit';
 
 const GROW = { duration: 120, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System };
 
@@ -64,7 +65,7 @@ export function BalloonTask({ session, onDone }: ArcticTaskProps) {
       balloonReadout(bankedRef.current, burstsRef.current, ranges, pumpsByColour.current),
     );
   };
-  const secondsLeft = useCountdown(BALLOON_SECONDS, finish, 'balloon', !ended);
+  const secondsLeft = Math.ceil(useCountdown({ ms: BALLOON_SECONDS * 1000, resetKey: 'balloon', active: !ended, stepMs: 1000 }, finish) / 1000);
 
   const advance = () => {
     pumpsRef.current = 0;

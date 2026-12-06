@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
-import { Choice, Field, TextButton } from '@/components/tool-kit';
+import { Choice, TextButton } from '@/components/tool-kit';
 import { Button, Chip } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';

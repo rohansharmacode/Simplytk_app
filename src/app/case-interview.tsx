@@ -3,8 +3,9 @@ import { SymbolView } from 'expo-symbols';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
-import { Field, Note } from '@/components/ai-tool';
+import { Note } from '@/components/ai-tool';
 import { ToggleRow } from '@/components/community';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { ExhibitTable } from '@/components/tools/case-exhibit';
@@ -16,10 +17,10 @@ import {
   DifficultyMeter,
   openCaseLink,
   TextLink,
-  useCountdown,
 } from '@/components/tools/case-ui';
 import { Button, Card, Hero, HeroStats, Kicker, onHero, Screen, SectionHeader, Title, type Icon } from '@/components/ui';
 import { Radius, Spacing, Tabular, toneColors } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { useRun } from '@/hooks/use-run';
@@ -83,7 +84,15 @@ export default function CaseInterviewScreen() {
 
   const stages = data?.stages ?? [];
   const stageInfo = stages.find((s) => s.key === current?.stage);
-  const left = useCountdown(stageInfo?.seconds ?? 0, `${selected?.id}:${current?.stage}`, !!current && !busy);
+  const left = Math.ceil(
+    useCountdown({
+      ms: (stageInfo?.seconds ?? 0) * 1000,
+      resetKey: `${selected?.id}:${current?.stage}`,
+      active: !!current && !busy,
+      stepMs: 1000,
+      resume: true,
+    }) / 1000,
+  );
   const maxTotal = stages.length * 5;
 
   function say(line: string) {

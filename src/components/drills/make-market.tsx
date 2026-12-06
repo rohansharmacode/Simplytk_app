@@ -12,9 +12,9 @@ import {
   PrimaryButton,
   ResultCard,
   StatRow,
-  useCountdown,
 } from '@/components/drills/make-market-parts';
 import { Text, TextInput } from '@/components/text';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -93,7 +93,9 @@ export function MakeMarketDrill() {
     setPhase('result');
   };
 
-  const secondsLeft = useCountdown(phase === 'quoting' ? deadline : null, settings.seconds, timeUp);
+  const secondsLeft = Math.ceil(
+    useCountdown({ ms: settings.seconds * 1000, endsAt: phase === 'quoting' ? deadline : null, stepMs: 1000 }, timeUp) / 1000,
+  );
 
   const sendQuote = () => {
     if (!game || phase !== 'quoting') return;

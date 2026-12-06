@@ -2,13 +2,13 @@ import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import {
   BarRow,
   BigStat,
   Choice,
   DayPicker,
-  Field,
   FieldRow,
   PrivacyLine,
   Prompt,
@@ -125,7 +125,7 @@ export default function LiftLogScreen() {
       <StepCard step={1} title="Log a set">
         <Choice label="Exercise" options={EXERCISE_OPTIONS} value={exercise} onChange={setExercise} />
         <FieldRow>
-          <Field label="Weight (kg)" value={weight} onChangeText={setWeight} />
+          <Field keyboardType="decimal-pad" label="Weight (kg)" value={weight} onChangeText={setWeight} />
           <Field label="Reps" value={reps} onChangeText={setReps} keyboardType="number-pad" />
         </FieldRow>
         <Choice label="RPE (optional)" options={RPE_OPTIONS} value={rpe} onChange={setRpe} />

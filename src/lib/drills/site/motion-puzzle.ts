@@ -826,7 +826,7 @@ function weightedDepth(rand: () => number, depths: readonly number[], spec: Moti
  * and exit stay where they were laid; only the movable pieces move.
  *
  * A usable puzzle costs a good fraction of a second of search, which is too
- * slow for a session start, so scripts/generate-motion-bank.ts runs this
+ * slow for a session start, so the website repo's scripts/generate-motion-bank.ts runs this
  * offline and commits the results to motion-bank.ts.
  */
 export function generateDeepMotionPuzzle(

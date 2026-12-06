@@ -2,8 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
-import { Field, GroupTitle, longDate, PrivacyLine, RelatedTools, TalkSupport, TextButton } from '@/components/tool-kit';
+import { GroupTitle, longDate, PrivacyLine, RelatedTools, TalkSupport, TextButton } from '@/components/tool-kit';
 import { Button, Card, Chip, Screen, Title } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useDeviceLog } from '@/hooks/use-device-log';
@@ -81,6 +82,7 @@ export default function DiaryScreen() {
           {day !== today ? <TextButton label="Back to today" onPress={() => selectDay(today)} /> : null}
         </View>
         <Field
+          minHeight={180}
           label={`Your entry for ${longDate(day)}`}
           value={body}
           onChangeText={(text) => {

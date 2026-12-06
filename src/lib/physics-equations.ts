@@ -1461,7 +1461,7 @@ export function filterEquations(
 /** Equations under their topics, in the page's topic order, empty ones left out. */
 export function groupByTopic(
   equations: readonly PhysicsEquation[],
-): Array<{ topic: EquationTopic; equations: PhysicsEquation[] }> {
+): { topic: EquationTopic; equations: PhysicsEquation[] }[] {
   return TOPIC_ORDER.map((topic) => ({
     topic,
     equations: equations.filter((equation) => equation.topic === topic),

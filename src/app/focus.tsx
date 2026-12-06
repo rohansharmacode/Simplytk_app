@@ -2,8 +2,9 @@ import { useFocusEffect } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
-import { Field, GroupTitle, MathNote, PrivacyLine, RelatedTools, Stepper, TextButton } from '@/components/tool-kit';
+import { GroupTitle, MathNote, PrivacyLine, RelatedTools, Stepper, TextButton } from '@/components/tool-kit';
 import { Button, Card, Chip, Screen, Title } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useDeviceLog } from '@/hooks/use-device-log';

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -22,40 +22,9 @@ export const GAME_COLOURS = {
   green: '#10B981',
   yellow: '#FBBF24',
   purple: '#8B5CF6',
-  /** Text on a red or green circle. */
-  onColour: '#FFFFFF',
+  /** Text on a red or green circle: dark ink, as white on the green is under 3:1. */
+  onColour: '#16181D',
 } as const;
-
-/**
- * A countdown for one step of a game (a puzzle, a round, a trial): while `active` it counts
- * `totalMs` down from when the step started and calls `onEnd` once at zero. A new `step`
- * starts it again. Returns the milliseconds left, which read as the full time until the
- * first tick of a new step.
- */
-export function useCountdown(active: boolean, totalMs: number, step: string | number, onEnd: () => void, tickMs = 100) {
-  const [clock, setClock] = useState<{ step: string | number; left: number }>({ step, left: totalMs });
-  const end = useEffectEvent(onEnd);
-
-  useEffect(() => {
-    if (!active) return;
-    const started = Date.now();
-    const tick = setInterval(
-      () => setClock({ step, left: Math.max(0, totalMs - (Date.now() - started)) }),
-      tickMs,
-    );
-    const timer = setTimeout(() => {
-      clearInterval(tick);
-      setClock({ step, left: 0 });
-      end();
-    }, totalMs);
-    return () => {
-      clearInterval(tick);
-      clearTimeout(timer);
-    };
-  }, [active, totalMs, step, tickMs]);
-
-  return clock.step === step ? clock.left : totalMs;
-}
 
 /** Whole seconds left, as the site's clocks show them. */
 export function wholeSeconds(ms: number) {

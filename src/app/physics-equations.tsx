@@ -2,7 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/community';
+
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import { Button, Card, Chip, Empty, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -61,6 +62,7 @@ export default function PhysicsEquationsScreen() {
 
       <View style={styles.gap}>
         <Field
+          variant="bare"
           label="Search equations by name, symbol or meaning"
           placeholder="Search name, symbol or quantity"
           value={filter.query}

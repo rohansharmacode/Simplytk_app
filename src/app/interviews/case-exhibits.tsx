@@ -2,11 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { ExhibitTable, OptionButton, SiteLink } from '@/components/interviews';
+import { OptionButton, SiteLink } from '@/components/interviews';
+import { ExhibitTable } from '@/components/tools/case-exhibit';
 import { Text } from '@/components/text';
 import { Button, Card, Kicker, Screen, Segmented, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
-import { useCountdown } from '@/hooks/use-countdown';
+import { useQuestionClock } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
@@ -37,7 +38,7 @@ export default function CaseExhibitsScreen() {
   const [chosen, setChosen] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [newBest, setNewBest] = useState(false);
-  const clock = useCountdown(() => reveal(null));
+  const clock = useQuestionClock(() => reveal(null));
 
   const ranked = isRankedCaseExhibits(seconds);
   const variant = `${seconds}s`;
@@ -115,7 +116,7 @@ export default function CaseExhibitsScreen() {
           </View>
           <Kicker>{EXHIBIT_SKILL_LABELS[exhibit.skill]}</Kicker>
           <Text style={[styles.body, { color: palette.textSecondary }]}>{exhibit.context}</Text>
-          <ExhibitTable title={exhibit.title} columns={exhibit.columns} rows={exhibit.rows} note={exhibit.note} />
+          <ExhibitTable exhibit={exhibit} />
           <Text accessibilityRole="header" style={[styles.question, { color: palette.text }]}>
             {exhibit.question}
           </Text>

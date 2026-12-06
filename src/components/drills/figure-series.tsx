@@ -6,12 +6,12 @@ import {
   ReviewHeading,
   RunStatus,
   TextButton,
-  useCountdown,
   type ItemRun,
 } from '@/components/drills/inductive-shell';
 import { ShapeArt } from '@/components/drills/inductive-tile';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import {
   FIGURE_EXAMPLE_ANSWER,
@@ -288,7 +288,7 @@ function Board({ run }: { run: ItemRun }) {
       review: final.missed.length > 0 ? <Review missed={final.missed} /> : undefined,
     });
   };
-  const remaining = useCountdown(FIGURE_SERIES_DURATION, () => end(tally));
+  const remaining = Math.ceil(useCountdown({ ms: FIGURE_SERIES_DURATION * 1000, stepMs: 1000 }, () => end(tally)) / 1000);
 
   // Nothing is marked during the run: a pick or a skip moves straight on.
   const answer = (choice: string | null) => {

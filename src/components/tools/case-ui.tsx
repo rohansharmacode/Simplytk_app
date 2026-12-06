@@ -1,6 +1,5 @@
 import { router, type Href } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -19,18 +18,6 @@ export function openCaseLink(link: CaseLink) {
   if (target.kind === 'app') router.push(target.href as Href);
   else if (target.kind === 'web') openWebPage(target.path, link.label);
   else openSitePath(target.path, link.label);
-}
-
-/** Counts down from `total` while `running`, from the top each time `key` changes; stops at 0. */
-export function useCountdown(total: number, key: string, running: boolean): number {
-  const [state, setState] = useState({ key, left: total });
-  if (state.key !== key) setState({ key, left: total });
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => setState((s) => (s.left <= 0 ? s : { ...s, left: s.left - 1 })), 1000);
-    return () => clearInterval(timer);
-  }, [running, key]);
-  return state.key === key ? state.left : total;
 }
 
 /** One icon per case type, as the site's case pages give each type its own. */

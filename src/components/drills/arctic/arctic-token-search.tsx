@@ -3,12 +3,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Spacing } from '@/constants/theme';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { ARCTIC, tokenReadout } from '@/lib/drills/arctic-shores-style-tasks';
 import { TOKEN_GRID, TOKEN_ROUNDS, TOKEN_ROUND_SECONDS, scoreTokenSearch } from '@/lib/drills/site/arctic-tasks';
 import { hapticCorrect, hapticWrong } from '@/lib/haptics';
 
-import { Pad, TaskMessage, TaskPrompt, TaskStatus, useCountdown, useTaskEnd, useTimeouts, type ArcticTaskProps } from './arctic-kit';
+import { Pad, TaskMessage, TaskPrompt, TaskStatus, useTaskEnd, useTimeouts, type ArcticTaskProps } from './arctic-kit';
 
 type Opened = { box: number; kind: 'token' | 'empty' | 'error' };
 
@@ -56,15 +57,13 @@ export function TokenSearchTask({ session, onDone }: ArcticTaskProps) {
     setIndex(current + 1);
   };
 
-  const secondsLeft = useCountdown(
-    TOKEN_ROUND_SECONDS,
-    () => {
-      if (isEnded()) return;
-      nextRound();
-      setMessage('Time. On to the next round.');
-    },
-    index,
-    !ended,
+  const roundTimeUp = () => {
+    if (isEnded()) return;
+    nextRound();
+    setMessage('Time. On to the next round.');
+  };
+  const secondsLeft = Math.ceil(
+    useCountdown({ ms: TOKEN_ROUND_SECONDS * 1000, resetKey: index, active: !ended, stepMs: 1000 }, roundTimeUp) / 1000,
   );
 
   const openBox = (box: number) => {

@@ -235,7 +235,6 @@ export function cleanCardText(input: unknown, max: number): string {
     input
       .replace(/\r\n?/g, "\n")
       // Control characters other than tab and newline.
-      // eslint-disable-next-line no-control-regex
       .replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "")
       .split("\n")
       .map((line) => line.replace(/[ \t]+/g, " ").trim())

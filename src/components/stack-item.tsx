@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
-import { Choice, DayPicker, Field, TextButton } from '@/components/tool-kit';
+import { Choice, DayPicker, TextButton } from '@/components/tool-kit';
 import { Button, Chip } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';

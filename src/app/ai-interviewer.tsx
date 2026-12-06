@@ -2,8 +2,9 @@ import { useFocusEffect, useLocalSearchParams, usePreventRemove } from 'expo-rou
 import { useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
 
-import { Field, Note } from '@/components/ai-tool';
+import { Note } from '@/components/ai-tool';
 import { ToggleRow } from '@/components/community';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { InterviewReportView } from '@/components/tools/ai-interviewer-report';

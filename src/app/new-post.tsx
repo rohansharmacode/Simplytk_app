@@ -2,7 +2,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/community';
+
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import { Button, Card, Chip, Kicker, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -59,8 +60,8 @@ export default function NewPostScreen() {
             <Chip key={c.slug} label={c.name} selected={category === c.slug} onPress={() => setCategory(c.slug)} />
           ))}
         </View>
-        <Field label="Title" value={title} onChangeText={setTitle} maxLength={TITLE_MAX} />
-        <Field label="Post" placeholder="Say more (optional)" value={body} onChangeText={setBody} multiline maxLength={BODY_MAX} />
+        <Field variant="bare" label="Title" value={title} onChangeText={setTitle} maxLength={TITLE_MAX} />
+        <Field variant="bare" label="Post" placeholder="Say more (optional)" value={body} onChangeText={setBody} multiline maxLength={BODY_MAX} />
         <Text style={[styles.note, { color: palette.textSecondary }]}>
           Be kind and specific. Posts that break the community rules are taken down.
         </Text>

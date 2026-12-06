@@ -2,8 +2,9 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { AccessibilityInfo, Keyboard, StyleSheet, View } from 'react-native';
 
-import { Field, Note, Picker } from '@/components/ai-tool';
+import { Note, Picker } from '@/components/ai-tool';
 import { ToggleRow } from '@/components/community';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
 import { FeedbackView } from '@/components/tools/answer-card';

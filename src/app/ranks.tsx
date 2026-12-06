@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Button, Empty, Loading, Screen, Segmented, Title } from '@/components/ui';
-import { cardShadow, Radius, Spacing, Tabular } from '@/constants/theme';
+import { cardShadow, Medals, Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { formatDuration } from '@/lib/daily/answers';
 import { pinnedRow, playerBoard, TIER_LABELS, timeLeft, universityBoard, zoneLabel } from '@/lib/leaderboard';
@@ -242,8 +242,8 @@ function Row({
       style={[styles.row, entry.isYou && !pinned && { backgroundColor: palette.tintSoft }]}>
       <View style={styles.rankCell}>
         {entry.rank <= 3 && !pinned ? (
-          <View style={[styles.medal, { backgroundColor: MEDALS[entry.rank - 1] }]}>
-            <Text style={[styles.medalText, Tabular]}>{entry.rank}</Text>
+          <View style={[styles.medal, { backgroundColor: Medals.fills[entry.rank - 1] }]}>
+            <Text style={[styles.medalText, Tabular, { color: Medals.ink }]}>{entry.rank}</Text>
           </View>
         ) : (
           <Text style={[styles.rank, Tabular, { color: entry.isYou ? palette.tint : palette.textSecondary }]}>
@@ -268,9 +268,6 @@ function Row({
     </View>
   );
 }
-
-/** Gold, silver and bronze, as the website's podium. */
-const MEDALS = ['#F5B323', '#A7B0BE', '#CD8A55'];
 
 const styles = StyleSheet.create({
   table: {
@@ -301,7 +298,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   medalText: {
-    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '700',
   },

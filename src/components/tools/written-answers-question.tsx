@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Field, Picker } from '@/components/ai-tool';
+import { Picker } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import { TextAction } from '@/components/tools/written-answers-editor';
 import { WrittenAnswersSheet } from '@/components/tools/written-answers-sheet';

@@ -9,9 +9,9 @@ import {
   PracticeScreen,
   PrimaryButton,
   ResultCard,
-  useCountdown,
 } from '@/components/drills/make-market-parts';
 import { Text, TextInput } from '@/components/text';
+import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -91,8 +91,10 @@ export function FermiDrill() {
   };
 
   // Out of time is a miss, whatever was typed (as on the site).
-  const secondsLeft = useCountdown(phase === 'answering' ? deadline : null, run.seconds, () =>
-    reveal(Number.NaN, Number.NaN),
+  const secondsLeft = Math.ceil(
+    useCountdown({ ms: run.seconds * 1000, endsAt: phase === 'answering' ? deadline : null, stepMs: 1000 }, () =>
+      reveal(Number.NaN, Number.NaN),
+    ) / 1000,
   );
 
   const next = () => {

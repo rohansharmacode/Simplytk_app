@@ -1,11 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
 
+import { Field } from '@/components/field';
 import {
   BigStat,
   Choice,
   Facts,
-  Field,
   FieldRow,
   MathNote,
   Notice,
@@ -67,7 +67,7 @@ export default function OneRepMaxScreen() {
       <StepCard step={1} title="Your set">
         <Choice label="Unit" options={UNITS} value={unit} onChange={setUnit} />
         <FieldRow>
-          <Field label={`Weight (${unit})`} value={weight} onChangeText={setWeight} />
+          <Field keyboardType="decimal-pad" label={`Weight (${unit})`} value={weight} onChangeText={setWeight} />
           <Field label="Reps" value={reps} onChangeText={setReps} keyboardType="number-pad" />
         </FieldRow>
         <Choice label={`Effort (RPE ${rpe}, ${rpeMeaning(Number(rpe))})`} options={RPE_OPTIONS} value={rpe} onChange={setRpe} />

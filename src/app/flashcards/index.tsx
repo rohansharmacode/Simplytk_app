@@ -2,7 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { Field } from '@/components/community';
+
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Kicker, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -79,6 +80,7 @@ export default function FlashcardsScreen() {
       <Card>
         <Kicker>New deck</Kicker>
         <Field
+          variant="bare"
           label="Deck name"
           placeholder="Organic chemistry, Paper 2 definitions, LBO terms"
           value={name}

@@ -1,7 +1,8 @@
 import { SymbolView } from 'expo-symbols';
 import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
 
-import { Text, TextInput } from '@/components/text';
+import { Field } from '@/components/field';
+import { Text } from '@/components/text';
 import { Button, Card, type Icon } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -159,48 +160,6 @@ export function CommentItem({
   );
 }
 
-/** A labelled text box on the grey field colour. */
-export function Field({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  multiline,
-  maxLength,
-  autoCapitalize = 'sentences',
-  keyboardType,
-  onSubmitEditing,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (text: string) => void;
-  placeholder?: string;
-  multiline?: boolean;
-  maxLength?: number;
-  autoCapitalize?: 'none' | 'sentences' | 'characters' | 'words';
-  keyboardType?: 'default' | 'number-pad' | 'url';
-  onSubmitEditing?: () => void;
-}) {
-  const palette = usePalette();
-  return (
-    <TextInput
-      accessibilityLabel={label}
-      placeholder={placeholder ?? label}
-      placeholderTextColor={palette.faint}
-      value={value}
-      onChangeText={onChangeText}
-      multiline={multiline}
-      maxLength={maxLength}
-      autoCapitalize={autoCapitalize}
-      autoCorrect={autoCapitalize === 'sentences'}
-      keyboardType={keyboardType}
-      onSubmitEditing={onSubmitEditing}
-      returnKeyType={multiline ? 'default' : 'done'}
-      style={[styles.field, multiline && styles.fieldTall, { backgroundColor: palette.raised, color: palette.text }]}
-    />
-  );
-}
-
 /** A settings switch with a title and a line under it. */
 export function ToggleRow({
   title,
@@ -249,7 +208,7 @@ export function ReportForm({
 }) {
   return (
     <View style={styles.form}>
-      <Field label="What is wrong with it" value={reason} onChangeText={onChange} multiline maxLength={300} />
+      <Field variant="bare" label="What is wrong with it" value={reason} onChangeText={onChange} multiline maxLength={300} />
       <View style={styles.formButtons}>
         <View style={styles.formButton}>
           <Button variant="secondary" label="Cancel" onPress={onCancel} />
@@ -308,17 +267,6 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
     borderLeftWidth: 2,
     paddingLeft: Spacing.three,
-  },
-  field: {
-    borderRadius: Radius.small,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    minHeight: 44,
-    fontSize: 16,
-  },
-  fieldTall: {
-    minHeight: 120,
-    textAlignVertical: 'top',
   },
   toggle: {
     flexDirection: 'row',

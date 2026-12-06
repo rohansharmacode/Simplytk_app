@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -12,36 +12,6 @@ import { useHeaderInset } from '@/hooks/use-header-inset';
  * keep the same look: intro and rules, choices as pills, a Start button, a result card with the
  * best kept on the phone, and a status bar over the board while playing.
  */
-
-/**
- * Whole seconds left until `deadline`, ticking four times a second, and `onExpire` once when it
- * passes. A null deadline stops the clock. `total` caps the first reading, before the first tick.
- */
-export function useCountdown(deadline: number | null, total: number, onExpire: () => void): number {
-  const [now, setNow] = useState(() => Date.now());
-  const expire = useEffectEvent(onExpire);
-
-  useEffect(() => {
-    if (deadline === null) return;
-    const tick = () => {
-      const time = Date.now();
-      setNow(time);
-      if (time >= deadline) {
-        clearInterval(timer);
-        expire();
-      }
-    };
-    const timer = setInterval(tick, 250);
-    const first = setTimeout(tick, 0);
-    return () => {
-      clearInterval(timer);
-      clearTimeout(first);
-    };
-  }, [deadline]);
-
-  if (deadline === null) return total;
-  return Math.max(0, Math.min(total, Math.ceil((deadline - now) / 1000)));
-}
 
 /** The screen before a run and after one: the result (or the intro), the choices, Start. */
 export function PracticeScreen({

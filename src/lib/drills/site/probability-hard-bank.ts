@@ -31,7 +31,6 @@ import {
   pick,
   PROBABILITY_EXPERT_TIER,
   PROBABILITY_HARD_TIER,
-  PROBABILITY_OPTIONS,
   randInt,
   round,
   type Builder,

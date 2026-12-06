@@ -3,7 +3,8 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { Field, Note } from '@/components/ai-tool';
+import { Note } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { Text } from '@/components/text';
 import { Button, Card, Kicker } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
