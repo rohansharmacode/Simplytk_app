@@ -63,31 +63,34 @@ export default function FriendsScreen() {
       return;
     }
     setSearching(true);
-    try {
+    // Promise chains, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       setResults((await searchUsers(term)).results);
-    } catch (failure) {
-      Alert.alert('Couldn’t search', message(failure));
-    } finally {
-      setSearching(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t search', message(failure));
+      })
+      .finally(() => setSearching(false));
   }
 
   async function add(username: string) {
     if (addingRef.current) return;
     addingRef.current = username;
     setAdding(username);
-    try {
+    await (async () => {
       const { status } = await addFriend(username);
       Alert.alert(requestSentMessage(username, status));
       setResults(null);
       setQuery('');
       await reload();
-    } catch (failure) {
-      Alert.alert('Couldn’t send the request', message(failure));
-    } finally {
-      addingRef.current = null;
-      setAdding(null);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t send the request', message(failure));
+      })
+      .finally(() => {
+        addingRef.current = null;
+        setAdding(null);
+      });
   }
 
   function manage(friend: FriendSummary, pins: number) {

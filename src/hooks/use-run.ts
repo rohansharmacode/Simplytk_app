@@ -14,15 +14,16 @@ export function useRun() {
     inFlight.current = true;
     setBusy(true);
     setError(null);
-    try {
-      return await task();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
-      return null;
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    return (async () => task())()
+      .catch((failure: unknown) => {
+        setError(failure instanceof Error ? failure.message : String(failure));
+        return null;
+      })
+      .finally(() => {
+        inFlight.current = false;
+        setBusy(false);
+      });
   }, []);
 
   return { run, busy, error, setError };

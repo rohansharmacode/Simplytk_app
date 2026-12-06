@@ -41,17 +41,18 @@ export default function DocumentsScreen() {
 
   async function save(document: LibraryDocument) {
     setSaving(true);
-    try {
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       const saved = await saveDocument(document, draft);
       const next = { ...document, content: draft, ...saved };
       setData((rows) => rows?.map((row) => (row.id === document.id ? next : row)));
       setOpen(next);
       hapticFinished();
-    } catch (failure) {
-      Alert.alert('Couldn’t save', failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setSaving(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t save', failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setSaving(false));
   }
 
   if (open) {

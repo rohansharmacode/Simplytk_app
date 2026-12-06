@@ -149,44 +149,47 @@ export default function LikelyQuestionsScreen() {
     setSeconds(0);
     setRunSubject(interviewSubject(request.role, request.organisation));
     setRunning(true);
-    try {
+    // Promise chains, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       const result = await predictLikelyQuestions(request);
       const key = keepList(result, jobDescription);
       void reload();
       if (mounted.current) openList(key);
-    } catch (failure) {
-      let message = failure instanceof Error ? failure.message : String(failure);
-      if (failure instanceof RunLost) {
-        // The list may have been written and saved all the same: look for it.
-        const state = await getLikelyQuestions().catch(() => null);
-        if (state) setData(state);
-        const found = state ? newSavedList(before, state.saved, startedAt) : null;
-        if (found) {
-          if (mounted.current) openList(found.id);
-          return;
+    })()
+      .catch(async (failure: unknown) => {
+        let message = failure instanceof Error ? failure.message : String(failure);
+        if (failure instanceof RunLost) {
+          // The list may have been written and saved all the same: look for it.
+          const state = await getLikelyQuestions().catch(() => null);
+          if (state) setData(state);
+          const found = state ? newSavedList(before, state.saved, startedAt) : null;
+          if (found) {
+            if (mounted.current) openList(found.id);
+            return;
+          }
+          message = `${message} If it was written, it shows under Your saved lists in a minute: pull down to check.`;
         }
-        message = `${message} If it was written, it shows under Your saved lists in a minute: pull down to check.`;
-      }
-      setRunError(message);
-    } finally {
-      inFlight.current = false;
-      setRunning(false);
-    }
+        setRunError(message);
+      })
+      .finally(() => {
+        inFlight.current = false;
+        setRunning(false);
+      });
   }
 
   async function remove(saved: SavedLikelyQuestions) {
     setDeleting(saved.id);
     setListError(null);
-    try {
+    await (async () => {
       await deleteLikelyList(saved.id);
       forgetList(saved.id);
       setData((current) => (current ? { ...current, saved: current.saved.filter((item) => item.id !== saved.id) } : current));
       void reload();
-    } catch (failure) {
-      setListError(failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setDeleting(null);
-    }
+    })()
+      .catch((failure: unknown) => {
+        setListError(failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setDeleting(null));
   }
 
   function confirmRemove(saved: SavedLikelyQuestions) {

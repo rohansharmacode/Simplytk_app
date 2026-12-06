@@ -55,7 +55,8 @@ export default function CommunityScreen() {
     if (!data) return;
     const started = data.key;
     setLoadingMore(true);
-    try {
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       const next = await getCommunity(category, sort, data.posts.length);
       setData((current) =>
         current && current.key === started
@@ -66,12 +67,12 @@ export default function CommunityScreen() {
             }
           : current,
       );
-    } catch (failure) {
-      if (keyRef.current !== started) return;
-      Alert.alert('Couldn’t load more posts', failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setLoadingMore(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        if (keyRef.current !== started) return;
+        Alert.alert('Couldn’t load more posts', failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setLoadingMore(false));
   }
 
   async function like(post: CommunityPost) {

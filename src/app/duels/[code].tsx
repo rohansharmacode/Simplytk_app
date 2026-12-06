@@ -31,13 +31,14 @@ export default function DuelScreen() {
 
   async function act(action: 'accept' | 'cancel') {
     setBusy(true);
-    try {
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       setData(await actOnDuel(code, action));
-    } catch (failure) {
-      Alert.alert('Couldn’t do that', failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setBusy(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t do that', failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setBusy(false));
   }
 
   function share(duel: Duel) {

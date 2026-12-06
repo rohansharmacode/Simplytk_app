@@ -270,15 +270,15 @@ export default function QuantInterviewScreen() {
     const gen = turn();
     setStarting(true);
     setError(null);
-    let session: QuantSession;
-    try {
-      session = await startQuantInterview(chosen.id, length);
-    } catch (failure) {
-      if (isCurrent(gen)) setError(messageOf(failure));
-      return;
-    } finally {
-      setStarting(false);
-    }
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    const started = await (async () => ({ session: await startQuantInterview(chosen.id, length) }))()
+      .catch((failure: unknown) => {
+        if (isCurrent(gen)) setError(messageOf(failure));
+        return null;
+      })
+      .finally(() => setStarting(false));
+    if (!started) return;
+    const { session } = started;
     if (!isCurrent(gen)) return;
     resetInputs();
     setInterview(session);

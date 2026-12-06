@@ -33,6 +33,21 @@ type Loaded =
   | { kind: 'board'; board: Board }
   | { kind: 'league'; league: League };
 
+// Fetching lives outside the screen: the React Compiler skips a component whose try block
+// holds a conditional expression.
+async function fetchBoard(which: Which, period: DailyPeriod): Promise<Loaded> {
+  if (which === 'league') return { kind: 'league', league: await getLeague() };
+  const boards = await getLeaderboards(period);
+  const board = which === 'daily' ? playerBoard(boards.board) : universityBoard(boards.universities);
+  return { kind: 'board', board };
+}
+
+function failedBoard(error: unknown): Loaded {
+  return error instanceof SiteApiMissing
+    ? { kind: 'missing' }
+    : { kind: 'error', message: error instanceof Error ? error.message : String(error) };
+}
+
 const BOARDS: [Which, string][] = [
   ['daily', 'Daily'],
   ['universities', 'Universities'],
@@ -83,23 +98,8 @@ export default function RanksScreen() {
   const request = useRef(0);
   const load = useCallback(async () => {
     const id = ++request.current;
-    try {
-      if (which === 'league') {
-        const league = await getLeague();
-        if (id === request.current) setLoaded({ kind: 'league', league });
-      } else {
-        const boards = await getLeaderboards(period);
-        const board = which === 'daily' ? playerBoard(boards.board) : universityBoard(boards.universities);
-        if (id === request.current) setLoaded({ kind: 'board', board });
-      }
-    } catch (error) {
-      if (id !== request.current) return;
-      setLoaded(
-        error instanceof SiteApiMissing
-          ? { kind: 'missing' }
-          : { kind: 'error', message: error instanceof Error ? error.message : String(error) },
-      );
-    }
+    const next = await fetchBoard(which, period).catch(failedBoard);
+    if (id === request.current) setLoaded(next);
   }, [which, period]);
 
   useFocusEffect(

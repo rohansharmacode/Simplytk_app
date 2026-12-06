@@ -34,7 +34,8 @@ export default function NewPostScreen() {
       return;
     }
     setSending(true);
-    try {
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       const { id, held } = await createPost({ category, title: title.trim(), body: body.trim() });
       const note = sentMessage(held, 'post');
       if (note) {
@@ -43,11 +44,11 @@ export default function NewPostScreen() {
       } else {
         router.replace({ pathname: '/post/[id]', params: { id } });
       }
-    } catch (failure) {
-      Alert.alert('Couldn’t post that', failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setSending(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t post that', failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setSending(false));
   }
 
   return (

@@ -35,14 +35,15 @@ export default function DuelsScreen() {
   async function start() {
     if (!chosen) return;
     setCreating(true);
-    try {
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       const { code: created } = await createDuel(chosen.key);
       router.push({ pathname: '/duels/[code]', params: { code: created } });
-    } catch (failure) {
-      Alert.alert('Couldn’t start the 1v1', failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setCreating(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t start the 1v1', failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setCreating(false));
   }
 
   function open() {

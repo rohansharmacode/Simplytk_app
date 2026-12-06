@@ -53,30 +53,31 @@ export default function ClansScreen() {
       return;
     }
     setBusy('find');
-    try {
+    // Promise chains, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       setFound({ code: parsed, ...(await previewClan(parsed)) });
-    } catch (failure) {
-      setFound(null);
-      Alert.alert('Couldn’t find that clan', message(failure));
-    } finally {
-      setBusy(null);
-    }
+    })()
+      .catch((failure: unknown) => {
+        setFound(null);
+        Alert.alert('Couldn’t find that clan', message(failure));
+      })
+      .finally(() => setBusy(null));
   }
 
   async function join() {
     if (!found) return;
     setBusy('join');
-    try {
+    await (async () => {
       const joined = await joinClan(found.code);
       setFound(null);
       setCode('');
       Alert.alert(`You joined ${joined.name}`, 'Your ranked runs, daily challenges and 1v1 wins now score for it.');
       await reload();
-    } catch (failure) {
-      Alert.alert('Couldn’t join the clan', message(failure));
-    } finally {
-      setBusy(null);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t join the clan', message(failure));
+      })
+      .finally(() => setBusy(null));
   }
 
   async function create() {
@@ -86,15 +87,15 @@ export default function ClansScreen() {
       return;
     }
     setBusy('create');
-    try {
+    await (async () => {
       await createClan(tidyClanName(name));
       setName('');
       await reload();
-    } catch (failure) {
-      Alert.alert('Couldn’t start the clan', message(failure));
-    } finally {
-      setBusy(null);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t start the clan', message(failure));
+      })
+      .finally(() => setBusy(null));
   }
 
   function leave() {

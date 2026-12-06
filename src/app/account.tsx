@@ -58,13 +58,12 @@ export default function AccountScreen() {
 
   async function run(key: string, title: string, work: () => Promise<void>) {
     setBusy(key);
-    try {
-      await work();
-    } catch (failure) {
-      Alert.alert(title, message(failure));
-    } finally {
-      setBusy(null);
-    }
+    // Promise chains, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => work())()
+      .catch((failure: unknown) => {
+        Alert.alert(title, message(failure));
+      })
+      .finally(() => setBusy(null));
   }
 
   const rename = () => {
@@ -281,15 +280,15 @@ function LinkField({
 
   async function change(work: () => Promise<unknown>) {
     setBusy(true);
-    try {
+    await (async () => {
       await work();
       setValue(null);
       onChanged();
-    } catch (failure) {
-      Alert.alert(`Couldn’t save your ${platform.label} link`, message(failure));
-    } finally {
-      setBusy(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert(`Couldn’t save your ${platform.label} link`, message(failure));
+      })
+      .finally(() => setBusy(false));
   }
 
   return (

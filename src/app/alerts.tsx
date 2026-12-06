@@ -70,17 +70,18 @@ export default function AlertsScreen() {
   async function save() {
     if (!form) return;
     setSaving(true);
-    try {
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       const row = rowFrom(form, subscription);
       await saveAlertSubscription(row);
       setData({ subscription: { ...subscription, ...row } });
       setSaved(true);
       hapticFinished();
-    } catch (failure) {
-      Alert.alert('Couldn’t save', failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setSaving(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t save', failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setSaving(false));
   }
 
   async function turnOnPush() {

@@ -38,15 +38,16 @@ export default function ProfileScreen() {
   async function befriend() {
     if (adding) return;
     setAdding(true);
-    try {
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       const { status } = await addFriend(username);
       setSent(true);
       Alert.alert(requestSentMessage(username, status));
-    } catch (failure) {
-      Alert.alert('Couldn’t send the request', failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setAdding(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t send the request', failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setAdding(false));
   }
 
   const joined = data ? joinedLine(data.joined) : null;

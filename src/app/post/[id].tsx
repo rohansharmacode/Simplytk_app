@@ -66,18 +66,19 @@ export default function PostScreen() {
       return;
     }
     setSending(true);
-    try {
+    // Promise chains, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       const { held } = await createComment(id, draft.trim(), replyTo?.id ?? null);
       setDraft('');
       setReplyTo(null);
       const note = sentMessage(held, 'comment');
       if (note) Alert.alert('Comment sent', note);
       await reload();
-    } catch (failure) {
-      Alert.alert('Couldn’t post your comment', message(failure));
-    } finally {
-      setSending(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t post your comment', message(failure));
+      })
+      .finally(() => setSending(false));
   }
 
   async function sendReport() {
@@ -88,16 +89,16 @@ export default function PostScreen() {
       return;
     }
     setReportBusy(true);
-    try {
+    await (async () => {
       await report(reporting.target, reporting.id, reason.trim());
       setReporting(null);
       setReason('');
       Alert.alert('Thanks for reporting it', 'The simplytk team will take a look.');
-    } catch (failure) {
-      Alert.alert('Couldn’t send the report', message(failure));
-    } finally {
-      setReportBusy(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t send the report', message(failure));
+      })
+      .finally(() => setReportBusy(false));
   }
 
   function remove(target: CommunityTarget, itemId: string) {
