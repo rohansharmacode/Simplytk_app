@@ -134,6 +134,21 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          <Stack.Screen name="universities/index" options={{ title: '' }} />
+          <Stack.Screen name="universities/admissions-tests" options={{ title: '' }} />
+          <Stack.Screen name="universities/interview-method" options={{ title: '' }} />
+          <Stack.Screen name="universities/personal-statement-guide" options={{ title: '' }} />
+          <Stack.Screen name="admissions/index" options={{ title: '' }} />
+          <Stack.Screen name="admissions/timed" options={{ title: '' }} />
+          <Stack.Screen name="admissions/plan" options={{ title: '' }} />
+          <Stack.Screen name="tmua-logic" options={{ title: '' }} />
+          <Stack.Screen name="efds-interview" options={{ title: '' }} />
+          <Stack.Screen name="engineering-interview" options={{ title: '' }} />
+          <Stack.Screen name="grades/index" options={{ title: '' }} />
+          <Stack.Screen name="grades/[module]" options={{ title: '' }} />
+          <Stack.Screen name="focus" options={{ title: '' }} />
+          <Stack.Screen name="periodic-table" options={{ title: '' }} />
+          <Stack.Screen name="physics-equations" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>

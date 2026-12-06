@@ -51,6 +51,19 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    title: 'Universities and academics',
+    tone: 'green',
+    items: [
+      { label: 'Applying to Imperial', href: '/universities', icon: { ios: 'building.columns', android: 'account_balance' } },
+      { label: 'ESAT and TMUA practice', href: '/admissions', icon: { ios: 'function', android: 'functions' } },
+      { label: 'Grades tracker', href: '/grades', icon: { ios: 'graduationcap.circle', android: 'grade' } },
+      { label: 'Focus timer', href: '/focus', icon: { ios: 'timer', android: 'timer' } },
+      { label: 'Flashcards', path: '/flashcards', icon: { ios: 'rectangle.on.rectangle', android: 'style' } },
+      { label: 'Periodic table', href: '/periodic-table', icon: { ios: 'atom', android: 'science' } },
+      { label: 'Physics equations', href: '/physics-equations', icon: { ios: 'x.squareroot', android: 'calculate' } },
+    ],
+  },
+  {
     title: 'Practice',
     tone: 'green',
     items: [
