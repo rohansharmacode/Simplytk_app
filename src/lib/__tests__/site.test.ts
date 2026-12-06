@@ -1,4 +1,5 @@
 import {
+  DISCORD_INVITE_URL,
   classifyUrl,
   cleanTitle,
   isIgnorableLoadError,
@@ -49,12 +50,21 @@ describe('classifyUrl', () => {
     ['https://www.tiktok.com/@simplytk', 'system'],
     ['https://www.youtube.com/@simplytk', 'system'],
     ['https://x.com/simplytk', 'system'],
+    ['https://discord.gg/Jpey9YXSEE', 'system'],
+    ['https://discord.com/invite/Jpey9YXSEE', 'system'],
   ])('hands %s to the OS', (url, expected) => {
     expect(classifyUrl(url)).toBe(expected);
   });
 
   it.each(['javascript:alert(1)', 'file:///etc/passwd', 'not a url', ''])('blocks %p', (url) => {
     expect(classifyUrl(url)).toBe('block');
+  });
+});
+
+describe('the Discord invite', () => {
+  it('is the community server and opens in the Discord app', () => {
+    expect(DISCORD_INVITE_URL).toBe('https://discord.gg/Jpey9YXSEE');
+    expect(classifyUrl(DISCORD_INVITE_URL)).toBe('system');
   });
 });
 

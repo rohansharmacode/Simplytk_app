@@ -1,4 +1,6 @@
+import { manualApplicationRow, notesValue, type ManualApplication } from '@/lib/applications/edit';
 import { localDay, stageToStatus, type ApplicationStage } from '@/lib/applications/stages';
+import { sortRounds, type ApplicationRound } from '@/lib/dashboard/application-rounds';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -70,6 +72,76 @@ export async function trackOpening(jobId: string, stage: ApplicationStage, now =
     },
     { onConflict: 'user_id,job_id', ignoreDuplicates: true },
   );
+  if (error) throw new Error(error.message);
+}
+
+/** One tracked application with everything the site's row lets you edit. */
+export type ApplicationDetail = Application & {
+  notes?: string | null;
+  remind_on?: string | null;
+  reminder_sent_at?: string | null;
+  division?: string | null;
+  application_rounds?: ApplicationRound[] | null;
+  jobs: (NonNullable<Application['jobs']> & { division?: string | null }) | null;
+};
+
+/**
+ * One row with its rounds. Read with `*` as the site does, so a column still waiting on its
+ * migration can't fail the read, and without the rounds when their table is missing.
+ */
+export async function fetchApplicationDetail(id: string): Promise<ApplicationDetail | null> {
+  const read = (rounds: boolean) =>
+    supabase
+      .from('applications')
+      .select(`*, jobs(*, companies(name, slug, logo_url))${rounds ? ', application_rounds(*)' : ''}`)
+      .eq('id', id)
+      .maybeSingle();
+  let { data, error } = await read(true);
+  if (error) ({ data, error } = await read(false));
+  if (error) throw new Error(error.message);
+  if (!data) return null;
+  const row = data as unknown as ApplicationDetail;
+  return { ...row, application_rounds: Array.isArray(row.application_rounds) ? sortRounds(row.application_rounds) : [] };
+}
+
+async function updateRow(id: string, patch: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.from('applications').update(patch).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+/** The student's own notes (the site's setApplicationNotes). */
+export function setNotes(id: string, notes: string): Promise<void> {
+  return updateRow(id, { notes: notesValue(notes) });
+}
+
+/** Star the applications that matter most; they sort to the top. */
+export function setStarred(id: string, starred: boolean): Promise<void> {
+  return updateRow(id, { starred });
+}
+
+/** The applied date, or the OA or interview date it stands for (the site's setApplicationAppliedOn). */
+export function setAppliedOn(id: string, appliedOn: string | null, now = new Date()): Promise<void> {
+  return updateRow(id, { applied_on: appliedOn, updated_at: now.toISOString() });
+}
+
+/** Which desk the application is for (the site's updateApplicationDivision). */
+export function setDivision(id: string, division: string | null): Promise<void> {
+  return updateRow(id, { division });
+}
+
+/**
+ * The day to be reminded to apply, or null to drop it. A new day also clears
+ * reminder_sent_at, so a reminder that went can be set again (the site's setApplicationReminder).
+ */
+export function setReminder(id: string, remindOn: string | null): Promise<void> {
+  return updateRow(id, { remind_on: remindOn, reminder_sent_at: null });
+}
+
+/** Add an application by hand, as the site's "Add an application" dialog does. */
+export async function addManualApplication(input: ManualApplication, now = new Date()): Promise<void> {
+  const { data: user } = await supabase.auth.getUser();
+  if (!user.user) throw new Error('Sign in to track applications.');
+  const { error } = await supabase.from('applications').insert(manualApplicationRow(input, user.user.id, now));
   if (error) throw new Error(error.message);
 }
 

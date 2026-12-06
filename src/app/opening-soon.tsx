@@ -1,5 +1,5 @@
 import { SymbolView } from 'expo-symbols';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -14,6 +14,7 @@ import {
   daysUntil,
   evidenceCopy,
   expectedStatus,
+  firmSlug,
   formatWindow,
   groupExpected,
   lastOpened,
@@ -133,10 +134,16 @@ export default function OpeningSoonScreen() {
 
 function Prediction({ row, now }: { row: ExpectedRow; now: Date }) {
   const palette = usePalette();
+  const router = useRouter();
   const status = expectedStatus(row, now);
   const days = daysUntil(row, now);
+  // The firm's page, as the site's card links its logo there; a firm without a page stays plain.
+  const slug = firmSlug(row);
   return (
-    <Card style={styles.card}>
+    <Card
+      style={styles.card}
+      accessibilityLabel={slug ? `${row.company_name}, ${programmeLabel(row.programme_type)}` : undefined}
+      onPress={slug ? () => router.push({ pathname: '/company/[slug]', params: { slug } }) : undefined}>
       <View style={styles.cardHead}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.firm, { color: palette.text }]} numberOfLines={1}>

@@ -37,7 +37,15 @@ const SYSTEM_HOST_SUFFIXES = [
   'youtu.be',
   'x.com',
   'twitter.com',
+  'discord.gg',
+  'discord.com',
 ];
+
+/**
+ * The simplytk Discord server's invite, where the community now meets. It opens in the
+ * Discord app when it's installed (a system link), the browser otherwise.
+ */
+export const DISCORD_INVITE_URL = 'https://discord.gg/Jpey9YXSEE';
 
 /** Schemes that the WebView handles itself (blank iframes, generated downloads). */
 const WEBVIEW_SCHEMES = ['about:', 'blob:', 'data:'];

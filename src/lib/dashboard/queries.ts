@@ -1,3 +1,4 @@
+import { newRoundRow, roundPatchRow, type RoundInput } from '@/lib/applications/edit';
 import { localDay } from '@/lib/applications/stages';
 import { supabase } from '@/lib/supabase';
 
@@ -60,17 +61,12 @@ export async function fetchTrackerRows(): Promise<TrackerRow[]> {
 }
 
 /**
- * Mark a round submitted, then move the application to the furthest stage its rounds
- * reach, the way the site's updateRound and syncRollUp do.
+ * Fold the rounds back into the application's status after any change to them, the way the
+ * site's syncRollUp does, so the funnel and every count keep reading one column. An outcome
+ * set by hand is kept (see rollUp).
  */
-export async function markRoundDone(roundId: string, applicationId: string, now = new Date()): Promise<void> {
+export async function syncRollUp(applicationId: string, now = new Date()): Promise<void> {
   const stamp = now.toISOString();
-  const { error } = await supabase
-    .from('application_rounds')
-    .update({ status: 'submitted', completed_at: stamp })
-    .eq('id', roundId);
-  if (error) throw new Error(error.message);
-
   const [{ data: application }, { data: rounds }] = await Promise.all([
     supabase.from('applications').select('id, status, stage_completed_at, applied_on').eq('id', applicationId).maybeSingle(),
     supabase.from('application_rounds').select('kind, status').eq('application_id', applicationId),
@@ -78,6 +74,7 @@ export async function markRoundDone(roundId: string, applicationId: string, now 
   if (!application) return;
   const next = rollUp(application, (rounds ?? []) as { kind: RoundKind; status: RoundStatus }[]);
   if (!next) return;
+  // A fresh stamp whenever the status moves: the table's reset trigger clears one carried over.
   const completedAt = !next.completed
     ? null
     : next.status === application.status
@@ -90,8 +87,53 @@ export async function markRoundDone(roundId: string, applicationId: string, now 
     .eq('id', applicationId);
   if (rollError) throw new Error(rollError.message);
   if (next.status === 'applied' && !application.applied_on) {
+    // Only an empty date is written, as on the site.
     await supabase.from('applications').update({ applied_on: localDay(now) }).eq('id', applicationId).is('applied_on', null);
   }
+}
+
+/** Add a round to the end of an application's trail (the site's addRound). */
+export async function addRound(applicationId: string, input: RoundInput, now = new Date()): Promise<void> {
+  const { data: user } = await supabase.auth.getUser();
+  if (!user.user) throw new Error('Sign in to add a round.');
+  const { data: last } = await supabase
+    .from('application_rounds')
+    .select('position')
+    .eq('application_id', applicationId)
+    .order('position', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const row = newRoundRow(
+    input,
+    { applicationId, userId: user.user.id, lastPosition: last ? Number(last.position) : null },
+    now,
+  );
+  const { error } = await supabase.from('application_rounds').insert(row);
+  if (error) throw new Error(error.message);
+  await syncRollUp(applicationId, now);
+}
+
+/** Change a round. Setting the status stamps completed_at, or clears it (the site's updateRound). */
+export async function updateRound(
+  roundId: string,
+  applicationId: string,
+  input: Partial<RoundInput>,
+  now = new Date(),
+): Promise<void> {
+  const { error } = await supabase.from('application_rounds').update(roundPatchRow(input, now)).eq('id', roundId);
+  if (error) throw new Error(error.message);
+  await syncRollUp(applicationId, now);
+}
+
+export async function removeRound(roundId: string, applicationId: string, now = new Date()): Promise<void> {
+  const { error } = await supabase.from('application_rounds').delete().eq('id', roundId);
+  if (error) throw new Error(error.message);
+  await syncRollUp(applicationId, now);
+}
+
+/** Mark a round submitted, then move the application along: updateRound with the submitted status. */
+export function markRoundDone(roundId: string, applicationId: string, now = new Date()): Promise<void> {
+  return updateRound(roundId, applicationId, { status: 'submitted' }, now);
 }
 
 // ---- Alerts --------------------------------------------------------------------------------
