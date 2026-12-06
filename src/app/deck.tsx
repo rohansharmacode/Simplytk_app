@@ -210,7 +210,21 @@ function TopCard({
     }
   }
 
-  useImperativeHandle(ref, () => ({ flyOut }));
+  // A button tap runs on the JS thread, where a fast second tap may not see `busy` yet.
+  const tapped = useRef(false);
+  useImperativeHandle(ref, () => ({
+    flyOut: (outcome) => {
+      if (tapped.current) return;
+      tapped.current = true;
+      flyOut(outcome);
+    },
+  }));
+
+  // The card behind sits at 0.95; once on top it grows to full size instead of jumping.
+  const scale = useSharedValue(0.95);
+  useEffect(() => {
+    scale.set(withTiming(1, { ...EASE_OUT, reduceMotion: ReduceMotion.System }));
+  }, [scale]);
 
   const pan = usePanGesture({
     onUpdate: (event) => {
@@ -240,7 +254,12 @@ function TopCard({
   });
 
   const cardStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.get() }, { translateY: y.get() }, { rotate: `${dragRotation(x.get(), width)}deg` }],
+    transform: [
+      { translateX: x.get() },
+      { translateY: y.get() },
+      { rotate: `${dragRotation(x.get(), width)}deg` },
+      { scale: scale.get() },
+    ],
   }));
   const saveStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [0, width * 0.35], [0, 1], 'clamp') }));
   const skipStyle = useAnimatedStyle(() => ({ opacity: interpolate(x.get(), [-width * 0.35, 0], [1, 0], 'clamp') }));
