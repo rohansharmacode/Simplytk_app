@@ -56,6 +56,24 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/study-coach')).toBe('/study-coach');
   });
 
+  it('opens the interview pages the app has natively under Interviews', () => {
+    expect(hrefForSitePath('/case-prep')).toBe('/interviews/case-prep');
+    expect(hrefForSitePath('/case-maths')).toBe('/interviews/case-maths');
+    expect(hrefForSitePath('/case-exhibits')).toBe('/interviews/case-exhibits');
+    expect(hrefForSitePath('/case-structure')).toBe('/interviews/case-structure');
+    expect(hrefForSitePath('/interview-method')).toBe('/interviews/method');
+    expect(hrefForSitePath('/engineering-interview')).toBe('/interviews/engineering');
+    expect(hrefForSitePath('/efds-interview')).toBe('/interviews/efds');
+    expect(hrefForSitePath('/interview-course?track=consulting')).toBe('/course?track=consulting');
+    // Marked by the website's AI, or read from data only the site can reach.
+    expect(hrefForSitePath('/case-interview')).toBe(page('/case-interview'));
+    expect(hrefForSitePath('/efds-mock')).toBe(page('/efds-mock'));
+    expect(hrefForSitePath('/past-questions')).toBe(page('/past-questions'));
+    expect(hrefForIncomingUrl('simplytk://interviews')).toBe('/interviews');
+    expect(hrefForIncomingUrl('/interviews/case-maths')).toBe('/interviews/case-maths');
+    expect(hrefForIncomingUrl('https://simplytk.com/case-structure')).toBe('/interviews/case-structure');
+  });
+
   it('opens everything else as a page', () => {
     expect(hrefForSitePath('/resources')).toBe(page('/resources'));
     expect(hrefForSitePath('spring-week-playbook')).toBe(page('/spring-week-playbook'));

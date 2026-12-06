@@ -7,6 +7,9 @@ import { Alert, AppState, BackHandler, Platform, type AppStateStatus } from 'rea
 import { NATIVE_DRILLS } from '@/components/drills/registry';
 import { DRILL_GROUPS } from '@/lib/drills/catalogue';
 import { placeNumbers } from '@/lib/drills/chimp-test';
+import { drawCaseExhibits } from '@/lib/interviews/case-exhibits';
+import { drawCaseMathsQuestions } from '@/lib/interviews/case-maths';
+import { STRUCTURE_PROMPTS } from '@/lib/interviews/case-structure';
 import { shareFile } from '@/lib/files';
 import { openOutside } from '@/lib/open';
 import { syncPushToken } from '@/lib/push';
@@ -1896,5 +1899,113 @@ describe('Android back button', () => {
     await navigation(true);
     expect(pressBack()).toBe(true);
     expect(page.goBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Interviews', () => {
+  beforeEach(() => {
+    jest.mocked(SiteApi.getCourse).mockResolvedValue({
+      tracks: [],
+      progress: [
+        { questionId: 'eng-mot-1', band: 5 },
+        { questionId: 'efds-dat-2', band: 3 },
+      ],
+    });
+  });
+  afterEach(async () => {
+    await cleanup();
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('groups the interview pages under one screen in More', async () => {
+    const { app } = await launch('/more');
+    // The Community tab, mounted alongside, has an Interviews category too; More's row is last.
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('Interviews').at(-1)!);
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/interviews');
+    await press('Full case interview');
+    expect(app.getPathname()).toBe('/page');
+    expect(app.getSearchParams()).toMatchObject({ path: '/case-interview', title: 'Full case interview' });
+  });
+
+  it('opens the native interview pages from the hub', async () => {
+    const { app } = await launch('/interviews');
+    await press('Case maths');
+    expect(app.getPathname()).toBe('/interviews/case-maths');
+    expect(mountedWebViews()).toEqual([]);
+  });
+
+  it('plays Case Maths with points for speed and a miss on time out', async () => {
+    jest.useFakeTimers();
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const questions = drawCaseMathsQuestions(10, () => 0);
+    await launch('/interviews/case-maths');
+    await press('Start');
+    expect(screen.getByText(questions[0].prompt)).toBeTruthy();
+    await type('Your answer', String(questions[0].answer));
+    await press('Lock in');
+    expect(screen.getByText('Correct · +15')).toBeTruthy();
+    await press('Next question');
+    await flush(41_000);
+    expect(screen.getByText('Out of time · +0')).toBeTruthy();
+    expect(screen.getByLabelText('Score').props.children).toBe('Score 15');
+  });
+
+  it('plays Case Exhibits and explains each answer', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    const [first] = drawCaseExhibits(10, () => 0);
+    await launch('/interviews/case-exhibits');
+    await press('Start');
+    expect(screen.getByText(first.question)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(`${String.fromCharCode(65 + first.correct)}. ${first.options[first.correct]}`));
+    });
+    expect(screen.getByText('Correct.')).toBeTruthy();
+    expect(screen.getByText(first.explanation)).toBeTruthy();
+  });
+
+  it('runs the structure drill with a self-check and the AI marking on the website', async () => {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    await launch('/interviews/case-structure');
+    await press(`Draw a prompt · ${STRUCTURE_PROMPTS.length} available`);
+    expect(screen.getByText(STRUCTURE_PROMPTS[0].prompt)).toBeTruthy();
+    await press('Ask the usual clarifying questions');
+    expect(screen.getByText(STRUCTURE_PROMPTS[0].clarifications[0])).toBeTruthy();
+    await type('Your structure', '1. Revenue: price and volume by store\n2. Costs: rent, staff, beans\nStart with costs.');
+    await press('Check my structure');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/^MECE buckets\./));
+    });
+    expect(screen.getByLabelText('Self-check 2 out of 5')).toBeTruthy();
+    await press('Copy my structure');
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(expect.stringContaining('Start with costs.'));
+    expect(screen.getByText('Copied')).toBeTruthy();
+  });
+
+  it('shows case prep and the interview method natively', async () => {
+    await launch('/interviews/case-prep');
+    expect(screen.getByText('What each firm does')).toBeTruthy();
+    expect(screen.getByText('McKinsey')).toBeTruthy();
+    await cleanup();
+    await launch('/interviews/method');
+    expect(screen.getByText('How to approach an academic interview problem')).toBeTruthy();
+    expect(screen.getByText('What sinks strong candidates')).toBeTruthy();
+  });
+
+  it('opens the engineering and EFDS practice modules in the course', async () => {
+    const { app } = await launch('/interviews/engineering');
+    expect(screen.getByText('1 of 8 answered')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('1. Motivation and your personal statement (engineering)')[0]);
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/course/eng-motivation');
+    await cleanup();
+    await launch('/interviews/efds');
+    expect(screen.getByText('The facts for 2027 entry')).toBeTruthy();
+    expect(screen.getByText('1 of 10 answered')).toBeTruthy();
   });
 });

@@ -134,6 +134,15 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          {/* Interviews hub and its native pages */}
+          <Stack.Screen name="interviews/index" options={{ title: '' }} />
+          <Stack.Screen name="interviews/case-prep" options={{ title: '' }} />
+          <Stack.Screen name="interviews/case-maths" options={{ title: '' }} />
+          <Stack.Screen name="interviews/case-exhibits" options={{ title: '' }} />
+          <Stack.Screen name="interviews/case-structure" options={{ title: '' }} />
+          <Stack.Screen name="interviews/method" options={{ title: '' }} />
+          <Stack.Screen name="interviews/engineering" options={{ title: '' }} />
+          <Stack.Screen name="interviews/efds" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>

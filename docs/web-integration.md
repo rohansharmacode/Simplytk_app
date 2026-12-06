@@ -56,7 +56,10 @@ The notification payload's `data`:
   `/expected-openings` Opening soon, `/1v1` and `/1v1/<code>` the 1v1 screens,
   `/interview-course` the course, `/deck` the new openings deck, and `/live`, `/opportunities`, `/progress`, `/oa-prep`,
   `/cv-rater`, `/cover-letter`, `/interview-prep`, `/mock-interview`, `/ps-builder` and
-  `/study-coach` their own screens. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
+  `/study-coach` their own screens. The interview pages `/case-prep`, `/case-maths`,
+  `/case-exhibits`, `/case-structure`, `/interview-method`, `/engineering-interview` and
+  `/efds-interview` open under the app's Interviews hub (`/interviews/...`), and
+  `/interview-course?track=<id>` opens the course on that track. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
 
 Pages in web views can still ask for a token with
 `window.SimplytkNative.requestPushToken()`, which resolves to
