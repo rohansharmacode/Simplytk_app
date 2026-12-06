@@ -23,7 +23,7 @@ import { LoadError } from '@/components/load-error';
 import { Radius, Spacing, cardShadow } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
-import { dragRotation, swipeOutcome, type SwipeOutcome } from '@/lib/deck/deck';
+import { FLY_OUT_MS, dragRotation, flyOutDuration, swipeOutcome, type SwipeOutcome } from '@/lib/deck/deck';
 import { fetchDeck, recordDecision, undoDecision, type RecordedDecision } from '@/lib/deck/queries';
 import { hapticCorrect } from '@/lib/haptics';
 import { openOutside } from '@/lib/open';
@@ -32,7 +32,7 @@ import { toggleStar, useStars } from '@/lib/stars';
 import { typeLabel } from '@/lib/tracker/openings';
 import type { Opening } from '@/lib/tracker/queries';
 
-const EASE_OUT = { duration: 220, easing: Easing.out(Easing.cubic) };
+const EASE_OUT = { duration: FLY_OUT_MS, easing: Easing.out(Easing.cubic) };
 
 /**
  * New openings, one card at a time, as on simplytk.com/deck. Right saves (the star and the
@@ -193,21 +193,24 @@ function TopCard({
   // True once the card starts flying off, so a second tap or grab can't file it twice.
   const busy = useSharedValue(false);
 
-  function flyOut(outcome: SwipeOutcome) {
+  // A swipe passes its release velocity (points per millisecond) so the card leaves at the
+  // speed the finger let go of it; a button tap passes none and takes the standard 220 ms.
+  function flyOut(outcome: SwipeOutcome, velocity?: { vx: number; vy: number }) {
     'worklet';
     if (busy.get()) return;
     busy.set(true);
-    const motion = { ...EASE_OUT, reduceMotion: ReduceMotion.System };
     const done = (finished?: boolean) => {
       'worklet';
       if (finished !== false) scheduleOnRN(onDecide, outcome);
       else busy.set(false);
     };
-    if (outcome === 'apply') {
-      y.set(withTiming(-screen.height, motion, done));
-    } else {
-      x.set(withTiming(outcome === 'saved' ? screen.width * 1.3 : -screen.width * 1.3, motion, done));
-    }
+    const value = outcome === 'apply' ? y : x;
+    const target =
+      outcome === 'apply' ? -screen.height : outcome === 'saved' ? screen.width * 1.3 : -screen.width * 1.3;
+    const toward = outcome === 'apply' ? -1 : outcome === 'saved' ? 1 : -1;
+    const speed = velocity ? (outcome === 'apply' ? velocity.vy : velocity.vx) * toward : 0;
+    const duration = velocity ? flyOutDuration(target - value.get(), speed) : FLY_OUT_MS;
+    value.set(withTiming(target, { ...EASE_OUT, duration, reduceMotion: ReduceMotion.System }, done));
   }
 
   // A button tap runs on the JS thread, where a fast second tap may not see `busy` yet.
@@ -246,16 +249,18 @@ function TopCard({
     onDeactivate: (event) => {
       'worklet';
       if (busy.get()) return;
+      const vx = event.velocityX / 1000;
+      const vy = event.velocityY / 1000;
       const outcome = swipeOutcome({
         dx: startX.get() + event.translationX,
         dy: startY.get() + event.translationY,
-        vx: event.velocityX / 1000,
-        vy: event.velocityY / 1000,
+        vx,
+        vy,
         width,
         height,
       });
       if (outcome) {
-        flyOut(outcome);
+        flyOut(outcome, { vx, vy });
       } else {
         x.set(withSpring(0, { reduceMotion: ReduceMotion.System }));
         y.set(withSpring(0, { reduceMotion: ReduceMotion.System }));
