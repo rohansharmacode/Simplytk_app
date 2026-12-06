@@ -36,6 +36,32 @@ card, use `onHero.text` and `onHero.secondary` (92% white). Leaderboard medals a
 Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers only use
 `MonoFont`.
 
+Sizes come from one scale, `Type` in `src/constants/theme.ts`: Apple's text styles in Inter,
+headings with simplytk.com's tight tracking. Pick by role, never by eye: `<Text type="headline">`,
+or `...Type.headline` in a style sheet with only a colour or a weight added.
+
+| Style | Size / line | Weight | Role |
+| --- | --- | --- | --- |
+| `score` | 64 / 70 | 700 | a drill's result number |
+| `display` | 40 / 46 | 700 | the hero's big number (streak, league points) |
+| `largeTitle` | 34 / 41 | 700 | a title the app draws itself (no navigation bar) |
+| `title1` | 28 / 34 | 700 | a hero's title, a card's big number |
+| `title2` | 22 / 28 | 700 | a section header, a detail page's headline, a hero stat |
+| `title3` | 20 / 25 | 600 | a sheet's title, a profile name |
+| `headline` | 17 / 22 | 600 | a card's title, a button, an empty state's title |
+| `body` | 17 / 24 | 400 | reading text, a sheet's rows |
+| `callout` | 16 / 21 | 400 | a list row's title (semibold), a drill's rules, a field |
+| `subhead` | 15 / 20 | 400 | secondary lines, facts, chips |
+| `footnote` | 13 / 18 | 400 | captions under rows, notes, pills, segment labels |
+| `caption` | 12 / 16 | 400 | kickers (600, uppercase, +0.7), stat labels |
+| `caption2` | 11 / 13 | 400 | the smallest badge |
+
+The tab screens, the opening page, the deck, the drill shells, a post, clans and the shared
+components are on the scale; `src/__tests__/type-scale.test.ts` fails when one of them writes
+its own `fontSize`. Move other screens across when you touch them and add them to that list. A
+text field takes the size only (`fontSize: Type.callout.fontSize`): a line height shifts its
+text on iOS.
+
 ## Space and depth
 
 - Spacing scale 4, 8, 12, 16, 24, 32 (`Spacing.one` to `Spacing.six`).
@@ -48,10 +74,30 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   navigation bar the system draws the large title and nothing can sit above it, so the
   eyebrow loses its small caps and leads the subtitle as a plain secondary line under the
   title. Give a tab no brand-only eyebrow ("simplytk"): it would read as noise there.
-- `Hero` + `HeroStats`: one blue card per screen at most.
+- `Hero` + `HeroStats`: one blue card per screen at most. Above a list (the Tracker) the hero
+  holds the numbers only (`HeroStats divider={false}`), so the first row shows on a 375 by 667
+  phone.
 - `Group` of `Row`s: inset grouped list with a coloured `IconTile`, title, subtitle, and a
   chevron when it pushes or opens a page. No chevron when it leaves the app.
 - `Card`, `Button`, `Chip`, `Segmented`, `Pill`, `Stat`, `Empty`, `Loading`.
+- `Segmented` is the system control on iOS (@expo/ui's `SegmentedControl`, SwiftUI's
+  segmented `Picker`, in Expo Go). On Android and the web it is drawn to the same look, its
+  white thumb sliding to the new choice in 200 ms ease-out on the UI thread. Both tick
+  (`hapticSelect`) as the choice changes.
+- A filter row is one horizontal `Chip` row. The few filters everybody uses are chips; the
+  rest sit behind one menu chip at its start (`ChipFace` inside @expo/ui's `MenuView`), which
+  names what is set ("UK · This week"), turns blue when it differs from the default and ends
+  with a chevron. The menu holds inline sections with ticks, a submenu for a long list and
+  "Clear filters". A chip that clears a filter has `trailing` `xmark.circle.fill`.
+- Item pickers with a handful of choices (the application stage) open as a system form sheet,
+  a route with `presentation: 'formSheet'`, `sheetAllowedDetents: 'fitToContents'` and the
+  grabber (`openStageSheet` in `src/components/stage-sheet.tsx`). Its rows are a `Group` of
+  44 pt rows, a tick on the current one, the row's other actions in a second `Group`. Work
+  after a choice that shows an Alert or pushes waits for the slide (`useSheetHandoff`).
+- Detail pages (an opening): the logo (`FirmLogo` 64) beside the firm, a `title2` headline and
+  the deadline, then one primary `Button`. Secondary actions go in the bar (Share, star) or in
+  a `Group` row with a chevron (Track application, with its stage as a pill), never as a
+  second full-width button. The bar's title stays empty: the page says what it is.
 - Text boxes: `Field` (`src/components/field.tsx`), the only one. A label above a 44 pt box
   on the `raised` fill and an optional hint under it; `variant="bare"` is the box alone with
   its label as the placeholder, for short forms in a card. Number fields pass
@@ -120,6 +166,7 @@ style swap.
   width card moves its edges too far).
 - `Row`s in a `Group`: no scale, the `muted` fill eases in, as Settings highlights a row.
 - Text links (a `SectionHeader` with "See all", Undo) and unselected segments: opacity 0.6.
-- Selection haptic (`haptic`, or `hapticSelection()`): a `Chip`, a `Segmented` change and
-  the star. Answers, finishes and commits keep their own haptics in `src/lib/haptics.ts`. Gestures (swipe deck, sheets) track the finger 1:1 on the UI
+- Selection haptic (`haptic` on `PressableScale`, or `hapticSelect()` from
+  `src/lib/haptics.ts`): a `Chip`, a `Segmented` change, the star, Like and a stage picked
+  in the sheet. Answers, finishes and commits keep their own haptics in `src/lib/haptics.ts`. Gestures (swipe deck, sheets) track the finger 1:1 on the UI
 thread with Reanimated and Gesture Handler, fling by velocity, haptic on commit.

@@ -330,12 +330,24 @@ export function Hero({ children, style }: { children: ReactNode; style?: StylePr
 }
 
 /** A row of numbers along the bottom of the hero card. */
-export function HeroStats({ stats }: { stats: { value: string; label: string; color?: string }[] }) {
+export function HeroStats({
+  stats,
+  divider = true,
+}: {
+  stats: { value: string; label: string; color?: string }[];
+  /** The line above the numbers; off when they are all the card holds. */
+  divider?: boolean;
+}) {
   // At a large text size the columns can't hold their labels, so each number takes a line of
   // its own with its label beside it, wrapping if it must.
   const large = useLargeText();
   return (
-    <View style={[styles.heroStats, large && styles.heroStatsStacked, { borderTopColor: onHero.line }]}>
+    <View
+      style={[
+        styles.heroStats,
+        large && styles.heroStatsStacked,
+        divider ? { borderTopColor: onHero.line } : { borderTopWidth: 0, paddingTop: 0 },
+      ]}>
       {stats.map((stat) => (
         <View key={stat.label} style={large ? styles.heroStatStacked : styles.heroStat}>
           <Text style={[styles.heroStatValue, Tabular, { color: stat.color ?? onHero.text }]}>{stat.value}</Text>
@@ -615,32 +627,53 @@ export function Button({
   );
 }
 
-/** A filter pill: grey when off, filled blue when on. */
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const palette = usePalette();
+/** A filter pill: grey when off, filled blue when on. `trailing` is a small glyph after the label (a clear cross). */
+export function Chip({
+  label,
+  selected,
+  onPress,
+  icon,
+  trailing,
+  accessibilityLabel,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  icon?: Icon;
+  trailing?: Icon;
+  accessibilityLabel?: string;
+}) {
   return (
     <PressableScale
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
       onPress={onPress}
       haptic
       // 34 pt capsule, 44 pt touch area.
-      hitSlop={{ top: 5, bottom: 5 }}
+      hitSlop={{ top: 5, bottom: 5 }}>
+      <ChipFace label={label} selected={selected} icon={icon} trailing={trailing} />
+    </PressableScale>
+  );
+}
+
+/** A chip's look without its press, for a chip that opens a menu (the menu takes the tap). */
+export function ChipFace({ label, selected, icon, trailing }: { label: string; selected: boolean; icon?: Icon; trailing?: Icon }) {
+  const palette = usePalette();
+  const ink = selected ? palette.onTint : palette.text;
+  const glyph = (name: Icon) => <SymbolView name={{ ...name, web: name.android }} tintColor={selected ? palette.onTint : palette.textSecondary} size={14} weight="semibold" />;
+  return (
+    <View
       style={[
         styles.chip,
         selected
           ? { backgroundColor: palette.tint }
-          : [
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.hair,
-                borderWidth: 1,
-              },
-              cardShadow(palette.shadow),
-            ],
+          : [{ backgroundColor: palette.surface, borderColor: palette.hair, borderWidth: 1 }, cardShadow(palette.shadow)],
       ]}>
-      <Text style={[styles.chipLabel, { color: selected ? palette.onTint : palette.text }]}>{label}</Text>
-    </PressableScale>
+      {icon ? glyph(icon) : null}
+      <Text style={[styles.chipLabel, { color: ink }]}>{label}</Text>
+      {trailing ? glyph(trailing) : null}
+    </View>
   );
 }
 
@@ -1082,7 +1115,10 @@ const styles = StyleSheet.create({
     minHeight: 34,
     borderRadius: Radius.pill,
     paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
   chipLabel: {
     ...Type.subhead,

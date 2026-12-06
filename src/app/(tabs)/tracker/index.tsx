@@ -1,3 +1,4 @@
+import { MenuView } from '@expo/ui/community/menu';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -6,7 +7,6 @@ import {
   Keyboard,
   Platform,
   TextInput as NativeTextInput,
-  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
 import { Text, TextInput } from '@/components/text';
-import { Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Segmented, Title } from '@/components/ui';
+import { Chip, ChipFace, Empty, GlassButton, Hero, HeroStats, Loading, Segmented, Title } from '@/components/ui';
 import { Spacing, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hideSplash } from '@/lib/splash';
@@ -45,6 +45,9 @@ import { fetchOpenings, PAGE_SIZE, type Opening } from '@/lib/tracker/queries';
 import { filtersFromLink, hasTrackerLink, SECTOR_NAMES } from '@/lib/tracker/seo-pages';
 
 type View_ = 'all' | 'starred';
+
+/** The deadline filter as it reads on the menu chip. */
+const DEADLINE_SHORT = { week: 'This week', month: 'This month' } as const;
 
 /** Wait this long after the last keystroke before searching firms. */
 const SEARCH_DELAY_MS = 300;
@@ -187,18 +190,75 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
     return left >= 0 && left <= 7;
   }).length;
 
+  // Region, university or pre-uni, and deadline sit behind one menu chip that names them; the
+  // type chips everybody uses stay in the row (simplytk.com: the few filters everybody uses stay
+  // visible, the rest go behind one button).
+  const menuLabel = [
+    REGION_LABELS[filters.region],
+    ...(stage === 'preuni' ? [STAGE_LABELS.preuni] : []),
+    ...(filters.deadline === 'any' ? [] : [DEADLINE_SHORT[filters.deadline]]),
+  ].join(' · ');
+  const menuActive = filters.region !== DEFAULT_FILTERS.region || stage === 'preuni' || filters.deadline !== 'any';
+  const menuActions = [
+    {
+      id: 'stage',
+      title: 'Show',
+      displayInline: true,
+      subactions: (['uni', 'preuni'] as const).map((option) => ({
+        id: `stage:${option}`,
+        title: STAGE_LABELS[option],
+        state: stage === option ? ('on' as const) : ('off' as const),
+      })),
+    },
+    {
+      id: 'deadline',
+      title: 'Deadline',
+      displayInline: true,
+      subactions: DEADLINE_FILTERS.map((deadline) => ({
+        id: `deadline:${deadline}`,
+        title: DEADLINE_LABELS[deadline],
+        state: filters.deadline === deadline ? ('on' as const) : ('off' as const),
+      })),
+    },
+    {
+      id: 'region',
+      title: `Region: ${REGION_LABELS[filters.region]}`,
+      image: 'globe' as const,
+      subactions: REGIONS.map((region) => ({
+        id: `region:${region}`,
+        title: REGION_LABELS[region],
+        state: filters.region === region ? ('on' as const) : ('off' as const),
+      })),
+    },
+    ...(filterCount > 0 ? [{ id: 'clear', title: 'Clear filters', attributes: { destructive: true } }] : []),
+  ];
+  function onMenu(id: string) {
+    const [kind, value] = id.split(':');
+    if (kind === 'stage') setFilters((f) => ({ ...f, stage: value as Stage, types: [] }));
+    else if (kind === 'deadline') setFilters((f) => ({ ...f, deadline: value as Filters['deadline'] }));
+    else if (kind === 'region') setFilters((f) => ({ ...f, region: value as Filters['region'] }));
+    else if (kind === 'clear') {
+      setFirmInput('');
+      setFilters({ ...DEFAULT_FILTERS, stage });
+    }
+  }
+
   const header = (
     <View style={[styles.header, { paddingTop: topInset + Spacing.four }]}>
-      <Title eyebrow="Openings" title={startStage === 'preuni' ? 'Pre-uni tracker' : 'Tracker'} />
+      <Title
+        title={startStage === 'preuni' ? 'Pre-uni tracker' : 'Tracker'}
+        actions={
+          <GlassButton
+            icon={{ ios: 'calendar.badge.clock', android: 'event_upcoming' }}
+            label={stage === 'preuni' ? 'When school-age programmes usually open' : 'What’s opening soon'}
+            onPress={() => router.push(stage === 'preuni' ? '/opening-soon?stage=preuni' : '/opening-soon')}
+          />
+        }
+      />
 
       <Hero style={styles.hero}>
-        <View style={styles.heroHead}>
-          <Kicker color={onHero.secondary}>Your tracker</Kicker>
-          <Text style={styles.heroNote}>
-            {stage === 'preuni' ? `Pre-uni · ${REGION_LABELS[filters.region]}` : REGION_LABELS[filters.region]}
-          </Text>
-        </View>
         <HeroStats
+          divider={false}
           stats={[
             {
               value: stars.list ? String(starred.length) : '–',
@@ -246,76 +306,35 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
       />
 
       {view === 'all' ? (
-        <View style={styles.filters}>
-          <ChipRow>
-            {REGIONS.map((region) => (
-              <Chip
-                key={region}
-                label={REGION_LABELS[region]}
-                selected={filters.region === region}
-                onPress={() => setFilters((f) => ({ ...f, region }))}
+        <ChipRow>
+          <MenuView actions={menuActions} onPressAction={(event) => onMenu(event.nativeEvent.event)}>
+            <View accessible accessibilityRole="button" accessibilityLabel={`Filters: ${menuLabel}`}>
+              <ChipFace
+                label={menuLabel}
+                selected={menuActive}
+                icon={{ ios: 'line.3.horizontal.decrease', android: 'filter_list' }}
+                trailing={{ ios: 'chevron.down', android: 'expand_more' }}
               />
-            ))}
-          </ChipRow>
-          <ChipRow>
-            {(['uni', 'preuni'] as const).map((option) => (
-              <Chip
-                key={option}
-                label={STAGE_LABELS[option]}
-                selected={stage === option}
-                onPress={() => setFilters((f) => ({ ...f, stage: option, types: [] }))}
-              />
-            ))}
-          </ChipRow>
-          <ChipRow>
-            {typesFor(stage).map((type) => (
-              <Chip
-                key={type}
-                label={TYPE_LABELS[type]}
-                selected={filters.types.includes(type)}
-                onPress={() => toggleType(type)}
-              />
-            ))}
-          </ChipRow>
+            </View>
+          </MenuView>
+          {typesFor(stage).map((type) => (
+            <Chip
+              key={type}
+              label={TYPE_LABELS[type]}
+              selected={filters.types.includes(type)}
+              onPress={() => toggleType(type)}
+            />
+          ))}
           {filters.sector ? (
-            <ChipRow>
-              <Chip
-                label={`${SECTOR_NAMES[filters.sector] ?? filters.sector} ✕`}
-                selected
-                onPress={() => setFilters((f) => ({ ...f, sector: undefined }))}
-              />
-            </ChipRow>
+            <Chip
+              label={SECTOR_NAMES[filters.sector] ?? filters.sector}
+              accessibilityLabel={`Clear ${SECTOR_NAMES[filters.sector] ?? filters.sector}`}
+              trailing={{ ios: 'xmark.circle.fill', android: 'cancel' }}
+              selected
+              onPress={() => setFilters((f) => ({ ...f, sector: undefined }))}
+            />
           ) : null}
-          <ChipRow>
-            {DEADLINE_FILTERS.map((deadline) => (
-              <Chip
-                key={deadline}
-                label={DEADLINE_LABELS[deadline]}
-                selected={filters.deadline === deadline}
-                onPress={() => setFilters((f) => ({ ...f, deadline }))}
-              />
-            ))}
-          </ChipRow>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => router.push(stage === 'preuni' ? '/opening-soon?stage=preuni' : '/opening-soon')}>
-            <Text style={[styles.clear, { color: palette.tint }]}>
-              {stage === 'preuni' ? 'When school-age programmes usually open' : 'See what’s opening soon'}
-            </Text>
-          </Pressable>
-          {filterCount > 0 ? (
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => {
-                setFirmInput('');
-                setFilters({ ...DEFAULT_FILTERS, stage });
-              }}>
-              <Text style={[styles.clear, { color: palette.tint }]}>Clear filters</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        </ChipRow>
       ) : null}
 
       {error ? <Text style={[styles.error, { color: palette.danger }]}>{LOAD_ERROR_TEXT}</Text> : null}
@@ -384,24 +403,14 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'web' ? 112 : Spacing.six,
   },
   hero: {
-    gap: Spacing.three,
-  },
-  heroHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  heroNote: {
-    ...Type.footnote,
-    fontWeight: '600',
-    color: onHero.secondary,
+    paddingVertical: Spacing.three,
   },
   header: {
     gap: Spacing.four,
     paddingBottom: Spacing.four,
   },
   search: {
-    minHeight: 48,
+    minHeight: 44,
     borderRadius: 12,
     paddingHorizontal: 12,
     flexDirection: 'row',
@@ -413,13 +422,6 @@ const styles = StyleSheet.create({
     fontSize: Type.callout.fontSize,
     flex: 1,
     paddingVertical: 12,
-  },
-  clear: {
-    ...Type.footnote,
-    fontWeight: '600',
-  },
-  filters: {
-    gap: Spacing.two,
   },
   // The row is as tall as a chip's 44 pt touch area: Android drops touches outside a parent's
   // bounds, so a 34 pt row would clip the chips' hitSlop. The negative margin keeps the spacing.
