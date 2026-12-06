@@ -36,6 +36,8 @@ export const Colors = {
     glass: 'rgba(255,255,255,0.72)',
     heroFrom: '#2B54E8',
     heroTo: '#2848D2',
+    heroWash: 'rgba(43,84,232,0.16)',
+    heroWashEnd: 'rgba(43,84,232,0)',
   },
   dark: {
     background: '#12141A',
@@ -60,6 +62,8 @@ export const Colors = {
     glass: 'rgba(36,40,51,0.7)',
     heroFrom: '#2446C9',
     heroTo: '#2B54E8',
+    heroWash: 'rgba(116,146,255,0.16)',
+    heroWashEnd: 'rgba(116,146,255,0)',
   },
 } as const;
 
@@ -75,10 +79,14 @@ export const Spacing = {
   six: 32,
 } as const;
 
-/** iOS-style continuous corners: 20 for cards, 12 inside them. */
+/**
+ * simplytk.com's corners (its `--radius` is 14 px): 14 for a card, 10 for a button and a filter,
+ * 12 for a box inside a card. Pills are only for counts and avatars.
+ */
 export const Radius = {
   small: 12,
-  card: 20,
+  button: 10,
+  card: 14,
   pill: 999,
 } as const;
 
@@ -110,7 +118,11 @@ export const Medals = {
 /** For timers only. */
 export const MonoFont = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
-/** The site's soft card shadow; nothing in dark mode, where the edge does the work. */
+/**
+ * The lift under something that floats over the page: a swipe deck card, its round buttons and
+ * a segmented control's thumb. Cards and lists on the page have none, as on simplytk.com ("no
+ * outline, no shadow"); dark mode never has one.
+ */
 export function cardShadow(color: string) {
   return {
     shadowColor: '#101828',

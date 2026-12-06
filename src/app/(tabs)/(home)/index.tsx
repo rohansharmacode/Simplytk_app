@@ -110,7 +110,7 @@ export default function HomeScreen() {
         }
       />
 
-      <Hero>
+      <Hero blue>
         <View style={styles.heroHead}>
           <Kicker color={onHero.secondary}>Today’s challenge</Kicker>
           {daily ? <Text style={[styles.heroNumber, Tabular]}>#{daily.number}</Text> : null}
