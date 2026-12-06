@@ -127,10 +127,11 @@ function ResearchCard({ row, today }: { row: ResearchRow; today: string }) {
 export default function ResearchInternshipsScreen() {
   const palette = usePalette();
   useFocusEffect(hideSplash);
-  const { data: live, refreshing, refresh } = useLoad(fetchResearchLive);
+  const { data: live, refreshing, refresh, loadedAt } = useLoad(fetchResearchLive);
   const [filters, setFilters] = useState<ResearchFilters>(EMPTY_FILTERS);
   const [showAll, setShowAll] = useState(false);
-  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  // The day of the last load, so a pull to refresh moves the windows on after midnight.
+  const today = loadedAt.toISOString().slice(0, 10);
 
   const rows: ResearchRow[] = useMemo(
     () =>

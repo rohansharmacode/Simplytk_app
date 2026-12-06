@@ -115,8 +115,16 @@ const FILLERS = [
 ];
 
 /**
+ * Below this pace an answer reads as typed: composing on a phone keyboard runs well under it,
+ * while speech dictated with the keyboard's mic runs over it.
+ */
+export const TYPED_PACE = 90;
+
+/**
  * Pace, length and filler words from the answer and how long it took: what a rubric cannot
- * see and a recruiter watching the video does. The same rules and wording as the site.
+ * see and a recruiter watching the video does. The same rules and wording as the site for a
+ * spoken answer. The app cannot see whether the keyboard's mic was used, so an answer slower
+ * than TYPED_PACE is read as typed: it gets no pace note and no note about how it sounds.
  */
 export function analyseDelivery(transcript: string, seconds: number, cap: number): DeliveryAnalysis {
   const text = transcript.toLowerCase();
@@ -136,6 +144,7 @@ export function analyseDelivery(transcript: string, seconds: number, cap: number
   counts.sort((a, b) => b.count - a.count);
   const perMinute = Math.round((total / minutes) * 10) / 10;
 
+  const typed = wordsPerMinute < TYPED_PACE;
   const notes: string[] = [];
   if (words === 0) {
     notes.push('Nothing was captured. Type or dictate your answer and try again.');
@@ -151,7 +160,7 @@ export function analyseDelivery(transcript: string, seconds: number, cap: number
       notes.push(
         `${wordsPerMinute} words a minute is fast for a recorded answer. Aim for 130 to 160: a pause reads as composure on camera.`,
       );
-    } else if (wordsPerMinute < 105 && words >= MIN_ANSWER_WORDS) {
+    } else if (!typed && wordsPerMinute < 105 && words >= MIN_ANSWER_WORDS) {
       notes.push(
         `${wordsPerMinute} words a minute is slow. Fewer gaps between sentences; the content is fine, the silence is what the viewer notices.`,
       );
@@ -161,11 +170,25 @@ export function analyseDelivery(transcript: string, seconds: number, cap: number
         .slice(0, 3)
         .map((c) => `"${c.word}" ${c.count}`)
         .join(', ');
-      notes.push(`${total} filler words (${top}). Replace them with a half-second pause.`);
+      notes.push(
+        typed
+          ? `${total} filler words (${top}). Cut them: each one dilutes the example.`
+          : `${total} filler words (${top}). Replace them with a half-second pause.`,
+      );
     } else if (total > 0 && perMinute >= 2) {
-      notes.push(`A few fillers (${total}). Worth listening back for where they land.`);
+      notes.push(
+        typed
+          ? `A few fillers (${total}). Worth reading back for where they land.`
+          : `A few fillers (${total}). Worth listening back for where they land.`,
+      );
     }
-    if (notes.length === 0) notes.push('Pace, length and fluency all read well. Now the content is what counts.');
+    if (notes.length === 0) {
+      notes.push(
+        typed
+          ? 'Length and fluency read well. Now the content is what counts.'
+          : 'Pace, length and fluency all read well. Now the content is what counts.',
+      );
+    }
   }
   return {
     words,
