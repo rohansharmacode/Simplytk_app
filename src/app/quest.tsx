@@ -2,28 +2,28 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { KingdomCrest } from '@/components/kingdoms/kingdom-crest';
+import { QuestIslands } from '@/components/kingdoms/quest-islands';
 import { KingdomUnlock } from '@/components/kingdoms/kingdom-unlock';
-import { WorldRoad } from '@/components/kingdoms/kingdom-world';
 import { LoadState } from '@/components/load-state';
 import { Bar } from '@/components/progress-panels';
 import { Text } from '@/components/text';
-import { Card, Kicker, Screen, Title } from '@/components/ui';
+import { Card, Screen, Title } from '@/components/ui';
 import { Spacing, Tabular, Type } from '@/constants/theme';
 import { useDeviceLog } from '@/hooks/use-device-log';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { unlockFor, type Unlock } from '@/lib/dashboard/kingdom-worlds';
 import { formatPoints, progressFrom } from '@/lib/dashboard/progress';
+import { questHeadline } from '@/lib/dashboard/quest-islands';
 import { parseSeenPoints } from '@/lib/dashboard/quest-road';
 import { getProgress } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
 
 /**
  * The quest road from simplytk.com/progress: eight made-up universities, climbed with quest
- * points from ranked drills, Daily Challenges, 1v1s, the community and clan prizes. Each is
- * its own world (sky, island and crest, as the site draws them), swiped through and opening
- * on yours, and the site's unlock moment plays for a university reached since the road was
+ * points from ranked drills, Daily Challenges, 1v1s, the community and clan prizes. As the
+ * site's quest panel: your points, your university and the points to the next, then the
+ * islands in their sky, swiped through and opening on yours, and the site's unlock moment plays for a university reached since the road was
  * last opened on this phone.
  */
 export default function QuestScreen() {
@@ -56,28 +56,21 @@ export default function QuestScreen() {
 
       {summary ? (
         <Card style={styles.card}>
-          <Kicker color={palette.tint}>You are here</Kicker>
-          <View style={styles.line}>
-            <KingdomCrest kingdom={summary.quest.kingdom} size={44} />
-            <View style={styles.lineText}>
-              <Text style={[styles.place, { color: palette.text }]}>{summary.quest.kingdom.name}</Text>
-              <Text style={[styles.note, { color: palette.textSecondary }]}>{summary.quest.kingdom.title}</Text>
-            </View>
-            <Text style={[styles.points, Tabular, { color: palette.tint }]}>{formatPoints(summary.quest.points)} pts</Text>
+          <View>
+            <Text style={[styles.points, Tabular, { color: palette.text }]}>{formatPoints(summary.quest.points)}</Text>
+            <Text style={[styles.place, { color: summary.quest.kingdom.colour }]}>{summary.quest.kingdom.name}</Text>
           </View>
-          <Bar
-            value={summary.quest.progress}
-            label={summary.quest.next ? `Progress to ${summary.quest.next.kingdom.name}` : 'Top of the road'}
-          />
-          <Text style={[styles.note, { color: palette.textSecondary }]}>
-            {summary.quest.next
-              ? `${formatPoints(summary.quest.next.points)} points to ${summary.quest.next.kingdom.name}.`
-              : 'Every university is yours. Keep playing to stay there.'}
-          </Text>
+          <View style={styles.progress}>
+            <Bar
+              value={summary.quest.next ? summary.quest.progress : 1}
+              color={summary.quest.kingdom.colour}
+              label={summary.quest.next ? `Progress to ${summary.quest.next.kingdom.name}` : 'Quest complete'}
+            />
+            <Text style={[styles.note, Tabular, { color: palette.textSecondary }]}>{questHeadline(summary.quest.points)}</Text>
+          </View>
+          <QuestIslands points={summary.quest.points} />
         </Card>
       ) : null}
-
-      {summary ? <WorldRoad points={summary.quest.points} /> : null}
 
       <KingdomUnlock unlock={moment ?? null} onClose={() => setMoment(null)} />
     </Screen>
@@ -85,10 +78,9 @@ export default function QuestScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.three },
-  line: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  lineText: { flex: 1 },
-  place: { ...Type.title2 },
-  points: { ...Type.headline },
-  note: { ...Type.footnote },
+  card: { gap: Spacing.four },
+  points: { ...Type.display },
+  place: { ...Type.headline, marginTop: Spacing.one },
+  progress: { gap: Spacing.two },
+  note: { ...Type.subhead },
 });

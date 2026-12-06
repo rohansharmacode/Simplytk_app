@@ -16,7 +16,8 @@ the owner's go-ahead. README.md explains the structure. Before changing things, 
   keypad (`daily/answers.ts`), leaderboard wording (`leaderboard.ts`), phone sign-in's
   number parsing and error wording (`phone.ts`), reading Google sign-in's return (`google.ts`),
   1v1 wording (`duels.ts`), the interview course's bands (`course.ts`), the quest worlds'
-  skies, crest tiers and unlock wording (`dashboard/kingdom-worlds.ts`), the AI tools'
+  skies, crest tiers and unlock wording (`dashboard/kingdom-worlds.ts`), the quest islands'
+  frames, arcs and wording (`dashboard/quest-islands.ts`), the AI tools'
   allowance lines, timers and counts (`ai-tools.ts`), the launch week's line (`launch-pass/`) and the home screen widgets' lines and
   timelines (`widgets/snapshot.ts`).
 - The bridge script is a string run inside web pages. Write it in ES5-style JavaScript and

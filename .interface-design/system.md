@@ -230,18 +230,22 @@ text on iOS.
   at half strength, the weekday's initial under each), then the friends board: a sharing
   `ToggleRow`, `Segmented` week or all time, one `headline` line naming who to catch, and a
   `BoardTable`.
-- Quest worlds (`/quest`, `src/components/kingdoms/`, logic in `src/lib/dashboard/kingdom-worlds.ts`):
-  each of the eight universities is its own world, after simplytk.com/progress. `WorldRoad` is a
-  horizontal pager of `WorldCard`s (340 pt, a peek of 24 pt at each side, snapping one at a
-  time, opening on yours) with the site's row of dots under it (yours and the ones behind in
-  their colour, the ones ahead grey, the shown one larger). A world is its sky (`WorldSky`: the
-  site's quest sky, a pastel dusk by day and a starry night in the dark, lit by that
-  university's own glows from the site's backdrop), a floating island in its colour with the
-  crest standing on it, then the name (`title2`), the title, the tagline and a status line. Your
-  world has a 1.5 pt `tint` edge and "You are here" in blue, reached ones "Reached" in
-  `success`, the ones ahead "Locked" in grey with a stone island, a greyed sky and a padlocked
-  crest. Text on a world stays in the page's text colours; the university's colour is only for
-  drawing, never for words.
+- Quest islands (`/quest`, `src/components/kingdoms/quest-islands.tsx`, logic in
+  `src/lib/dashboard/quest-islands.ts`): simplytk.com's quest panel 1:1. One card: your points
+  (`display`), your university's name in its colour (`headline`), a bar in that colour and
+  "1,500 points to Koxbridge" (`subhead`, grey); then `QuestIslands`, a 14 pt rounded box in
+  the site's quest sky (`questSky`: pastel dusk by day, starry night in the dark, lit by your
+  university's colour). In it one island per university in a horizontal row that snaps one at
+  a time (islands 58% of the box apart, so the next peeks in at the edge, sides feathered into
+  the sky), opening on yours. The islands are 600 px pictures rendered from the site's three.js
+  scene (`assets/images/quest/<id>.webp`, `<id>-locked.webp` in stone for the ones ahead,
+  `<id>-beacon.webp` the glowing diamond over yours). Yours floats (3 pt, as the site's bob)
+  with the diamond bobbing over it; Reduce Motion holds both still. Thin dotted arcs join the
+  rims: the next university's colour up to yours, `#5a5566` at half strength ahead. Under the
+  row, the name of the island in view (in its colour once reached, as the site; the one place a
+  university's colour is used for words) and its points ("4,000 points" or "3,000 points to
+  go"), then the site's eight dots (8 pt, open ones in their colour at 60%, ahead grey, the shown
+  one 10 pt with a 30% ring and a glow). Tapping an island or a dot brings it into view.
 - `KingdomCrest` (`src/components/kingdoms/kingdom-crest.tsx`): the site's university crest in
   react-native-svg, silver to gold, laurels, crown, jewels and rays up the road; `locked` greys
   every colour through `lockedTone` and adds the padlock. It sits beside the university's name
