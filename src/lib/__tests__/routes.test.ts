@@ -147,3 +147,33 @@ describe('hrefForNotificationData', () => {
     expect(hrefForNotificationData('https://simplytk.com')).toBeNull();
   });
 });
+
+describe('the Universities pages', () => {
+  it('opens each site page on its native screen under the Universities hub', () => {
+    expect(hrefForSitePath('/universities')).toBe('/universities/imperial');
+    expect(hrefForSitePath('/admissions-tests')).toBe('/universities/tests');
+    expect(hrefForSitePath('/admissions-plan')).toBe('/universities/plan');
+    expect(hrefForSitePath('/grades')).toBe('/universities/grades');
+    expect(hrefForSitePath('/personal-statement-guide')).toBe('/universities/ps-guide');
+    expect(hrefForSitePath('/personal-statement-review')).toBe('/universities/ps-review');
+    expect(hrefForSitePath('/programme-builder')).toBe('/universities/programme');
+    expect(hrefForSitePath('/parents')).toBe('/universities/parents');
+    expect(hrefForSitePath('/pre-uni-tracker/degree-apprenticeships')).toBe('/universities/apprenticeships');
+    // The rest of the pre-uni tracker is still the tracker tab.
+    expect(hrefForSitePath('/pre-uni-tracker')).toBe('/tracker?stage=preuni');
+  });
+
+  it('keeps the module, topic and set the question bank and timed sets were linked with', () => {
+    expect(hrefForSitePath('/admissions-questions?module=tmua_paper2&topic=Logic%20of%20arguments')).toBe(
+      '/universities/questions?module=tmua_paper2&topic=Logic%20of%20arguments',
+    );
+    expect(hrefForSitePath('/admissions-timed?module=esat_physics&set=paper#top')).toBe('/universities/timed?module=esat_physics&set=paper');
+    expect(hrefForSitePath('/admissions-questions')).toBe('/universities/questions');
+  });
+
+  it('passes the app’s own Universities routes through', () => {
+    expect(hrefForIncomingUrl('simplytk://universities')).toBe('/universities');
+    expect(hrefForIncomingUrl('/universities/timed')).toBe('/universities/timed');
+    expect(hrefForIncomingUrl('https://simplytk.com/grades')).toBe('/universities/grades');
+  });
+});

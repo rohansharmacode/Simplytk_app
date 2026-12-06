@@ -56,7 +56,11 @@ The notification payload's `data`:
   `/expected-openings` Opening soon, `/1v1` and `/1v1/<code>` the 1v1 screens,
   `/interview-course` the course, `/deck` the new openings deck, and `/live`, `/opportunities`, `/progress`, `/oa-prep`,
   `/cv-rater`, `/cover-letter`, `/interview-prep`, `/mock-interview`, `/ps-builder` and
-  `/study-coach` their own screens. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
+  `/study-coach` their own screens. The university pages (`/universities`, `/admissions-tests`,
+  `/admissions-questions`, `/admissions-timed`, `/admissions-plan`, `/grades`,
+  `/personal-statement-guide`, `/personal-statement-review`, `/programme-builder`, `/parents`
+  and `/pre-uni-tracker/degree-apprenticeships`) open their screens under the Universities hub,
+  and the question bank and timed sets keep the `module`, `topic` and `set` in the link. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
 
 Pages in web views can still ask for a token with
 `window.SimplytkNative.requestPushToken()`, which resolves to

@@ -1,0 +1,61 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { OpeningCard } from '@/components/opening-card';
+import { Body } from '@/components/universities';
+import { Button, Empty, Loading, Screen, SectionHeader, Title } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { useLoad } from '@/hooks/use-load';
+import { degreeApprenticeshipsCopy } from '@/lib/universities/apprenticeship-level';
+import { fetchDegreeApprenticeships } from '@/lib/universities/queries';
+import { hideSplash } from '@/lib/splash';
+
+/** simplytk.com/pre-uni-tracker/degree-apprenticeships: every live UK degree apprenticeship. */
+export default function DegreeApprenticeshipsScreen() {
+  useFocusEffect(hideSplash);
+  const { data, error, refreshing, refresh } = useLoad(fetchDegreeApprenticeships);
+  const now = useMemo(() => new Date(), []);
+  const copy = degreeApprenticeshipsCopy(data ?? [], now);
+
+
+  return (
+    <Screen refreshing={refreshing} onRefresh={refresh}>
+      <Title eyebrow="Pre-uni tracker" title={copy.title} subtitle="Every live UK opening, with deadlines and apply links." />
+      <View style={styles.intro}>
+        {copy.intro.map((line) => (
+          <Body key={line} secondary>
+            {line}
+          </Body>
+        ))}
+        {data ? <Body>{copy.live}</Body> : null}
+        <Body secondary>{copy.advice}</Body>
+      </View>
+
+      {!data ? (
+        error ? (
+          <Empty title="Couldn’t load the openings" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        ) : (
+          <Loading />
+        )
+      ) : data.length === 0 ? (
+        <Empty title="Nothing live right now" body={copy.empty} />
+      ) : (
+        <>
+          <SectionHeader title="Open now" count={data.length} />
+          {data.map((opening) => (
+            <OpeningCard key={opening.id} opening={opening} now={now} />
+          ))}
+        </>
+      )}
+
+      <Button variant="secondary" label="All apprenticeships" onPress={() => router.navigate('/tracker?stage=preuni')} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  intro: {
+    gap: Spacing.two,
+  },
+});

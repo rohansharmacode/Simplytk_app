@@ -61,6 +61,17 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    title: 'Universities',
+    tone: 'blue',
+    items: [
+      {
+        label: 'University applications',
+        href: '/universities',
+        icon: { ios: 'building.columns', android: 'account_balance' },
+      },
+    ],
+  },
+  {
     title: 'Mentoring and guides',
     tone: 'amber',
     items: [

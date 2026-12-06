@@ -39,7 +39,22 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/dashboard/friends', '/friends'],
   ['/dashboard/settings', '/account'],
   ['/delete-account', '/account'],
+  // Universities: the site's university pages, under the app's Universities hub.
+  ['/universities', '/universities/imperial'],
+  ['/admissions-tests', '/universities/tests'],
+  ['/admissions-questions', '/universities/questions'],
+  ['/admissions-timed', '/universities/timed'],
+  ['/admissions-plan', '/universities/plan'],
+  ['/grades', '/universities/grades'],
+  ['/personal-statement-guide', '/universities/ps-guide'],
+  ['/personal-statement-review', '/universities/ps-review'],
+  ['/programme-builder', '/universities/programme'],
+  ['/parents', '/universities/parents'],
+  ['/pre-uni-tracker/degree-apprenticeships', '/universities/apprenticeships'],
 ];
+
+/** Native screens that read the site page's query string (module, topic and set). */
+const KEEPS_QUERY = ['/universities/questions', '/universities/timed'];
 
 /**
  * Pages under a native section that are still web pages, e.g. the dashboard's alerts, and any
@@ -81,6 +96,18 @@ const APP_ROUTES = [
   '/friends',
   '/account',
   '/new-post',
+  '/universities',
+  '/universities/imperial',
+  '/universities/tests',
+  '/universities/questions',
+  '/universities/timed',
+  '/universities/plan',
+  '/universities/grades',
+  '/universities/ps-guide',
+  '/universities/ps-review',
+  '/universities/programme',
+  '/universities/parents',
+  '/universities/apprenticeships',
 ];
 
 /** A community post's id, as in simplytk.com/community/<id>. */
@@ -144,7 +171,12 @@ export function hrefForSitePath(path: string): string {
   // A clan invite link keeps its code.
   const join = pathname === '/clans' ? /[?&]join=([^&#]+)/.exec(sitePath) : null;
   if (join) return `/clans?join=${join[1]}`;
-  return nativeHrefFor(pathname) ?? `/page?path=${encodeURIComponent(sitePath)}`;
+  const native = nativeHrefFor(pathname);
+  if (native && KEEPS_QUERY.includes(native)) {
+    const query = /\?[^#]*/.exec(sitePath)?.[0] ?? '';
+    return `${native}${query}`;
+  }
+  return native ?? `/page?path=${encodeURIComponent(sitePath)}`;
 }
 
 /**

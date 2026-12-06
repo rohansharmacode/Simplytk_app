@@ -134,6 +134,19 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          {/* Universities: the hub and the site's university pages. */}
+          <Stack.Screen name="universities/index" options={{ title: '' }} />
+          <Stack.Screen name="universities/imperial" options={{ title: '' }} />
+          <Stack.Screen name="universities/tests" options={{ title: '' }} />
+          <Stack.Screen name="universities/questions" options={{ title: '' }} />
+          <Stack.Screen name="universities/timed" options={{ title: '' }} />
+          <Stack.Screen name="universities/plan" options={{ title: '' }} />
+          <Stack.Screen name="universities/grades" options={{ title: '' }} />
+          <Stack.Screen name="universities/ps-guide" options={{ title: '' }} />
+          <Stack.Screen name="universities/ps-review" options={{ title: '' }} />
+          <Stack.Screen name="universities/programme" options={{ title: '' }} />
+          <Stack.Screen name="universities/parents" options={{ title: '' }} />
+          <Stack.Screen name="universities/apprenticeships" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>
