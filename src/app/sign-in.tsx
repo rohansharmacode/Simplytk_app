@@ -362,7 +362,7 @@ function OutlineButton({ label, onPress }: { label: string; onPress: () => void 
 function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   const palette = usePalette();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={10}>
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={13}>
       {({ pressed }) => (
         <Text style={[styles.link, { color: palette.tint, opacity: pressed ? 0.5 : 1 }]}>{label}</Text>
       )}

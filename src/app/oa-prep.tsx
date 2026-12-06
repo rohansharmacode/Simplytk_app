@@ -196,6 +196,7 @@ function Games({ games }: { games: GameLink[] }) {
           key={`${game.to}-${index}`}
           accessibilityRole="button"
           onPress={() => openSitePath(game.to, game.label)}
+          hitSlop={{ top: 6, bottom: 6 }}
           style={({ pressed }) => [styles.game, { backgroundColor: palette.tintSoft }, pressed && { opacity: 0.6 }]}>
           <Text style={[styles.gameLabel, { color: palette.tint }]}>{`${index + 1}. ${game.label}`}</Text>
         </Pressable>
@@ -258,6 +259,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 7,
+    // With the 6 pt hitSlop above and below, the touch area is 44 pt.
+    minHeight: 32,
+    justifyContent: 'center',
   },
   gameLabel: {
     fontSize: 13,

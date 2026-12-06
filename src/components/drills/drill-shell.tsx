@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { hapticFinished } from '@/lib/haptics';
 
@@ -41,6 +42,7 @@ function formatClock(seconds: number) {
  */
 export function DrillShell({ slug, intro, rules, durations, defaultDuration, summary, children }: Props) {
   const palette = usePalette();
+  const headerInset = useHeaderInset();
   const [phase, setPhase] = useState<Phase>('ready');
   const [duration, setDuration] = useState(defaultDuration);
   const [right, setRight] = useState(0);
@@ -97,7 +99,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
   if (phase === 'playing') {
     const fraction = Math.max(0, Math.min(1, remaining / duration));
     return (
-      <View style={[styles.flex, { backgroundColor: palette.background }]}>
+      <View style={[styles.flex, { backgroundColor: palette.background, paddingTop: headerInset }]}>
         <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
           <Text style={[styles.status, { color: palette.text }]} accessibilityLabel="Time left">
             {formatClock(remaining)}

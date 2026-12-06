@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 
 /**
  * The pieces the markets drills share (Make a Market, Dice and Card Markets, Fermi, Pot Odds).
@@ -296,8 +297,9 @@ export function bestLine(newBest: boolean, best: string | null): string {
 /** The bar over the board while playing: items spread across, an optional clock track under. */
 export function PlayBar({ items, fraction }: { items: { label: string; value: string; color?: string }[]; fraction?: number }) {
   const palette = usePalette();
+  const headerInset = useHeaderInset();
   return (
-    <View>
+    <View style={{ paddingTop: headerInset }}>
       <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
         {items.map((item, index) => (
           <View

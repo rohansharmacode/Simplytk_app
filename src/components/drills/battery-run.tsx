@@ -5,6 +5,7 @@ import { BATTERY_GAMES } from '@/components/drills/battery-games';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
   batteryBreakdown,
@@ -35,6 +36,7 @@ type Props = {
  */
 export function BatteryRun({ slug, intro, strongRun, games }: Props) {
   const palette = usePalette();
+  const headerInset = useHeaderInset();
   const [phase, setPhase] = useState<Phase>('intro');
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<BatteryResult[]>([]);
@@ -81,7 +83,7 @@ export function BatteryRun({ slug, intro, strongRun, games }: Props) {
   if (phase === 'playing') {
     const Game = BATTERY_GAMES[game.key];
     return (
-      <View style={[styles.flex, { backgroundColor: palette.background }]}>
+      <View style={[styles.flex, { backgroundColor: palette.background, paddingTop: headerInset }]}>
         <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
           <Text style={[styles.statusLabel, { color: palette.textSecondary }]} numberOfLines={1}>
             {index + 1} / {games.length} · {game.name}

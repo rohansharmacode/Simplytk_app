@@ -39,11 +39,10 @@ export default function OpeningSoonScreen() {
   const [query, setQuery] = useState('');
   const [type, setType] = useState<string | null>(null);
   const programmes = school ? SCHOOL_PROGRAMMES : UNI_PROGRAMMES;
-  const { data, error, refreshing, refresh } = useLoad(() => fetchExpected(programmes), school ? 'preuni' : 'uni');
+  const { data, error, refreshing, refresh, loadedAt: now } = useLoad(() => fetchExpected(programmes), school ? 'preuni' : 'uni');
 
   useFocusEffect(hideSplash);
 
-  const now = useMemo(() => new Date(), [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(
     () => (data ?? []).filter((row) => (!type || row.programme_type === type) && matchesSearch(row, query)),
     [data, type, query],

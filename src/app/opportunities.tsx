@@ -20,13 +20,12 @@ export default function OpportunitiesScreen() {
   const palette = usePalette();
   const [region, setRegion] = useState<Region>('uk');
   const [kind, setKind] = useState<OpportunityKind | null>(null);
-  const { data, error, refreshing, refresh } = useLoad(() => fetchOpportunities(region), region);
+  const { data, error, refreshing, refresh, loadedAt: now } = useLoad(() => fetchOpportunities(region), region);
   const saved = useLoad(() => fetchSavedOpportunityUrls().catch(() => new Set<string>()));
 
   useFocusEffect(useCallback(() => hideSplash(), []));
 
   const shown = useMemo(() => (data ?? []).filter((row) => !kind || row.kind === kind), [data, kind]);
-  const now = useMemo(() => new Date(), [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const closingSoon = (data ?? []).filter((row) => {
     if (!row.deadline) return false;
     const days = (new Date(row.deadline).getTime() - now.getTime()) / 86_400_000;
@@ -91,7 +90,18 @@ export default function OpportunitiesScreen() {
         shown.map((row) => {
           const isSaved = saved.data?.has(row.url) ?? false;
           return (
-            <Card key={row.id} style={styles.card} onPress={() => void openOutside(row.url, 'browser')} accessibilityLabel={row.name}>
+            <Card
+              key={row.id}
+              style={styles.card}
+              onPress={() => void openOutside(row.url, 'browser')}
+              accessibilityLabel={[row.organiser, row.name, opportunityMeta(row)].filter(Boolean).join(', ')}
+              actions={[
+                {
+                  name: 'save',
+                  label: isSaved ? 'Remove from your tracker' : 'Save to your tracker',
+                  onPress: () => void toggleSave(row),
+                },
+              ]}>
               <View style={styles.head}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.organiser, { color: palette.textSecondary }]} numberOfLines={1}>
@@ -105,8 +115,9 @@ export default function OpportunitiesScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={isSaved ? `Remove ${row.name} from your tracker` : `Save ${row.name}`}
                   accessibilityState={{ selected: isSaved }}
-                  hitSlop={10}
-                  onPress={() => void toggleSave(row)}>
+                  hitSlop={12}
+                  onPress={() => void toggleSave(row)}
+                  style={({ pressed }) => pressed && { opacity: 0.5 }}>
                   <SymbolView
                     name={
                       isSaved

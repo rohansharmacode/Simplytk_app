@@ -62,7 +62,9 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
       const saved = outcome.saved === undefined ? (outcome.value > 0 ? outcome.value : null) : outcome.saved;
       const newBest = saved !== null && recordScore(slug, VARIANT, saved, lowerIsBetter);
       setResult({ ...outcome, newBest });
-      hapticFinished();
+      // The game already buzzed for the miss that ended it; a second, opposite buzz on top
+      // read as a contradiction. Only a new best earns its own.
+      if (newBest) hapticFinished();
       setPhase('done');
     },
     [slug, lowerIsBetter],

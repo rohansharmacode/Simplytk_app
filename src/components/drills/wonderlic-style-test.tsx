@@ -5,6 +5,7 @@ import { AppState, Pressable, ScrollView, StyleSheet, Switch, View, type ScrollV
 import { Text } from '@/components/text';
 import { MonoFont, Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { departureText, examFromSearch, examGapText, type DistractionEvent } from '@/lib/drills/site/exam-conditions';
 import {
@@ -50,6 +51,7 @@ type Finished = SprintOutcome & {
  */
 export function WonderlicStyleTestDrill() {
   const palette = usePalette();
+  const headerInset = useHeaderInset();
   // ?exam=1 starts with exam conditions on, as the site's firm preset links do.
   const params = useLocalSearchParams<{ exam?: string }>();
   const [examOn, setExamOn] = useState(() => examFromSearch(params));
@@ -142,7 +144,7 @@ export function WonderlicStyleTestDrill() {
     const item = run.items[run.index];
     const low = secondsLeft <= WONDERLIC.lowAt;
     return (
-      <View style={[styles.flex, { backgroundColor: palette.background }]}>
+      <View style={[styles.flex, { backgroundColor: palette.background, paddingTop: headerInset }]}>
         <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
           <Text style={[styles.count, { color: palette.textSecondary }]}>
             {run.index + 1}/{run.items.length}

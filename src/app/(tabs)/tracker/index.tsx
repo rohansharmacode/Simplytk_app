@@ -69,7 +69,10 @@ export default function TrackerScreen() {
   const [result, setResult] = useState<{
     filters: Filters;
     rows: Opening[];
+    /** When the rows were loaded: deadlines count from it, so they move on with each reload. */
+    loadedAt: Date;
   } | null>(null);
+  const [mountedAt] = useState(() => new Date());
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -79,7 +82,7 @@ export default function TrackerScreen() {
   const openings = result && result.filters === filters ? result.rows : null;
   // Only the newest request may write results, so fast filter taps can't race.
   const request = useRef(0);
-  const now = useMemo(() => new Date(), [openings]); // eslint-disable-line react-hooks/exhaustive-deps
+  const now = result?.loadedAt ?? mountedAt;
 
   useFocusEffect(
     useCallback(() => {
@@ -133,6 +136,7 @@ export default function TrackerScreen() {
         setResult((current) => ({
           filters: next,
           rows: nextPage === 0 || current?.filters !== next ? rows : [...current.rows, ...rows],
+          loadedAt: new Date(),
         }));
         setPage(nextPage);
         setHasMore(rows.length === PAGE_SIZE);
@@ -140,7 +144,7 @@ export default function TrackerScreen() {
       (failure: unknown) => {
         if (id !== request.current) return;
         setError(failure instanceof Error ? failure.message : String(failure));
-        if (nextPage === 0) setResult({ filters: next, rows: [] });
+        if (nextPage === 0) setResult({ filters: next, rows: [], loadedAt: new Date() });
       },
     );
   }, []);

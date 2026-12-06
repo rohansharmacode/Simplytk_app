@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { formatRunClock } from '@/lib/drills/inductive-reasoning';
 import { hapticFinished } from '@/lib/haptics';
@@ -177,9 +178,10 @@ export function RunStatus({
   total: number;
 }) {
   const palette = usePalette();
+  const headerInset = useHeaderInset();
   const fraction = Math.max(0, Math.min(1, remaining / total));
   return (
-    <View>
+    <View style={{ paddingTop: headerInset }}>
       <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
         {items.map((item) => (
           <View key={item.label} accessible accessibilityLabel={`${item.label} ${item.value}`}>

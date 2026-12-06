@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { OpeningCard } from '@/components/opening-card';
@@ -16,7 +16,7 @@ const REFRESH_MS = 60_000;
 
 /** Every opening the moment the website's scrapers detect it, newest first. */
 export default function LiveScreen() {
-  const { data, error, refreshing, refresh, reload } = useLoad(fetchLiveFeed);
+  const { data, error, refreshing, refresh, reload, loadedAt: now } = useLoad(fetchLiveFeed);
 
   useFocusEffect(
     useCallback(() => {
@@ -26,7 +26,6 @@ export default function LiveScreen() {
     }, [reload]),
   );
 
-  const now = useMemo(() => new Date(), [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = data ? groupByDay(data, now) : [];
   const today = data?.filter((row) => row.first_seen_at && isNew(row.first_seen_at, now)).length;
 

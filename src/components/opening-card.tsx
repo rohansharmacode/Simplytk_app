@@ -89,10 +89,15 @@ export function OpeningCard({
   const palette = usePalette();
   const firm = opening.companies?.name ?? '';
   const type = typeLabel(opening.programme_type);
+  const starred = useIsStarred(opening.id);
   return (
     <Card
       accessibilityLabel={`${firm} ${opening.title}`}
       onPress={() => router.push({ pathname: '/opening/[id]', params: { id: opening.id } })}
+      actions={[
+        { name: 'star', label: starred ? 'Remove star' : 'Star for alerts', onPress: () => void toggleStar(opening) },
+        { name: 'apply', label: `Apply to ${firm}`, onPress: () => void openOutside(opening.apply_url, 'browser') },
+      ]}
       style={styles.card}>
       {note ? (
         <View style={styles.note}>
