@@ -52,7 +52,9 @@ export default function OpeningScreen() {
   async function pick(stage: ApplicationStage) {
     setPicking(false);
     try {
-      if (application) await setStage(application, stage);
+      // The star may have added a row since this screen loaded, so look again first.
+      const row = application ?? (await fetchApplicationForJob(id));
+      if (row) await setStage(row, stage);
       else await trackOpening(id, stage);
       loadApplication();
     } catch (failure) {

@@ -108,3 +108,11 @@ export function funnel(rows: readonly { status?: string | null; stage_completed_
     offers: at(['offer']),
   };
 }
+
+/**
+ * The question asked before a row past "not started" comes off the tracker, as on the site:
+ * deleting it takes everything the student added to it.
+ */
+export function untrackQuestion(company: string | null | undefined): string {
+  return `Take ${company || 'this opening'} off your tracker? Its stage, rounds, notes, documents and debrief go with it.`;
+}

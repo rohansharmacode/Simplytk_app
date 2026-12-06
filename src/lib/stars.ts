@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from 'react';
 
+import { Alert } from 'react-native';
+
+import { fetchApplicationForJob } from '@/lib/applications/queries';
+import { stageOf, untrackQuestion } from '@/lib/applications/stages';
 import { syncPushToken } from '@/lib/push';
 import { fetchStarred, star, unstar, type Opening } from '@/lib/tracker/queries';
 
@@ -46,7 +50,21 @@ export function clearStars() {
 
 let askedForPush = false;
 
+/** Asks before unstarring an opening the student has moved past "not started". */
+async function confirmUntrack(opening: Opening): Promise<boolean> {
+  const row = await fetchApplicationForJob(opening.id).catch(() => null);
+  if (!row || stageOf(row) === 'not_started') return true;
+  return new Promise((resolve) =>
+    Alert.alert('Remove from tracker?', untrackQuestion(opening.companies?.name), [
+      { text: 'Keep', style: 'cancel', onPress: () => resolve(false) },
+      { text: 'Remove', style: 'destructive', onPress: () => resolve(true) },
+    ]),
+  );
+}
+
 export async function toggleStar(opening: Opening) {
+  const starredNow = (state.list ?? []).some((o) => o.id === opening.id);
+  if (starredNow && !(await confirmUntrack(opening))) return;
   const before = state.list ?? [];
   const starred = before.some((o) => o.id === opening.id);
   set({ list: starred ? before.filter((o) => o.id !== opening.id) : [opening, ...before] });
