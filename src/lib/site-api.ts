@@ -250,6 +250,18 @@ export const savePushToken = (token: string, platform: 'ios' | 'android') =>
 
 export const deletePushToken = (token: string) => call<{ ok: true }>('DELETE', '/api/app/push-token', { token });
 
+// ---- Launch week -------------------------------------------------------------------------
+
+/**
+ * The launch offer: the first 100 accounts to claim from the app get a free week of the pass
+ * (src/lib/launch-pass.ts). `expiresAt` is when this account's week ends, or null.
+ */
+export type LaunchPass = { eligible: boolean; claimed: boolean; remaining: number; expiresAt: string | null };
+
+export const getLaunchPass = () => call<LaunchPass>('GET', '/api/app/launch-pass');
+/** Takes a seat when one is left. Safe to repeat: it never takes a second. */
+export const claimLaunchPass = () => call<LaunchPass>('POST', '/api/app/launch-pass');
+
 // ---- Online assessment prep ------------------------------------------------------------------
 
 export type GameLink = { label: string; to: string };
