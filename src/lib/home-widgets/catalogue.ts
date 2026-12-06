@@ -10,7 +10,7 @@ import type { AndroidSymbol, SFSymbol } from 'expo-symbols';
 export type FeatureIcon = { ios: SFSymbol; android: AndroidSymbol };
 
 /** Things a row does in place rather than open a screen. The More tab wires them up. */
-export type FeatureAction = 'share' | 'browser' | 'sign-out';
+export type FeatureAction = 'discord' | 'share' | 'browser' | 'sign-out';
 
 export type Feature = {
   /** Stable id, saved in a Home layout. Never rename one: a saved layout would lose the card. */
@@ -393,6 +393,14 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
         icon: { ios: 'square.grid.2x2', android: 'apps' },
       },
       { id: 'contact', label: 'Contact us', line: 'Ask us anything', href: '/contact', icon: { ios: 'envelope', android: 'mail' } },
+      {
+        // The community's server; opens in the Discord app, or the browser without it.
+        id: 'discord',
+        label: 'Join our Discord',
+        line: 'Chat with the community',
+        action: 'discord',
+        icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' },
+      },
       {
         id: 'share',
         label: 'Share simplytk',

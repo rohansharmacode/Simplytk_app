@@ -10,7 +10,9 @@ import { Spacing, Tabular } from '@/constants/theme';
 import { useQuestionClock } from '@/hooks/use-countdown';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
+import { useSiteScore } from '@/hooks/use-site-score';
 import { getBestScore, recordScore } from '@/lib/best-scores';
+import { SITE_GAMES, UNRANKED_SETUP_LINE } from '@/lib/drills/ranked';
 import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
 import { CASE_EXHIBIT_SECOND_CHOICES, isRankedCaseExhibits, optionLetter } from '@/lib/interviews/case-drills';
 import {
@@ -43,6 +45,7 @@ export default function CaseExhibitsScreen() {
   const clock = useQuestionClock(() => reveal(null));
 
   const ranked = isRankedCaseExhibits(seconds);
+  const site = useSiteScore();
   const variant = `${seconds}s`;
   const best = getBestScore(SLUG, variant);
   const exhibit = exhibits[index];
@@ -72,6 +75,9 @@ export default function CaseExhibitsScreen() {
   const next = () => {
     if (index + 1 >= exhibits.length) {
       setNewBest(recordScore(SLUG, variant, score));
+      // Saved on simplytk.com as the drill page saves it: its ranked setup only.
+      if (ranked) site.submitScore(SITE_GAMES['case-exhibits'], Math.max(0, score));
+      else site.keepLocal(UNRANKED_SETUP_LINE);
       hapticFinished();
       setPhase('finished');
       return;
@@ -160,7 +166,7 @@ export default function CaseExhibitsScreen() {
             {newBest ? 'New personal best' : best !== null ? `Your best: ${best}` : 'No score this time'}
           </Text>
           <Text style={[styles.small, styles.centerText, { color: palette.faint }]}>
-            Practice run: your best is saved on this phone. Ranked runs and the leaderboard are on simplytk.com.
+            {site.line ?? 'Your best is saved on this phone.'}
           </Text>
           <Button label="Play again" onPress={start} />
           <SiteLink label="Run a full case" to="/case-interview" />

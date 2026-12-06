@@ -1,4 +1,5 @@
 import {
+  firmSlug,
   currentCycle,
   daysUntil,
   evidenceCopy,
@@ -27,6 +28,14 @@ const row = (patch: Partial<ExpectedRow>): ExpectedRow => ({
 });
 
 describe('expected openings', () => {
+  it('links a prediction to its firm page only when the firm has one', () => {
+    expect(firmSlug({ companies: { slug: 'goldman-sachs' } })).toBe('goldman-sachs');
+    expect(firmSlug({ companies: { slug: '  ' } })).toBeNull();
+    expect(firmSlug({ companies: { slug: null } })).toBeNull();
+    expect(firmSlug({ companies: null })).toBeNull();
+    expect(firmSlug({})).toBeNull();
+  });
+
   const now = new Date('2026-08-25T10:00:00Z');
 
   it('rolls the cycle over in June', () => {

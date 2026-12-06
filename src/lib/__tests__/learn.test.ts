@@ -1,6 +1,16 @@
 import { LEARN_TRACK_IDS, nodeStates, type Exercise, type ExerciseAnswer } from '../learn/engine';
 import { findLesson, isTrackId, nextLessonId, trackBank, trackOfLesson, trackSummary } from '../learn';
-import { completeLesson, completeReview, EMPTY_LEARN, learnState, londonDay, parseLearnData } from '../learn/record';
+import {
+  completeLesson,
+  completeReview,
+  EMPTY_LEARN,
+  learnFailedLine,
+  learnSavedLine,
+  learnState,
+  londonDay,
+  parseLearnData,
+  siteLearnLog,
+} from '../learn/record';
 import { finishHeadline, nodeCaption, nodeLabel, weekStrip } from '../learn/wording';
 
 function rightAnswer(exercise: Exercise): ExerciseAnswer {
@@ -129,5 +139,23 @@ describe('learning path wording', () => {
     expect(finishHeadline({ total: 5, firstTimeRight: 5, attempts: 5, seconds: 1 })).toBe('Perfect lesson.');
     expect(finishHeadline({ total: 5, firstTimeRight: 4, attempts: 6, seconds: 1 })).toBe('Lesson complete.');
     expect(finishHeadline({ total: 5, firstTimeRight: 1, attempts: 9, seconds: 1 })).toBe('Done. This one needs another pass.');
+  });
+});
+
+describe('saving a lesson to the account', () => {
+  it('sends each answer and its exercise, without the phone’s own marking', () => {
+    const answer: ExerciseAnswer = { kind: 'truefalse', value: true };
+    expect(siteLearnLog([{ exerciseId: 'e1', answer, correct: true } as never, { exerciseId: 'e2', answer: null }])).toEqual([
+      { exerciseId: 'e1', answer },
+      { exerciseId: 'e2', answer: null },
+    ]);
+  });
+
+  it('says what the site saved, or why it did not', () => {
+    expect(learnSavedLine({ xpTotal: 340 })).toBe('Saved to your simplytk.com account: 340 XP in all.');
+    expect(learnSavedLine({})).toBe('Saved to your simplytk.com account.');
+    expect(learnFailedLine('That exercise is not due for review.')).toBe(
+      'Not saved to simplytk.com: That exercise is not due for review. It is kept on this phone.',
+    );
   });
 });

@@ -1,13 +1,18 @@
 import { SymbolView } from 'expo-symbols';
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Card, Kicker, type Icon } from '@/components/ui';
+import { Card, Chip, Kicker, type Icon } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import type { ProgressSummary } from '@/lib/dashboard/progress';
 import { formatPoints } from '@/lib/dashboard/progress';
 import type { CvScore } from '@/lib/dashboard/queries';
+import { WEEKLY_TARGET_OPTIONS } from '@/lib/dashboard/focus';
+import { targetLine } from '@/lib/dashboard/weekly-target';
+import { describeFailure } from '@/lib/failure';
+import { saveWeeklyTarget } from '@/lib/site-api';
 
 /**
  * The pieces of simplytk.com/progress that the Progress tab and the Rewards screen share:
@@ -26,6 +31,78 @@ export function Bar({ value, color, label }: { value: number; color?: string; la
       style={[styles.track, { backgroundColor: palette.raised }]}>
       <View style={[styles.fill, { width: `${Math.round(pct * 100)}%`, backgroundColor: color ?? palette.tint }]} />
     </View>
+  );
+}
+
+/**
+ * "This week" on simplytk.com/progress: pick how many applications to send this week, then
+ * see how many have gone. Saved on the account (POST /api/app/progress/target), so the site
+ * shows the same target. A pick shows at once and goes back if the site refuses it.
+ */
+export function WeeklyTargetCard({ target: saved, sent }: { target: number | null; sent: number }) {
+  const palette = usePalette();
+  const [target, setTarget] = useState(saved);
+  const [error, setError] = useState<string | null>(null);
+  const [shownFrom, setShownFrom] = useState(saved);
+  // A refresh that brings a different target from the site replaces the one on screen.
+  if (saved !== shownFrom) {
+    setShownFrom(saved);
+    setTarget(saved);
+  }
+
+  const choose = (next: number | null) => {
+    const before = target;
+    setTarget(next);
+    setError(null);
+    saveWeeklyTarget(next).then(
+      (result) => {
+        if (result?.saved === false) {
+          setTarget(before);
+          setError('simplytk.com couldn’t save that target. Try again in a moment.');
+        }
+      },
+      (failure: unknown) => {
+        setTarget(before);
+        setError(describeFailure(failure).text);
+      },
+    );
+  };
+
+  return (
+    <Card style={styles.card}>
+      <Kicker color={palette.tint}>This week</Kicker>
+      {target === null ? (
+        <>
+          <Text style={[styles.componentLabel, { color: palette.text }]}>Applications to send this week</Text>
+          <View style={styles.targetChoices} accessibilityRole="radiogroup" accessibilityLabel="Weekly target">
+            {WEEKLY_TARGET_OPTIONS.map((option) => (
+              <Chip
+                key={option}
+                label={String(option)}
+                selected={false}
+                accessibilityLabel={`${option} a week`}
+                onPress={() => choose(option)}
+              />
+            ))}
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={styles.scoreLine}>
+            <Text style={[styles.big, Tabular, { color: palette.text }]}>
+              {Math.min(sent, target)}
+              <Text style={[styles.unit, { color: palette.textSecondary }]}>{` of ${target} sent`}</Text>
+            </Text>
+            <Pressable accessibilityRole="button" hitSlop={12} onPress={() => choose(null)}>
+              <Text style={[styles.change, { color: palette.tint }]}>Change target</Text>
+            </Pressable>
+          </View>
+          <Bar value={sent / target} label={`${Math.min(sent, target)} of ${target} applications sent this week`} />
+          <Text style={[styles.note, { color: palette.textSecondary }]}>{targetLine(sent, target)}</Text>
+        </>
+      )}
+      {error ? <Text style={[styles.note, { color: palette.danger }]}>{error}</Text> : null}
+    </Card>
   );
 }
 
@@ -323,6 +400,15 @@ const styles = StyleSheet.create({
   note: {
     fontSize: 13,
     lineHeight: 18,
+  },
+  targetChoices: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  change: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   grid: {
     flexDirection: 'row',

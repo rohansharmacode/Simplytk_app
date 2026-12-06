@@ -19,6 +19,7 @@ export function LessonFinish({
   missed,
   review,
   saveError,
+  siteLine,
   onNext,
   onPath,
 }: {
@@ -28,6 +29,8 @@ export function LessonFinish({
   missed: Exercise[];
   review: boolean;
   saveError: string | null;
+  /** How saving to the simplytk.com account went, when it was tried. */
+  siteLine?: string | null;
   /** Opens the next lesson, when there is one. */
   onNext: (() => void) | null;
   onPath: () => void;
@@ -49,6 +52,7 @@ export function LessonFinish({
             {finishHeadline(outcome)}
           </Text>
           {saveError ? <Text style={[styles.error, { color: palette.danger }]}>{saveError}</Text> : null}
+          {siteLine ? <Text style={[styles.error, { color: palette.textSecondary }]}>{siteLine}</Text> : null}
         </View>
 
         <Card>

@@ -100,9 +100,8 @@ function joinNames(names: string[]): string {
 }
 
 /** The degree apprenticeships page's words, as simplytk.com/pre-uni-tracker/degree-apprenticeships has them. */
-export function degreeApprenticeshipsCopy(jobs: readonly JobLike[], now = new Date()) {
+export function degreeApprenticeshipsCopy(jobs: readonly JobLike[], now = new Date(), total = jobs.length) {
   const year = cycleYear(now);
-  const total = jobs.length;
   const closing = deadlineSoonCount(jobs, now.getTime());
   const live =
     total > 0

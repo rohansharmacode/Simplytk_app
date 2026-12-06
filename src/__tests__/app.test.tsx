@@ -17,6 +17,7 @@ import { setSessionForTests } from '@/lib/session';
 import * as SiteApi from '@/lib/site-api';
 import { supabase } from '@/lib/supabase';
 import * as Applications from '@/lib/applications/queries';
+import * as DashboardQueries from '@/lib/dashboard/queries';
 import * as Boards from '@/lib/openings/queries';
 import * as Deck from '@/lib/deck/queries';
 import * as Queries from '@/lib/tracker/queries';
@@ -95,6 +96,16 @@ jest.mock('@/lib/applications/queries', () => ({
   fetchSavedOpportunityUrls: jest.fn(),
   saveOpportunity: jest.fn(() => Promise.resolve()),
   unsaveOpportunity: jest.fn(() => Promise.resolve()),
+  fetchApplicationDetail: jest.fn(),
+  setNotes: jest.fn(() => Promise.resolve()),
+  setStarred: jest.fn(() => Promise.resolve()),
+  addManualApplication: jest.fn(() => Promise.resolve()),
+}));
+jest.mock('@/lib/dashboard/queries', () => ({
+  ...jest.requireActual('@/lib/dashboard/queries'),
+  addRound: jest.fn(() => Promise.resolve()),
+  updateRound: jest.fn(() => Promise.resolve()),
+  removeRound: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/lib/deck/queries', () => ({
   fetchDeck: jest.fn(),
@@ -303,7 +314,7 @@ beforeEach(() => {
   resetWebViews();
   jest.clearAllMocks();
   setSessionForTests(SESSION);
-  jest.mocked(Queries.fetchOpenings).mockResolvedValue([OPENING] as never);
+  jest.mocked(Queries.fetchOpenings).mockResolvedValue({ rows: [OPENING], total: 1, pageCount: 1 } as never);
   jest.mocked(Queries.fetchOpening).mockResolvedValue(OPENING as never);
   jest.mocked(Queries.fetchStarred).mockResolvedValue([]);
   jest.mocked(Deck.fetchDeck).mockResolvedValue([OPENING] as never);
@@ -648,21 +659,29 @@ describe('Tracker', () => {
   it('lists openings and filters them', async () => {
     await launch('/tracker');
     expect(screen.getByText('Spring Week 2027')).toBeTruthy();
-    expect(Queries.fetchOpenings).toHaveBeenLastCalledWith(
-      { region: 'uk', types: [], firm: '', deadline: 'any' },
-      0,
-    );
+    expect(Queries.fetchOpenings).toHaveBeenLastCalledWith({ region: 'uk', types: [], q: '' }, 0);
     // The first "Spring week" is the filter chip; cards below show the type too.
     await act(async () => {
       fireEvent.press(screen.getAllByText('Spring week')[0]);
     });
     await flush();
-    await press('Closing this week');
-    await press('US');
+    await press('Deadline soon');
+    await press('Closing soonest');
+    // The first "US" picks the lead market; the second, under More markets, adds one.
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('US')[0]);
+    });
+    await flush();
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('Switzerland')[1]);
+    });
+    await flush();
+    await press('Risk');
     expect(Queries.fetchOpenings).toHaveBeenLastCalledWith(
-      { region: 'us', types: ['spring_week'], firm: '', deadline: 'week' },
+      { region: 'us', markets: ['ch'], types: ['spring_week'], q: '', deadlineSoon: true, sort: 'deadline', roles: ['Risk'] },
       0,
     );
+    expect(screen.getByLabelText('Filters: US +1 · Closing soonest · 2 filters')).toBeTruthy();
   });
 
   it('stars an opening, and asks for notifications the first time', async () => {
@@ -725,6 +744,54 @@ describe('My applications', () => {
     await flush();
     await press('Interview');
     expect(Applications.setStage).toHaveBeenCalledWith(expect.objectContaining({ id: 'app-1' }), 'interview');
+  });
+
+  it('opens an application and saves its notes and a new round', async () => {
+    jest.mocked(Applications.fetchApplicationDetail).mockResolvedValue({
+      ...APPLICATION,
+      notes: null,
+      application_rounds: [],
+    } as never);
+    const { app } = await launch('/applications');
+    await act(async () => {
+      fireEvent.press(screen.getAllByText('Goldman Sachs').at(-1)!);
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/application/app-1');
+    expect(screen.getByText('Applied on')).toBeTruthy();
+
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Notes'), '  Spoke to Sam  ');
+    });
+    await press('Save notes');
+    expect(Applications.setNotes).toHaveBeenCalledWith('app-1', '  Spoke to Sam  ');
+
+    await press('Add a round');
+    expect(app.getPathname()).toBe('/application/round');
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Date'), '2099-01-15');
+    });
+    await press('Add round');
+    expect(DashboardQueries.addRound).toHaveBeenCalledWith('app-1', {
+      kind: 'online_assessment',
+      dueOn: '2099-01-15',
+      scheduledAt: null,
+      status: 'upcoming',
+    });
+  });
+
+  it('adds an application by hand', async () => {
+    const { app } = await launch('/applications');
+    await press('Add an application');
+    expect(app.getPathname()).toBe('/add-application');
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Company'), 'Rothschild');
+      fireEvent.changeText(screen.getByLabelText('Role'), 'Spring Week');
+    });
+    await press('Add to tracker');
+    expect(Applications.addManualApplication).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'internship', company: 'Rothschild', title: 'Spring Week', stage: 'applied', remindOn: null }),
+    );
   });
 
   it('tracks an opening from its screen', async () => {

@@ -119,7 +119,7 @@ text on iOS.
 - `Card`, `Button`, `Chip`, `Segmented`, `Pill`, `Stat`, `Empty`, `Loading`.
 - A filter row on iOS and Android is one horizontal `Chip` row. The few filters everybody
   uses are chips; the rest sit behind one menu chip at its start (`ChipFace` inside @expo/ui's
-  `MenuView`), which names what is set ("UK · This week"), turns blue when it differs from the
+  `MenuView`), which names what is set ("UK +1 · Closing soonest · 2 filters"), turns blue when it differs from the
   default and ends with a chevron. The menu holds inline sections with ticks, a submenu for a
   long list and "Clear filters". A chip that clears a filter has `trailing`
   `xmark.circle.fill`. `MenuView` never fires on the web, so there every filter stays in view:
@@ -130,7 +130,9 @@ text on iOS.
   phone.
 - Item pickers with a handful of choices (the application stage) open as a system form sheet,
   a route with `presentation: 'formSheet'`, `sheetAllowedDetents: 'fitToContents'` and the
-  grabber (`openStageSheet` in `src/components/stage-sheet.tsx`). Its rows are a `Group` of
+  grabber (`openStageSheet` in `src/components/stage-sheet.tsx`; any other short single
+  choice, such as an application's division or a round's type or test provider, uses the
+  same sheet through `openChoiceSheet`). Its rows are a `Group` of
   44 pt rows, a tick on the current one, the row's other actions in a second `Group`. Work
   after a choice that shows an Alert or pushes waits for the slide (`useSheetHandoff`).
 - Detail pages (an opening): the logo (`FirmLogo` 64) beside the firm, a `title2` headline and

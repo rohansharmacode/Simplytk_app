@@ -1,8 +1,9 @@
 import Storage from 'expo-sqlite/kv-store';
 
 /**
- * Personal bests for the native drills, kept on the device. These are practice runs: they
- * don't reach the site's leaderboards until the app can sign in and submit ranked runs.
+ * Personal bests for the native drills, kept on the device. A signed-in run of a drill that
+ * saves on simplytk.com also goes there (src/lib/drills/ranked.ts); this copy is what shows
+ * signed out or offline, and for the drills whose runs stay on the phone.
  */
 const key = (drill: string, variant: string) => `best:${drill}:${variant}`;
 

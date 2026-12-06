@@ -28,30 +28,93 @@ import { hideSplash } from '@/lib/splash';
 import { loadStars, useStars } from '@/lib/stars';
 import {
   activeFilterCount,
+  marketsOf,
+  menuChanged,
+  menuSummary,
+  otherMarkets,
+  SECTORS,
+  toggled,
+  typeOptions,
+  withMarkets,
+} from '@/lib/tracker/board';
+import {
   daysLeft,
-  DEADLINE_FILTERS,
-  DEADLINE_LABELS,
   DEFAULT_FILTERS,
   REGION_LABELS,
   REGIONS,
+  SORT_LABELS,
+  SORTS,
   STAGE_LABELS,
-  TYPE_LABELS,
-  typesFor,
   upcomingStarred,
   type Filters,
-  type OpeningType,
-  type PreUniType,
+  type Region,
   type Stage,
 } from '@/lib/tracker/openings';
-import { fetchOpenings, PAGE_SIZE, type Opening } from '@/lib/tracker/queries';
-import { filtersFromLink, hasTrackerLink, SECTOR_NAMES } from '@/lib/tracker/seo-pages';
+import { fetchOpenings, type Opening } from '@/lib/tracker/queries';
+import { filtersFromLink, hasTrackerLink } from '@/lib/tracker/seo-pages';
+import {
+  degreeLevelLabelsFor,
+  DIVISIONS,
+  ORGANISER_KIND_LABELS,
+  ORGANISER_KINDS,
+  SCHOOL_YEAR_LABELS,
+  SCHOOL_YEARS,
+  SECTOR_LABELS,
+  UNI_DEGREE_LEVELS,
+} from '@/lib/tracker/site/tracker';
 
 type View_ = 'all' | 'starred';
 
-/** The deadline filter as it reads on the menu chip. */
-const DEADLINE_SHORT = { week: 'This week', month: 'This month' } as const;
+/** The yes-or-no filters, with the site's names: every one on the university board. */
+const FLAGS = [
+  ['newOnly', 'New (24h)'],
+  ['deadlineSoon', 'Deadline soon'],
+  ['visa', 'Visa sponsorship'],
+  ['sponsor', 'Licensed sponsor'],
+  ['noCoverLetter', 'No cover letter'],
+  ['verifiedDeadline', 'Confirmed deadline'],
+] as const;
+type Flag = (typeof FLAGS)[number][0];
 
-/** Wait this long after the last keystroke before searching firms. */
+/** The pre-uni tracker has the first two. */
+const PRE_UNI_FLAGS: readonly Flag[] = ['newOnly', 'deadlineSoon'];
+
+/** A list filter's name and options for the current board. */
+type ListFilter = {
+  key: 'sectors' | 'roles' | 'degree' | 'organisers';
+  title: string;
+  options: { value: string; label: string }[];
+};
+
+function listFilters(filters: Filters): ListFilter[] {
+  const lead = filters.region;
+  if (filters.stage === 'preuni') {
+    return [
+      {
+        key: 'degree',
+        title: 'School year',
+        options: SCHOOL_YEARS.map((value) => ({ value, label: SCHOOL_YEAR_LABELS[value] })),
+      },
+      {
+        key: 'organisers',
+        title: 'Run by',
+        options: ORGANISER_KINDS.map((value) => ({ value, label: ORGANISER_KIND_LABELS[value] })),
+      },
+    ];
+  }
+  const degreeLabels = degreeLevelLabelsFor(lead);
+  return [
+    { key: 'sectors', title: 'Sector', options: SECTORS.map((value) => ({ value, label: SECTOR_LABELS[value] })) },
+    { key: 'roles', title: 'Role type', options: DIVISIONS.map((value) => ({ value, label: value })) },
+    {
+      key: 'degree',
+      title: lead === 'us' ? 'Class year' : lead === 'de' ? 'Semester' : 'Degree level',
+      options: UNI_DEGREE_LEVELS.map((value) => ({ value, label: degreeLabels[value] ?? value })),
+    },
+  ];
+}
+
+/** Wait this long after the last keystroke before searching. */
 const SEARCH_DELAY_MS = 300;
 
 export default function TrackerScreen() {
@@ -81,7 +144,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
   const [view, setView] = useState<View_>('all');
   const [filters, setFilters] = useState<Filters>(() => (startStage ? { ...DEFAULT_FILTERS, stage: startStage } : DEFAULT_FILTERS));
   const stage: Stage = filters.stage ?? 'uni';
-  const [firmInput, setFirmInput] = useState('');
+  const [searchText, setSearchText] = useState('');
   // Rows with the filters they were loaded for; stale rows show as loading.
   const [result, setResult] = useState<{
     filters: Filters;
@@ -92,6 +155,8 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
   const [mountedAt] = useState(() => new Date());
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
+  /** Every role the filters match, as the site's headline counts them. */
+  const [total, setTotal] = useState<number | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -118,29 +183,29 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
     setLinkedKey(linkKey);
     if (hasTrackerLink(link)) {
       setView('all');
-      setFirmInput(link.firm ?? '');
+      setSearchText(link.firm ?? '');
       setFilters((f) => filtersFromLink(link, f));
     }
   }
 
-  // Home's search button opens the tracker with ?search=<time>, which focuses the firm search.
+  // Home's search button opens the tracker with ?search=<time>, which focuses the search.
   useEffect(() => {
     if (params.search) searchInput.current?.focus();
   }, [params.search]);
 
   useEffect(() => {
-    // Same firm, same filters object: no reload and no spinner (the first run is on mount).
+    // Same search, same filters object: no reload and no spinner (the first run is on mount).
     const timer = setTimeout(
-      () => setFilters((f) => (f.firm === firmInput ? f : { ...f, firm: firmInput })),
+      () => setFilters((f) => (f.q === searchText ? f : { ...f, q: searchText })),
       SEARCH_DELAY_MS,
     );
     return () => clearTimeout(timer);
-  }, [firmInput]);
+  }, [searchText]);
 
   const load = useCallback((next: Filters, nextPage: number) => {
     const id = ++request.current;
     return fetchOpenings(next, nextPage).then(
-      (rows) => {
+      ({ rows, total: count, pageCount }) => {
         if (id !== request.current) return;
         setError(null);
         setResult((current) => ({
@@ -149,7 +214,8 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
           loadedAt: new Date(),
         }));
         setPage(nextPage);
-        setHasMore(rows.length === PAGE_SIZE);
+        setHasMore(nextPage + 1 < pageCount);
+        setTotal(count);
       },
       (failure: unknown) => {
         if (id !== request.current) return;
@@ -176,11 +242,21 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
     setLoadingMore(false);
   }
 
-  function toggleType(type: OpeningType | PreUniType) {
-    setFilters((f) => ({
-      ...f,
-      types: f.types.includes(type) ? f.types.filter((t) => t !== type) : [...f.types, type],
-    }));
+  function toggleType(type: string) {
+    setFilters((f) => ({ ...f, types: toggled(f.types, type) }));
+  }
+
+  function toggleList(key: ListFilter['key'], value: string) {
+    setFilters((f) => ({ ...f, [key]: toggled(f[key], value) }));
+  }
+
+  function toggleFlag(flag: Flag) {
+    setFilters((f) => ({ ...f, [flag]: f[flag] ? undefined : true }));
+  }
+
+  function setStage(next: Stage) {
+    // Each board has its own filters; the markets, the order and the search carry over.
+    setFilters((f) => ({ ...DEFAULT_FILTERS, stage: next, region: f.region, markets: f.markets, sort: f.sort, q: f.q }));
   }
 
   const starred = useMemo(() => upcomingStarred(stars.list ?? [], new Date()), [stars.list]);
@@ -192,15 +268,14 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
     return left >= 0 && left <= 7;
   }).length;
 
-  // Region, university or pre-uni, and deadline sit behind one menu chip that names them; the
-  // type chips everybody uses stay in the row (simplytk.com: the few filters everybody uses stay
-  // visible, the rest go behind one button).
-  const menuLabel = [
-    REGION_LABELS[filters.region],
-    ...(stage === 'preuni' ? [STAGE_LABELS.preuni] : []),
-    ...(filters.deadline === 'any' ? [] : [DEADLINE_SHORT[filters.deadline]]),
-  ].join(' · ');
-  const menuActive = filters.region !== DEFAULT_FILTERS.region || stage === 'preuni' || filters.deadline !== 'any';
+  // Every filter but the programme types and sectors sits behind one menu chip that names
+  // them; the type chips everybody uses stay in the row (simplytk.com: the few filters
+  // everybody uses stay visible, the rest go behind one button).
+  const markets = marketsOf(filters);
+  const flags = stage === 'preuni' ? FLAGS.filter(([flag]) => PRE_UNI_FLAGS.includes(flag)) : FLAGS;
+  const lists = listFilters(filters);
+  const menuLabel = menuSummary(filters);
+  const on = (yes: boolean | undefined) => (yes ? ('on' as const) : ('off' as const));
   const menuActions = [
     {
       id: 'stage',
@@ -209,59 +284,101 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
       subactions: (['uni', 'preuni'] as const).map((option) => ({
         id: `stage:${option}`,
         title: STAGE_LABELS[option],
-        state: stage === option ? ('on' as const) : ('off' as const),
+        state: on(stage === option),
       })),
     },
+    ...(stage === 'uni'
+      ? [
+          {
+            id: 'sort',
+            title: 'Sort',
+            displayInline: true,
+            subactions: SORTS.map((sort) => ({
+              id: `sort:${sort}`,
+              title: SORT_LABELS[sort],
+              state: on((filters.sort ?? 'newest') === sort),
+            })),
+          },
+        ]
+      : []),
     {
-      id: 'deadline',
-      title: 'Deadline',
+      id: 'flags',
+      title: 'Quick filters',
       displayInline: true,
-      subactions: DEADLINE_FILTERS.map((deadline) => ({
-        id: `deadline:${deadline}`,
-        title: DEADLINE_LABELS[deadline],
-        state: filters.deadline === deadline ? ('on' as const) : ('off' as const),
-      })),
+      subactions: flags.map(([flag, title]) => ({ id: `flag:${flag}`, title, state: on(filters[flag]) })),
     },
-    {
-      id: 'region',
-      title: `Region: ${REGION_LABELS[filters.region]}`,
-      image: 'globe' as const,
-      subactions: REGIONS.map((region) => ({
-        id: `region:${region}`,
-        title: REGION_LABELS[region],
-        state: filters.region === region ? ('on' as const) : ('off' as const),
+    ...(stage === 'uni'
+      ? [
+          {
+            id: 'region',
+            title: `Region: ${REGION_LABELS[filters.region]}`,
+            image: 'globe' as const,
+            subactions: REGIONS.map((region) => ({
+              id: `region:${region}`,
+              title: REGION_LABELS[region],
+              state: on(filters.region === region),
+            })),
+          },
+          {
+            id: 'markets',
+            title: markets.length > 1 ? `More markets: ${markets.length - 1}` : 'More markets',
+            image: 'plus.circle' as const,
+            subactions: otherMarkets(filters.region).map((region) => ({
+              id: `market:${region}`,
+              title: REGION_LABELS[region],
+              state: on(markets.includes(region)),
+            })),
+          },
+        ]
+      : []),
+    ...lists.map((list) => ({
+      id: list.key,
+      title: filters[list.key]?.length ? `${list.title}: ${filters[list.key]?.length}` : list.title,
+      subactions: list.options.map((option) => ({
+        id: `list:${list.key}:${option.value}`,
+        title: option.label,
+        state: on(filters[list.key]?.includes(option.value)),
       })),
-    },
+    })),
     ...(filterCount > 0 ? [{ id: 'clear', title: 'Clear filters', attributes: { destructive: true } }] : []),
   ];
   function onMenu(id: string) {
-    const [kind, value] = id.split(':');
-    if (kind === 'stage') setFilters((f) => ({ ...f, stage: value as Stage, types: [] }));
-    else if (kind === 'deadline') setFilters((f) => ({ ...f, deadline: value as Filters['deadline'] }));
-    else if (kind === 'region') setFilters((f) => ({ ...f, region: value as Filters['region'] }));
+    const [kind, value, option] = id.split(':');
+    if (kind === 'stage') setStage(value as Stage);
+    else if (kind === 'sort') setFilters((f) => ({ ...f, sort: value === 'newest' ? undefined : (value as Filters['sort']) }));
+    else if (kind === 'flag') toggleFlag(value as Flag);
+    else if (kind === 'region') setFilters((f) => withMarkets(f, value as Region, marketsOf(f).slice(1)));
+    else if (kind === 'market') {
+      setFilters((f) => withMarkets(f, f.region, toggled(marketsOf(f).slice(1), value) as Region[]));
+    } else if (kind === 'list') toggleList(value as ListFilter['key'], option);
     else if (kind === 'clear') {
-      setFirmInput('');
-      setFilters({ ...DEFAULT_FILTERS, stage });
+      setSearchText('');
+      setFilters({ ...DEFAULT_FILTERS, stage, sort: filters.sort });
     }
   }
 
-  const typeChips = typesFor(stage).map((type) => (
+  const typeChips = typeOptions(filters).map((type) => (
     <Chip
-      key={type}
-      label={TYPE_LABELS[type]}
-      selected={filters.types.includes(type)}
-      onPress={() => toggleType(type)}
+      key={type.value}
+      label={type.label}
+      selected={filters.types.includes(type.value)}
+      onPress={() => toggleType(type.value)}
     />
   ));
-  const sectorChip = filters.sector ? (
-    <Chip
-      label={SECTOR_NAMES[filters.sector] ?? filters.sector}
-      accessibilityLabel={`Clear ${SECTOR_NAMES[filters.sector] ?? filters.sector}`}
-      trailing={{ ios: 'xmark.circle.fill', android: 'cancel' }}
-      selected
-      onPress={() => setFilters((f) => ({ ...f, sector: undefined }))}
-    />
-  ) : null;
+  // Sectors picked in the menu, or by a sector page's link, show as chips that clear them.
+  const sectorChips =
+    stage === 'uni'
+      ? (filters.sectors ?? []).map((sector) => (
+          <Chip
+            key={sector}
+            label={SECTOR_LABELS[sector] ?? sector}
+            accessibilityLabel={`Clear ${SECTOR_LABELS[sector] ?? sector}`}
+            trailing={{ ios: 'xmark.circle.fill', android: 'cancel' }}
+            selected
+            onPress={() => toggleList('sectors', sector)}
+          />
+        ))
+      : null;
 
   const header = (
     <View style={[styles.header, { paddingTop: topInset + Spacing.four }]}>
@@ -285,10 +402,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
             value: stars.list ? String(closingThisWeek) : '–',
             tone: closingThisWeek > 0 ? 'bad' : undefined,
           },
-          {
-            label: 'Shown',
-            value: openings ? (openings.length >= PAGE_SIZE ? `${openings.length}+` : String(openings.length)) : '–',
-          },
+          { label: 'Openings', value: openings && total !== null ? String(total) : '–' },
         ]}
       />
 
@@ -300,14 +414,14 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
         />
         <TextInput
           ref={searchInput}
-          accessibilityLabel="Search firms"
-          placeholder="Search by firm"
+          accessibilityLabel="Search openings"
+          placeholder="Search by company, role, city"
           placeholderTextColor={palette.faint}
           autoCorrect={false}
           returnKeyType="search"
           clearButtonMode="while-editing"
-          value={firmInput}
-          onChangeText={setFirmInput}
+          value={searchText}
+          onChangeText={setSearchText}
           style={[styles.searchInput, { color: palette.text }]}
         />
       </View>
@@ -326,26 +440,53 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
         // every filter in view with a Clear filters link: the single-choice ones as the site's
         // text tabs, the programme types as chips.
         <View style={styles.filters}>
-          {/* Single-choice filters are the site's text tabs; the multi-choice types stay chips. */}
-          <Segmented
-            options={REGIONS.map((region) => [region, REGION_LABELS[region]] as const)}
-            value={filters.region}
-            onChange={(region) => setFilters((f) => ({ ...f, region }))}
-          />
           <Segmented
             options={(['uni', 'preuni'] as const).map((option) => [option, STAGE_LABELS[option]] as const)}
             value={stage}
-            onChange={(option) => setFilters((f) => ({ ...f, stage: option, types: [] }))}
+            onChange={setStage}
           />
+          {stage === 'uni' ? (
+            <>
+              <Segmented
+                options={REGIONS.map((region) => [region, REGION_LABELS[region]] as const)}
+                value={filters.region}
+                onChange={(region) => setFilters((f) => withMarkets(f, region, marketsOf(f).slice(1)))}
+              />
+              <ChipRow>
+                {otherMarkets(filters.region).map((region) => (
+                  <Chip
+                    key={region}
+                    label={`+ ${REGION_LABELS[region]}`}
+                    selected={markets.includes(region)}
+                    onPress={() => onMenu(`market:${region}`)}
+                  />
+                ))}
+              </ChipRow>
+              <Segmented
+                options={SORTS.map((sort) => [sort, SORT_LABELS[sort]] as const)}
+                value={filters.sort ?? 'newest'}
+                onChange={(sort) => onMenu(`sort:${sort}`)}
+              />
+            </>
+          ) : null}
+          <ChipRow>{typeChips}</ChipRow>
           <ChipRow>
-            {typeChips}
-            {sectorChip}
+            {flags.map(([flag, title]) => (
+              <Chip key={flag} label={title} selected={!!filters[flag]} onPress={() => toggleFlag(flag)} />
+            ))}
           </ChipRow>
-          <Segmented
-            options={DEADLINE_FILTERS.map((deadline) => [deadline, DEADLINE_LABELS[deadline]] as const)}
-            value={filters.deadline}
-            onChange={(deadline) => setFilters((f) => ({ ...f, deadline }))}
-          />
+          {lists.map((list) => (
+            <ChipRow key={list.key}>
+              {list.options.map((option) => (
+                <Chip
+                  key={option.value}
+                  label={option.label}
+                  selected={!!filters[list.key]?.includes(option.value)}
+                  onPress={() => toggleList(list.key, option.value)}
+                />
+              ))}
+            </ChipRow>
+          ))}
           {filterCount > 0 ? (
             <Pressable accessibilityRole="button" hitSlop={8} onPress={() => onMenu('clear')}>
               <Text style={[styles.clear, { color: palette.tint }]}>Clear filters</Text>
@@ -358,14 +499,14 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
             <View accessible accessibilityRole="button" accessibilityLabel={`Filters: ${menuLabel}`}>
               <ChipFace
                 label={menuLabel}
-                selected={menuActive}
+                selected={menuChanged(filters)}
                 icon={{ ios: 'line.3.horizontal.decrease', android: 'filter_list' }}
                 trailing={{ ios: 'chevron.down', android: 'expand_more' }}
               />
             </View>
           </MenuView>
           {typeChips}
-          {sectorChip}
+          {sectorChips}
         </ChipRow>
       ) : null}
 
@@ -386,7 +527,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
     ) : openings === null ? (
       <Loading />
     ) : (
-      <Empty title="Nothing matches" body="Try another firm, type or deadline, or clear the filters." />
+      <Empty title="Nothing matches" body="Try another search or fewer filters, or clear them." />
     );
 
   return (

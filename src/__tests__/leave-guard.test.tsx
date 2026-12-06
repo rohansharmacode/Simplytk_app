@@ -5,6 +5,10 @@ import { Alert, Text } from 'react-native';
 
 import { LEAVE_MESSAGE, LEAVE_TITLE } from '@/hooks/use-leave-guard';
 
+// Signed out: runs stay on the phone and nothing reaches the network.
+jest.mock('@/lib/supabase', () => ({
+  supabase: { auth: { getSession: () => Promise.resolve({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) } },
+}));
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return {

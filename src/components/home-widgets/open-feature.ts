@@ -5,11 +5,13 @@ import type { Feature, FeatureAction } from '@/lib/home-widgets/catalogue';
 import { featureTarget } from '@/lib/home-widgets/layout';
 import { openOutside, shareLink } from '@/lib/open';
 import { signOut } from '@/lib/session';
-import { SITE_ORIGIN } from '@/lib/site';
+import { DISCORD_INVITE_URL, SITE_ORIGIN } from '@/lib/site';
 
 /** Runs a feature that acts in place instead of opening a screen. */
 function act(action: FeatureAction) {
-  if (action === 'share') {
+  if (action === 'discord') {
+    void openOutside(DISCORD_INVITE_URL, 'system');
+  } else if (action === 'share') {
     void shareLink({ title: 'simplytk', url: SITE_ORIGIN });
   } else if (action === 'browser') {
     void openOutside(SITE_ORIGIN, 'browser');

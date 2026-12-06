@@ -13,7 +13,7 @@ import { usePalette } from '@/hooks/use-palette';
 import { hapticLongPress } from '@/lib/haptics';
 import { openOutside, shareLink } from '@/lib/open';
 import { toggleStar, useIsStarred } from '@/lib/stars';
-import { deadlineLabel, openingUrl, typeLabel } from '@/lib/tracker/openings';
+import { deadlineLabel, officesLine, openingUrl, typeLabel } from '@/lib/tracker/openings';
 import type { Opening } from '@/lib/tracker/queries';
 
 export function StarButton({ opening, size = 22 }: { opening: Opening; size?: number }) {
@@ -154,7 +154,7 @@ export function OpeningCard({
           <Text style={[styles.title, { color: palette.text }]} numberOfLines={2}>
             {opening.title}
           </Text>
-          {opening.location ? (
+          {officesLine(opening) ? (
             <View style={styles.meta}>
               <SymbolView
                 name={{ ios: 'mappin.and.ellipse', android: 'location_on', web: 'location_on' }}
@@ -162,7 +162,7 @@ export function OpeningCard({
                 size={12}
               />
               <Text style={[styles.metaText, { color: palette.textSecondary }]} numberOfLines={1}>
-                {opening.location}
+                {officesLine(opening)}
               </Text>
             </View>
           ) : null}

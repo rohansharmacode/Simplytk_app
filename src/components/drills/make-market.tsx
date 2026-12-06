@@ -18,7 +18,9 @@ import { Text, TextInput } from '@/components/text';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
+import { useSiteScore } from '@/hooks/use-site-score';
 import { getBestScore, recordScore } from '@/lib/best-scores';
+import { SITE_GAMES, UNRANKED_SETUP_LINE } from '@/lib/drills/ranked';
 import {
   checkQuote,
   fairHint,
@@ -69,6 +71,7 @@ export function MakeMarketDrill() {
   // A game keeps the settings it started with; the chips only change the next one.
   const settings = game?.settings ?? MM_PRESETS[difficulty];
   const best = getBestScore(SLUG, difficulty);
+  const site = useSiteScore();
 
   const openQuote = (seconds: number) => {
     setBid('');
@@ -129,6 +132,9 @@ export function MakeMarketDrill() {
       const score = scoreGame(game);
       const variant = played;
       const newBest = recordScore(SLUG, variant, score.score);
+      // Only Medium is ranked on the site.
+      if (variant === 'medium') site.submitScore(SITE_GAMES['make-market'], Math.max(0, Math.round(score.score)));
+      else site.keepLocal(UNRANKED_SETUP_LINE);
       setFinished({ state: game, score, newBest, best: getBestScore(SLUG, variant) });
       setGame(null);
       hapticFinished();
@@ -240,7 +246,7 @@ export function MakeMarketDrill() {
 
   return (
     <PracticeScreen
-      result={finished ? <Scorecard finished={finished} /> : undefined}
+      result={finished ? <Scorecard finished={finished} siteLine={site.line} /> : undefined}
       intro="Quote a two-sided market on dice and get traded against. Scored on your quotes, not the dice."
       rules={[
         'Quote a bid and an ask on the total of all the dice. Some are hidden.',
@@ -262,7 +268,7 @@ export function MakeMarketDrill() {
   );
 }
 
-function Scorecard({ finished }: { finished: Finished }) {
+function Scorecard({ finished, siteLine }: { finished: Finished; siteLine: string | null }) {
   const palette = usePalette();
   const { score, state, newBest, best } = finished;
   return (
@@ -271,6 +277,7 @@ function Scorecard({ finished }: { finished: Finished }) {
         caption="Quoting score"
         value={String(score.score)}
         suffix="/1000"
+        lines={siteLine ? [siteLine] : []}
         bestLine={bestLine(newBest, best !== null ? `${best}/1000` : null)}
         newBest={newBest}
       />

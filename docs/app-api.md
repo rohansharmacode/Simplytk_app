@@ -76,6 +76,10 @@ the source of truth. This one records what the app relies on. The calls are in
 | `saveProfileLink`, `deleteProfileLink` | `POST /api/app/profile/links` `{ platform, url }`, `DELETE ...?platform=` | `{ platform, url }`, `{ platform }` |
 | `getAccount`, `saveUsername` | `GET` and `POST /api/app/account` `{ username }` | `{ username, university, usernameChangedAt, ... }` |
 | `getProgress` | `GET /api/app/progress` | `{ journey, awards, focus }`: the journey snapshot, quest awards and focus that /progress and /rewards read |
+| `saveWeeklyTarget` | `POST /api/app/progress/target` `{ weeklyTarget }` (1 to 20, or null) | `{ saved }`; the Progress tab's "This week" card (`src/lib/dashboard/weekly-target.ts`) |
+| `startDrillSession` | `POST /api/app/drills/session` `{ game, durationSeconds?, operations?, extraTime? }` | `{ sessionId, problems }`: a verified drill's problems, which the app plays as issued |
+| `submitDrillAnswers`, `submitDrillScore` | `POST /api/app/drills/score` `{ game, sessionId, answers }` or `{ game, score }` | `{ best, scored, unranked, ranked, improved?, earnedBack?, extraTime? }` |
+| `completeLearnOnSite` | `POST /api/app/learn` `{ lessonId, seconds, log }` or `{ track, seconds, log }` | `{ xp, outcome, progress, xpTotal }` |
 | `deleteAccount` | `POST /api/app/account/delete` `{ confirm: "DELETE" }` | `{ ok }`, or a 409 when a plan could not be cancelled |
 
 Notes:
@@ -115,6 +119,22 @@ Notes:
   `season_report`, `season_averages` and `public_corrections_stats` functions and count
   `jobs` and `companies`. Practice questions keep their tally on the phone: the site's
   `practice_attempts` has no client policy and no app route.
+- **Drills.** Signed in, a finished run is saved on simplytk.com as the drill page saves it,
+  so it counts for the boards, the league, clans, quests and open 1v1s (`src/lib/drills/ranked.ts`,
+  `useSiteScore` in `src/hooks/use-site-score.ts`). Verified drills (Mental Maths, Fast
+  Fractions at 2 minutes, TMUA Logic) fetch their session before Start (`useDrillSession`)
+  and play its problems; a run that starts before the session arrives, or offline, is played
+  on the phone's own problems and kept on the phone. Score-only drills (Arrows, Reaction
+  Time, Sequence Memory, Visual Memory, Chimp Test, Dice and Card Markets, Make a Market,
+  Fermi, Case Maths, Case Exhibits) send the score of the site's own setup only. The local
+  best is kept either way. The result shows at once; the site's answer is one line under it.
+  A run past the day's free ranked runs is kept as practice (`unranked`): the app never
+  spends a paid run. The other native drills are verified on the site but generate their
+  own problems in the app, so their runs stay on the phone until they play session problems.
+- **Learn.** Lessons and reviews are marked on the phone and kept there; signed in, the same
+  log is posted to `/api/app/learn`, which marks it again and saves it to the account. A
+  review is drawn from the phone's progress, so the site can refuse an exercise it doesn't
+  have due; the finish screen then says so and the phone keeps its copy.
 - **Account deletion.** Account settings deletes the account after the student types
   DELETE, then signs out. A 409 (a plan bought on the site could not be cancelled) keeps
   the account and its message is shown. Nothing about plans is shown otherwise.

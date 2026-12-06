@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LevelShell, LevelStatus, type LevelRun } from '@/components/drills/level-shell';
+import { SITE_GAMES } from '@/lib/drills/ranked';
 import { TileGrid } from '@/components/drills/tile-grid';
 import { useFlash } from '@/components/drills/use-flash';
 import { Text } from '@/components/text';
@@ -14,6 +15,7 @@ export function SequenceMemoryDrill() {
   return (
     <LevelShell
       slug="sequence-memory"
+      siteGame={SITE_GAMES['sequence-memory']}
       intro="Watch the squares light up, then repeat the order. Each level adds one step."
       rules={['One wrong square ends the game.']}
       resultLabel="Level reached">

@@ -8,6 +8,10 @@ import { MakeMarketDrill } from '@/components/drills/make-market';
 import { PotOddsDrill } from '@/components/drills/pot-odds';
 
 // Rendered outside a navigator, so there is no back action to guard (see leave-guard.test.tsx).
+// Signed out: runs stay on the phone and nothing reaches the network.
+jest.mock('@/lib/supabase', () => ({
+  supabase: { auth: { getSession: () => Promise.resolve({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) } },
+}));
 jest.mock('@/hooks/use-leave-guard', () => ({ useLeaveGuard: () => {} }));
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();

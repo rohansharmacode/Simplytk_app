@@ -35,8 +35,16 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/internship-tracker/spring-weeks')).toBe('/tracker?type=spring_week');
     expect(hrefForSitePath('/internship-tracker?sector=law')).toBe('/tracker');
     expect(hrefForSitePath('/daily')).toBe('/daily');
-    expect(hrefForSitePath('/oa-leaderboard')).toBe('/ranks');
     expect(hrefForSitePath('/league')).toBe('/ranks?board=league');
+  });
+
+  it('keeps the combined OA leaderboard on the web, since Ranks is a different board', () => {
+    expect(hrefForSitePath('/oa-leaderboard')).toBe(page('/oa-leaderboard'));
+    expect(hrefForSitePath('/oa-leaderboard?drill=numerical')).toBe(page('/oa-leaderboard?drill=numerical'));
+    expect(hrefForIncomingUrl('https://simplytk.com/oa-leaderboard')).toBe(page('/oa-leaderboard'));
+    expect(hrefForIncomingUrl('simplytk://oa-leaderboard')).toBe(page('/oa-leaderboard'));
+    // Its clan view is still the native clans screen.
+    expect(hrefForSitePath('/oa-leaderboard?view=clans')).toBe('/clans');
   });
 
   it('opens an opening natively from its page link', () => {

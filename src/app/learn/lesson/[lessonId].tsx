@@ -8,6 +8,7 @@ import { LessonPlayer } from '@/components/learn/lesson-player';
 import { Text } from '@/components/text';
 import { Button } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { useLearnSync } from '@/hooks/use-learn-sync';
 import { usePalette } from '@/hooks/use-palette';
 import { hapticFinished } from '@/lib/haptics';
 import { findLesson, nextLessonId, trackOfLesson } from '@/lib/learn';
@@ -24,6 +25,7 @@ export default function LessonScreen() {
   const lesson = findLesson(lessonId ?? '');
   const trackId = trackOfLesson(lessonId ?? '') ?? 'ib';
   const [finished, setFinished] = useState<Finished | null>(null);
+  const { line: siteLine, sync: syncToSite } = useLearnSync();
 
   const onFinish = useCallback(
     (log: QueueState['log'], seconds: number) => {
@@ -31,6 +33,8 @@ export default function LessonScreen() {
       const missedIds = new Set(log.filter((entry) => !entry.correct).map((entry) => entry.exerciseId));
       const missed = lesson.exercises.filter((exercise) => missedIds.has(exercise.id));
       hapticFinished();
+      // The account's copy, marked again by the site; the phone's copy below either way.
+      syncToSite({ lessonId: lesson.id }, log, seconds);
       try {
         const result = completeLesson(readLearn(), lesson, trackId, log, seconds);
         writeLearn(result.data);
@@ -45,7 +49,7 @@ export default function LessonScreen() {
         });
       }
     },
-    [lesson, trackId],
+    [lesson, trackId, syncToSite],
   );
 
   const toPath = () => router.dismissTo({ pathname: '/learn', params: { track: trackId } });
@@ -73,6 +77,7 @@ export default function LessonScreen() {
         missed={finished.missed}
         review={false}
         saveError={finished.saveError}
+        siteLine={siteLine}
         onNext={next ? () => router.replace({ pathname: '/learn/lesson/[lessonId]', params: { lessonId: next } }) : null}
         onPath={toPath}
       />
