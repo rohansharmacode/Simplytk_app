@@ -101,7 +101,7 @@ phones that have it installed. Serve both as `application/json` with no redirect
 
 A link the app has a native screen for opens that screen (`NATIVE_SECTIONS` and
 `nativeHrefFor` in `src/lib/routes.ts`); any other path opens the page in a web view.
-Among them: `/community` (the Community tab), `/community/<postId>` (the post),
+Among them: `/community` (the Community tab), `/community/<postId>` (the post; any other `/community/...` path stays a web page),
 `/clans` and `/clans?join=<code>` (Clans, with the invite looked up), `/dashboard/friends`
 (Friends), `/u/<username>` (the public profile), and `/dashboard/settings` and
 `/delete-account` (Account settings).

@@ -347,6 +347,12 @@ beforeEach(() => {
   jest.mocked(SiteApi.submitDaily).mockResolvedValue({ score: 2, total: 2, durationMs: 4000, detail: ['c', 'c'] });
   // The Community tab mounts with the others.
   jest.mocked(SiteApi.getCommunity).mockResolvedValue(FEED);
+  jest.mocked(SiteApi.getFriends).mockResolvedValue({
+    me: { username: 'rohan', counts: COUNTS },
+    friends: [],
+    incoming: [],
+    outgoing: [],
+  });
 });
 
 // Unmount each test's app before the next starts; the router's store is shared.
@@ -1208,6 +1214,58 @@ describe('Community tab', () => {
     expect(screen.getByText('5 day streak')).toBeTruthy();
   });
 
+  it('offers to add a stranger but not yourself or a friend', async () => {
+    const profile = {
+      username: 'sam_k',
+      headline: null,
+      university: null,
+      joined: null,
+      games: null,
+      cv: null,
+      streak: null,
+      links: [],
+    };
+    jest.mocked(SiteApi.getPublicProfile).mockResolvedValue(profile);
+    await launch('/profile/sam_k');
+    expect(screen.getByText('Add friend')).toBeTruthy();
+    await cleanup();
+
+    jest.mocked(SiteApi.getPublicProfile).mockResolvedValue({ ...profile, username: 'rohan' });
+    await launch('/profile/rohan');
+    expect(screen.queryByText('Add friend')).toBeNull();
+    await cleanup();
+
+    jest.mocked(SiteApi.getFriends).mockResolvedValue({
+      me: { username: 'rohan', counts: COUNTS },
+      friends: [],
+      incoming: [],
+      outgoing: [{ userId: 'user-5', username: 'sam_k', createdAt: '2026-12-01T00:00:00Z' }],
+    });
+    jest.mocked(SiteApi.getPublicProfile).mockResolvedValue(profile);
+    await launch('/profile/sam_k');
+    expect(screen.queryByText('Add friend')).toBeNull();
+  });
+
+  it('drops a page of posts loaded for a filter that has since changed', async () => {
+    let finish: (feed: typeof FEED) => void = () => {};
+    jest.mocked(SiteApi.getCommunity).mockImplementation((category, _sort, offset) =>
+      offset
+        ? new Promise((resolve) => {
+            finish = resolve;
+          })
+        : Promise.resolve(category ? { ...FEED, posts: [], hasMore: false } : { ...FEED, hasMore: true }),
+    );
+    await launch('/community');
+    await press('Load more posts');
+    await press('OA help');
+    await act(async () => {
+      finish({ ...FEED, posts: [{ ...POST, id: 'old-page', title: 'A post from the old filter' }], hasMore: false });
+    });
+    await flush();
+    expect(screen.queryByText('A post from the old filter')).toBeNull();
+    expect(screen.getByText('No posts here yet')).toBeTruthy();
+  });
+
   it('says when someone has no public profile', async () => {
     jest.mocked(SiteApi.getPublicProfile).mockRejectedValue(new Error('Nobody has a public profile with that name.'));
     await launch('/profile/ghost_1');
@@ -1250,6 +1308,12 @@ describe('Clans', () => {
     expect(SiteApi.previewClan).toHaveBeenCalledWith('ABCD2345');
     await press('Join The Quants');
     expect(SiteApi.joinClan).toHaveBeenCalledWith('ABCD2345');
+  });
+
+  it('says why an invite link didn’t open', async () => {
+    jest.mocked(SiteApi.previewClan).mockRejectedValue(new Error('No clan has that invite code.'));
+    await launch('/clans?join=ABCD2345');
+    expect(screen.getByText('Couldn’t open that invite: No clan has that invite code.')).toBeTruthy();
   });
 
   it('starts a clan', async () => {

@@ -201,6 +201,11 @@ export default function ClansScreen() {
               autoCapitalize="none"
               onSubmitEditing={() => void find()}
             />
+            {looked === undefined && invited && preview.error ? (
+              <Text style={[styles.body, { color: palette.textSecondary }]}>
+                {`Couldn’t open that invite: ${preview.error}`}
+              </Text>
+            ) : null}
             {found ? (
               <>
                 <Text style={[styles.body, { color: palette.text }]}>

@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Field } from '@/components/community';
@@ -32,6 +32,9 @@ export default function FriendsScreen() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<{ userId: string; username: string }[] | null>(null);
   const [searching, setSearching] = useState(false);
+  // The username whose request is on its way, so a double tap sends one request.
+  const [adding, setAdding] = useState<string | null>(null);
+  const addingRef = useRef<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -69,6 +72,9 @@ export default function FriendsScreen() {
   }
 
   async function add(username: string) {
+    if (addingRef.current) return;
+    addingRef.current = username;
+    setAdding(username);
     try {
       const { status } = await addFriend(username);
       Alert.alert(requestSentMessage(username, status));
@@ -77,6 +83,9 @@ export default function FriendsScreen() {
       await reload();
     } catch (failure) {
       Alert.alert('Couldn’t send the request', message(failure));
+    } finally {
+      addingRef.current = null;
+      setAdding(null);
     }
   }
 
@@ -137,7 +146,13 @@ export default function FriendsScreen() {
                       key={result.userId}
                       icon={PERSON}
                       title={result.username}
-                      pill={known.has(result.userId) ? undefined : { label: 'Add', onPress: () => void add(result.username) }}
+                      pill={
+                        known.has(result.userId)
+                          ? undefined
+                          : adding === result.username
+                            ? { label: 'Sending', onPress: () => {} }
+                            : { label: 'Add', onPress: () => void add(result.username) }
+                      }
                       onPress={() => profile(result.username)}
                     />
                   ))}

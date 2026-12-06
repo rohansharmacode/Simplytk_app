@@ -28,7 +28,9 @@ describe('hrefForSitePath', () => {
   it('opens the community, clans, friends, profiles and settings natively', () => {
     expect(hrefForSitePath('/community?category=wins')).toBe('/community');
     expect(hrefForSitePath(`/community/${ID.toUpperCase()}`)).toBe(`/post/${ID}`);
-    expect(hrefForSitePath('/community/not-a-post')).toBe('/community');
+    // A /community/<x> that isn't a post id is a page the app has no screen for.
+    expect(hrefForSitePath('/community/not-a-post')).toBe(page('/community/not-a-post'));
+    expect(hrefForSitePath('/community/guidelines/rules')).toBe(page('/community/guidelines/rules'));
     expect(hrefForSitePath('/clans')).toBe('/clans');
     expect(hrefForSitePath('/clans?join=ABCD2345')).toBe('/clans?join=ABCD2345');
     expect(hrefForSitePath('/dashboard/friends')).toBe('/friends');

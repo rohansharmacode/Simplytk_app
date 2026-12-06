@@ -41,8 +41,11 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/delete-account', '/account'],
 ];
 
-/** Pages under a native section that are still web pages, e.g. the dashboard's alerts. */
-const WEB_UNDER_NATIVE = ['/dashboard/'];
+/**
+ * Pages under a native section that are still web pages, e.g. the dashboard's alerts, and any
+ * /community/<x> that isn't a post id.
+ */
+const WEB_UNDER_NATIVE = ['/dashboard/', '/community/'];
 
 /** Native sections that win over WEB_UNDER_NATIVE. */
 const NATIVE_UNDER_WEB = ['/dashboard/applications', '/dashboard/friends', '/dashboard/settings'];
@@ -114,7 +117,7 @@ function nativeHrefFor(pathname: string): string | null {
   const duel = /^\/1v1\/([a-z0-9]{6,12})$/i.exec(pathname);
   if (duel) return `/duels/${duel[1].toLowerCase()}`;
   const post = /^\/community\/([^/]+)$/.exec(pathname);
-  if (post && POST_ID.test(post[1])) return `/post/${post[1].toLowerCase()}`;
+  if (post) return POST_ID.test(post[1]) ? `/post/${post[1].toLowerCase()}` : null;
   const profile = /^\/u\/([^/]+)$/.exec(pathname);
   if (profile) return USERNAME.test(profile[1]) ? `/profile/${profile[1]}` : null;
   const native = NATIVE_UNDER_WEB.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));

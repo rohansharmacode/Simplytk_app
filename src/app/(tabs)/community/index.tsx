@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { PostCard } from '@/components/community';
@@ -26,10 +26,18 @@ export default function CommunityScreen() {
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>('new');
   const [loadingMore, setLoadingMore] = useState(false);
-  const { data, error, missing, refreshing, refresh, reload, setData } = useLoad(
-    () => getCommunity(category, sort, 0),
-    `${category ?? ''}|${sort}`,
+  const key = `${category ?? ''}|${sort}`;
+  // Each page carries the filter it was loaded for, so a page for an old filter is never shown
+  // or added to under a new one.
+  const { data: loaded, error, missing, refreshing, refresh, reload, setData } = useLoad(
+    () => getCommunity(category, sort, 0).then((feed) => ({ ...feed, key })),
+    key,
   );
+  const data = loaded?.key === key ? loaded : undefined;
+  const keyRef = useRef(key);
+  useEffect(() => {
+    keyRef.current = key;
+  }, [key]);
   const now = new Date();
 
   // Tabs mount eagerly, so the splash waits for focus rather than mount.
@@ -45,11 +53,12 @@ export default function CommunityScreen() {
 
   async function loadMore() {
     if (!data) return;
+    const started = data.key;
     setLoadingMore(true);
     try {
       const next = await getCommunity(category, sort, data.posts.length);
       setData((current) =>
-        current
+        current && current.key === started
           ? {
               ...current,
               posts: [...current.posts, ...next.posts.filter((p) => !current.posts.some((q) => q.id === p.id))],
@@ -58,6 +67,7 @@ export default function CommunityScreen() {
           : current,
       );
     } catch (failure) {
+      if (keyRef.current !== started) return;
       Alert.alert('Couldn’t load more posts', failure instanceof Error ? failure.message : String(failure));
     } finally {
       setLoadingMore(false);

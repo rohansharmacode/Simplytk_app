@@ -11,7 +11,7 @@ import { usePalette } from '@/hooks/use-palette';
 import { gamesLine, isEmptyProfile, isNoProfile, joinedLine } from '@/lib/community/account';
 import { requestSentMessage } from '@/lib/community/friends';
 import { openOutside } from '@/lib/open';
-import { addFriend, getPublicProfile } from '@/lib/site-api';
+import { addFriend, getFriends, getPublicProfile } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
 import { openSitePath } from '@/lib/web-pages';
 
@@ -20,14 +20,27 @@ export default function ProfileScreen() {
   const palette = usePalette();
   const { username } = useLocalSearchParams<{ username: string }>();
   const { data, error, missing, refreshing, refresh } = useLoad(() => getPublicProfile(username), username);
+  // The profile says nothing about the viewer, so the friends list tells whether this is them
+  // or someone they're already friends with (or have a request with).
+  const friends = useLoad(getFriends);
   const [adding, setAdding] = useState(false);
+  const [sent, setSent] = useState(false);
+  const same = (name: string | null | undefined) => !!name && name.toLowerCase() === username?.toLowerCase();
+  const known =
+    !!friends.data &&
+    (same(friends.data.me.username) ||
+      [...friends.data.friends, ...friends.data.incoming, ...friends.data.outgoing].some((f) => same(f.username)));
+  // Waits for the friends list, but a failed one still leaves the button.
+  const canAdd = !sent && !known && (!!friends.data || !!friends.error);
 
   useFocusEffect(useCallback(() => hideSplash(), []));
 
   async function befriend() {
+    if (adding) return;
     setAdding(true);
     try {
       const { status } = await addFriend(username);
+      setSent(true);
       Alert.alert(requestSentMessage(username, status));
     } catch (failure) {
       Alert.alert('Couldn’t send the request', failure instanceof Error ? failure.message : String(failure));
@@ -51,7 +64,7 @@ export default function ProfileScreen() {
 
       {data ? (
         <>
-          <Button variant="secondary" label="Add friend" busy={adding} onPress={() => void befriend()} />
+          {canAdd ? <Button variant="secondary" label="Add friend" busy={adding} onPress={() => void befriend()} /> : null}
 
           {isEmptyProfile(data) ? (
             <Empty title="Nothing here yet" body={`${data.username} hasn’t played a ranked drill or added anything to show.`} />
