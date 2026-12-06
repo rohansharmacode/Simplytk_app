@@ -3,6 +3,7 @@ import { privacy } from '@/lib/legal/privacy';
 import { terms } from '@/lib/legal/terms';
 
 const docs = { privacy, terms };
+const EM_DASH = String.fromCharCode(0x2014);
 
 const SAMPLES: Record<keyof typeof docs, string[]> = {
   privacy: [
@@ -29,7 +30,7 @@ describe('legal pages', () => {
       });
 
       it('has no em dashes', () => {
-        for (const line of [doc.title, ...text]) expect(line).not.toContain('—');
+        for (const line of [doc.title, ...text]) expect(line).not.toContain(EM_DASH);
       });
 
       it('shows no prices', () => {
