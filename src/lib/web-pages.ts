@@ -1,8 +1,6 @@
 import { router, type Href } from 'expo-router';
 
-import { hrefForSitePath } from '@/lib/routes';
-
-const TABS = ['/', '/tracker', '/daily', '/ranks', '/more'];
+import { hrefForSitePath, TAB_ROOTS } from '@/lib/routes';
 
 /** Open a simplytk.com page in a web view over the tabs. */
 export function openWebPage(path: string, title: string) {
@@ -17,6 +15,6 @@ export function openSitePath(path: string, title: string) {
   const href = hrefForSitePath(path);
   if (href.startsWith('/page?')) openWebPage(path, title);
   // A tab is switched to, not stacked on top of itself.
-  else if (TABS.includes(href.split(/[?#]/, 1)[0])) router.navigate(href as Href);
+  else if (TAB_ROOTS.includes(href.split(/[?#]/, 1)[0])) router.navigate(href as Href);
   else router.push(href as Href);
 }

@@ -112,7 +112,8 @@ export default function RootLayout() {
           <Stack.Screen name="opening-soon" options={{ title: '' }} />
           <Stack.Screen name="live" options={{ title: '' }} />
           <Stack.Screen name="opportunities" options={{ title: '' }} />
-          <Stack.Screen name="progress" options={{ title: '' }} />
+          <Stack.Screen name="daily" options={{ title: '' }} />
+          <Stack.Screen name="ranks" options={{ title: '' }} />
           <Stack.Screen name="oa-prep" options={{ title: '' }} />
           <Stack.Screen name="duels/index" options={{ title: '' }} />
           <Stack.Screen name="duels/[code]" options={{ title: '' }} />

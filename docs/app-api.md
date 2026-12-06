@@ -59,7 +59,7 @@ Notes:
   `createRecorder` in `src/lib/daily/answers.ts` keeps that spacing.
 - **Leaderboard.** `board` is the top 100 players with `yourRank` and `percentile`;
   `universities` is each university's points. `playerBoard` and `universityBoard` in
-  `src/lib/leaderboard.ts` turn them into the rows the Ranks tab draws, with your own row
+  `src/lib/leaderboard.ts` turn them into the rows the Leaderboards screen draws, with your own row
   pinned. Below the top 100 the pinned row has your rank and percentile but no score. The
   site's overall board across every drill has no app route, so it stays a web page (Drills).
 - **Not live yet.** A route the website doesn't serve yet answers 404 with an HTML page;

@@ -106,7 +106,7 @@ export default function DailyScreen() {
             title="Today’s leaderboard"
             subtitle="Score first, then time"
             chevron
-            onPress={() => router.navigate('/ranks?board=daily')}
+            onPress={() => router.push('/ranks?board=daily')}
           />,
         ]}
       </Group>

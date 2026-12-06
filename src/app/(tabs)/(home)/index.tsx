@@ -185,7 +185,7 @@ export default function HomeScreen() {
 
       <SectionHeader title="At a glance" icon={{ ios: 'chart.bar.fill', android: 'bar_chart' }} tone="green" />
       <View style={styles.glance}>
-        <Card style={styles.glanceCard} onPress={() => router.navigate('/daily')} accessibilityLabel="Streak">
+        <Card style={styles.glanceCard} onPress={() => router.push('/daily')} accessibilityLabel="Streak">
           <Kicker color={palette.tint}>This week</Kicker>
           <Text style={[styles.glanceValue, Tabular, { color: palette.text }]}>
             {streak ? streak.week.filter((d) => d.played).length : '–'}
@@ -193,7 +193,7 @@ export default function HomeScreen() {
           </Text>
           {streak ? <StreakStrip streak={streak} height={30} /> : null}
         </Card>
-        <Card style={styles.glanceCard} onPress={() => router.navigate('/ranks?board=league')} accessibilityLabel="League">
+        <Card style={styles.glanceCard} onPress={() => router.push('/ranks?board=league')} accessibilityLabel="League">
           <Kicker color={palette.tint}>League</Kicker>
           <Text style={[styles.glanceValue, Tabular, { color: palette.text }]}>
             {league ? `#${league.you.rank}` : '–'}

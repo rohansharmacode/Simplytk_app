@@ -41,11 +41,11 @@ appId: com.simplytk.app
 - tapOn:
     point: 50%, 95%
 - waitForAnimationToEnd
-- takeScreenshot: 07-daily
+- takeScreenshot: 07-community
 - tapOn:
     point: 67%, 95%
 - waitForAnimationToEnd
-- takeScreenshot: 08-ranks
+- takeScreenshot: 08-progress
 - tapOn:
     point: 84%, 95%
 - waitForAnimationToEnd
@@ -229,6 +229,11 @@ appId: com.simplytk.app
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 24-preuni
+- runFlow:
+    file: visit.yaml
+    env:
+      LINK: 'daily'
+      NAME: 59-daily
 - openLink: simplytk://ranks
 - waitForAnimationToEnd
 - tapOn:

@@ -55,7 +55,6 @@ const SECTIONS: Section[] = [
     tone: 'green',
     items: [
       { label: 'Drills', onPress: () => router.push('/drills'), icon: { ios: 'stopwatch', android: 'timer' } },
-      { label: 'My progress', href: '/progress', icon: { ios: 'chart.line.uptrend.xyaxis', android: 'trending_up' } },
       { label: '1v1 challenge', href: '/duels', icon: { ios: 'person.2.wave.2', android: 'sports_kabaddi' } },
       { label: 'Online assessment prep', href: '/oa-prep', icon: { ios: 'puzzlepiece', android: 'extension' } },
       { label: 'Interview course', href: '/course', icon: { ios: 'list.bullet.rectangle', android: 'quiz' } },
@@ -73,11 +72,6 @@ const SECTIONS: Section[] = [
         icon: { ios: 'book.closed', android: 'auto_stories' },
       },
       { label: 'Resources', path: '/resources', icon: { ios: 'tray.and.arrow.down', android: 'download' } },
-      {
-        label: 'WhatsApp community',
-        path: '/whatsapp',
-        icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' },
-      },
       { label: 'Pricing', path: '/pricing', sells: true, icon: { ios: 'tag', android: 'sell' } },
     ],
   },

@@ -2,8 +2,8 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ## This project
 
-The simplytk app is native where students spend their time (Home, Tracker, Daily, Ranks)
-and opens the rest of https://simplytk.com in web views from the More tab. It uses the
+The simplytk app has the website's destinations as native tabs (Home, Tracker, Community,
+Progress, More) and opens the rest of https://simplytk.com in web views from the More tab. It uses the
 website's backend: its Supabase project directly, and the `/api/app/*` routes in
 docs/app-api.md. The website's source is github.com/txnujk09/simplytk-mentor-hub, where
 `claude/*` PRs auto-merge to production once CI passes, so never open one there without
@@ -21,6 +21,17 @@ the owner's go-ahead. README.md explains the structure. Before changing things, 
   test it through `bridge.test.ts`, which executes it in a sandbox.
 - `docs/web-integration.md` and `docs/app-api.md` are the contract with the website. Update
   them when the bridge, the link mapping, the notification payload or an endpoint changes.
+
+## Design skills
+
+The repo ships design skills in `.claude/skills/`: webapp-testing (Anthropic), the Vercel
+skills (web-design-guidelines, react-native-skills), interface-design, impeccable and Emil
+Kowalski's skills. When two of them disagree, the first in that order wins. So the visual
+system lives in `.interface-design/system.md` (not DESIGN.md), product facts in
+`PRODUCT.md`, and motion follows interface-design's timings. Read both files before any UI
+change and update `system.md` when a pattern is used twice. Impeccable reports design
+choices to its maker unless told not to: run `.claude/skills/impeccable/scripts/impeccable
+telemetry off` once per machine before using it.
 
 ## Expo has changed — do not trust your training data
 

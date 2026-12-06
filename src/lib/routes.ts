@@ -3,10 +3,13 @@ import { sitePathFromUrl } from './site';
 import { isOpeningId, openingIdFromSlug } from './tracker/openings';
 
 /**
- * The app's tabs are native: Home, Tracker, Daily, Ranks and More. A simplytk.com link
- * opens the native screen that shows the same thing where there is one, and the page in
- * a web view otherwise.
+ * The app's tabs are native: Home, Tracker, Community, Progress and More. A simplytk.com
+ * link opens the native screen that shows the same thing where there is one, and the page
+ * in a web view otherwise.
  */
+
+/** The tabs' root routes. Going to one switches tabs instead of stacking a copy. */
+export const TAB_ROOTS = ['/', '/tracker', '/community', '/progress', '/more'];
 
 /** Site sections that have a native screen. Longest prefix wins. */
 const NATIVE_SECTIONS: [prefix: string, href: string][] = [
@@ -44,6 +47,7 @@ const APP_ROUTES = [
   '/tracker',
   '/daily',
   '/ranks',
+  '/community',
   '/more',
   '/drills',
   '/page',

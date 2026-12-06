@@ -546,7 +546,11 @@ describe('My applications', () => {
   it('tracks an opening from its screen', async () => {
     await launch(`/opening/${ID}`);
     await press('Track application');
-    await press('Applied');
+    // The Progress tab, mounted under this screen, also says "Applied".
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Applied' }));
+    });
+    await flush();
     expect(Applications.trackOpening).toHaveBeenCalledWith(ID, 'applied');
   });
 });
@@ -967,6 +971,23 @@ describe('deep links', () => {
     expect(app.getPathname()).toBe(`/opening/${ID}`);
     expect(screen.getByText('Apply on the firm’s site')).toBeTruthy();
     expect(Queries.fetchOpening).toHaveBeenCalledWith(ID);
+  });
+});
+
+describe('Community tab', () => {
+  it('opens the forum as a page', async () => {
+    const { app } = await launch('/community');
+    await press('Forum');
+    expect(app.getPathname()).toBe('/page');
+    expect(app.getSearchParams()).toMatchObject({ path: '/community', title: 'Community' });
+  });
+});
+
+describe('Progress tab', () => {
+  it('opens the leaderboards', async () => {
+    const { app } = await launch('/progress');
+    await press('Leaderboards');
+    expect(app.getPathname()).toBe('/ranks');
   });
 });
 

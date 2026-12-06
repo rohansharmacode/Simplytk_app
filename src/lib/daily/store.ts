@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { getDaily, getLeague, getStreak, SiteApiMissing, type DailyState, type League, type Streak } from '@/lib/site-api';
 
 /**
- * Today's challenge, the streak and the league place, shared by Home and the Daily tab and
+ * Today's challenge, the streak and the league place, shared by Home, Progress and the Daily Challenge and
  * refreshed when a run is submitted. `missing` is set while the website does not serve the
  * app endpoints yet, so screens can offer the web page instead.
  */

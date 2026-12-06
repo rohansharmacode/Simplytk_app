@@ -32,9 +32,9 @@ the same in both places:
 | --- | --- |
 | Home | Starred openings closing soonest, today's challenge with a Start button, the streak and the league place. |
 | Tracker | Every opening, filtered by firm, type, deadline and region, for university or pre-uni. Star one for its deadline alerts. Tapping an opening shows it with its apply link and a Track application button. |
-| Daily | Today's challenge: the website's set of questions, a clock, a big number pad, and a review afterwards. |
-| Ranks | The daily challenge’s player and university boards (today, month, all time) and the weekly league, with your own row pinned at the bottom. |
-| More | Native screens for My applications (move each one through its stages), Opening soon (when programmes usually open), the Live feed, Startup opportunities, the pre-uni tracker, My progress, OA prep, 1v1 challenges, the interview course and the AI tools (CV rater, cover letter, firm prep, mock interview, personal statement, study coach). Also drills, mentoring, guides, account settings and sign out; the pages without a native screen yet open in web views over the tabs. |
+| Community | The website's forum, weekly workshops (not on iOS, they are part of simplytk+) and WhatsApp group. The forum opens as a web page until it has an /api/app route. |
+| Progress | The streak, the league place, applications so far, and the way into the Daily Challenge (the website's questions, a clock, a big number pad, a review afterwards) and the Leaderboards (player and university boards and the weekly league, with your own row pinned). |
+| More | Native screens for My applications (move each one through its stages), Opening soon (when programmes usually open), the Live feed, Startup opportunities, the pre-uni tracker, OA prep, 1v1 challenges, the interview course and the AI tools (CV rater, cover letter, firm prep, mock interview, personal statement, study coach). Also drills, mentoring, guides, account settings and sign out; the pages without a native screen yet open in web views over the tabs. |
 
 The look follows Rohan's Orbit design system (mono kickers over two-tone titles, quiet
 hairline cards, one blue accent, tabular numbers) in simplytk's blue, light and dark.
@@ -140,11 +140,13 @@ src/app/                 Screens (Expo Router: every file is a route)
   _layout.tsx            Root stack, sign-in gate, theme, notification taps, splash
   sign-in.tsx            Email and password, phone code, Google, Sign in with Apple
   (tabs)/_layout.tsx     Native tab bar
-  (tabs)/index.tsx       Home
-  (tabs)/tracker.tsx     Openings, filters, starred
-  (tabs)/daily.tsx       Today's challenge and the streak
-  (tabs)/ranks.tsx       Player and university boards, the weekly league
-  (tabs)/more.tsx        Everything else, as web pages
+  (tabs)/(home)/         Home
+  (tabs)/tracker/        Openings, filters, starred
+  (tabs)/community/      Forum, workshops, WhatsApp
+  (tabs)/progress/       Streak, league, applications
+  (tabs)/more/           Everything else
+  daily.tsx              Today's challenge and the streak
+  ranks.tsx              Player and university boards, the weekly league
   opening/[id].tsx       One opening with its apply link
   challenge.tsx          Playing the daily challenge, full screen
   drills.tsx             The drill list; play/[slug].tsx plays a native drill
@@ -175,7 +177,7 @@ Common changes:
 
 - **Which site links open a native screen:** `NATIVE_SECTIONS` in `src/lib/routes.ts`.
 - **Which links open in the app:** `src/lib/site.ts`.
-- **The More menu:** `SECTIONS` in `src/app/(tabs)/more.tsx`.
+- **The More menu:** `SECTIONS` in `src/app/(tabs)/more/index.tsx`.
 - **Porting a drill:** write the game in `src/components/drills/` on top of `DrillShell`,
   add it to `registry.ts`, and set `native: true` on it in `src/lib/drills/catalogue.ts`.
   Links to its simplytk.com page then open it in the app. The question ranges and clocks

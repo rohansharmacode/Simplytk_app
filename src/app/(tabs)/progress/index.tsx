@@ -21,7 +21,10 @@ function percent(part: number, whole: number) {
   return whole > 0 ? `${Math.round((part / whole) * 100)}%` : '–';
 }
 
-/** How the student is getting on: the daily streak, the league, and their applications. */
+/**
+ * The Progress tab, as on the website: the daily streak, the league, the leaderboards and
+ * the student's applications. The daily challenge and the boards open from here.
+ */
 export default function ProgressScreen() {
   const palette = usePalette();
   const router = useRouter();
@@ -51,7 +54,7 @@ export default function ProgressScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Title eyebrow="You" title="My progress" />
+      <Title eyebrow="You" title="Progress" />
 
       <Hero>
         <Kicker color={onHero.secondary}>Daily challenge</Kicker>
@@ -69,7 +72,7 @@ export default function ProgressScreen() {
       </Hero>
 
       {streak ? (
-        <Card style={styles.card} onPress={() => router.navigate('/daily')} accessibilityLabel="This week">
+        <Card style={styles.card} onPress={() => router.push('/daily')} accessibilityLabel="This week">
           <Kicker color={palette.tint}>This week</Kicker>
           <StreakStrip streak={streak} />
         </Card>
@@ -103,13 +106,31 @@ export default function ProgressScreen() {
       <Group>
         {[
           <Row
+            key="daily"
+            icon={{ ios: 'flame.fill', android: 'local_fire_department' }}
+            tone="amber"
+            title="Daily Challenge"
+            subtitle={streak?.playedToday ? 'Played today' : 'Not played yet today'}
+            chevron
+            onPress={() => router.push('/daily')}
+          />,
+          <Row
             key="league"
             icon={{ ios: 'trophy.fill', android: 'emoji_events' }}
             tone="amber"
             title={league ? `#${league.you.rank} in the ${TIER_LABELS[league.tier]} league` : 'Weekly league'}
             subtitle={league ? `${zoneLabel(league.you.zone, league.tier)} · ${timeLeft(league.endsAt, now)}` : 'Play the daily challenge to join'}
             chevron
-            onPress={() => router.navigate('/ranks?board=league')}
+            onPress={() => router.push('/ranks?board=league')}
+          />,
+          <Row
+            key="boards"
+            icon={{ ios: 'list.number', android: 'leaderboard' }}
+            tone="blue"
+            title="Leaderboards"
+            subtitle="Players and universities"
+            chevron
+            onPress={() => router.push('/ranks')}
           />,
           <Row
             key="starred"
@@ -124,7 +145,7 @@ export default function ProgressScreen() {
             key="drills"
             icon={{ ios: 'stopwatch.fill', android: 'timer' }}
             tone="green"
-            title="Drills"
+            title="Online tests"
             subtitle="The tests firms set, on repeat"
             chevron
             onPress={() => router.push('/drills')}
@@ -136,7 +157,7 @@ export default function ProgressScreen() {
             title="Drill scores and readiness"
             subtitle="Your full progress page on simplytk.com"
             chevron
-            onPress={() => openWebPage('/progress', 'My progress')}
+            onPress={() => openWebPage('/progress', 'Drill scores and readiness')}
           />,
         ]}
       </Group>
