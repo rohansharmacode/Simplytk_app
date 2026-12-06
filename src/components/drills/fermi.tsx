@@ -10,6 +10,7 @@ import {
   PrimaryButton,
   ResultCard,
 } from '@/components/drills/make-market-parts';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { Text, TextInput } from '@/components/text';
 import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
@@ -126,56 +127,58 @@ export function FermiDrill() {
           ]}
           fraction={answering ? secondsLeft / run.seconds : undefined}
         />
-        <ScrollView
-          style={s.flex}
-          contentContainerStyle={s.play}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets>
-          <View style={s.centre}>
-            <Text style={[s.headline, { color: palette.text }]} accessibilityRole="header">
-              {question.prompt}?
-            </Text>
-            <Text style={[s.note, { color: palette.textSecondary }]}>In {question.unit}</Text>
-          </View>
+        <KeyboardRoom>
+          <ScrollView
+            style={s.flex}
+            contentContainerStyle={s.play}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets>
+            <View style={s.centre}>
+              <Text style={[s.headline, { color: palette.text }]} accessibilityRole="header">
+                {question.prompt}?
+              </Text>
+              <Text style={[s.note, { color: palette.textSecondary }]}>In {question.unit}</Text>
+            </View>
 
-          {answering ? (
-            <View style={s.stack}>
-              <View style={s.inputs}>
-                <Bound
-                  label="Lower bound"
-                  value={low}
-                  onChange={setLow}
-                  autoFocus
-                  onSubmit={() => highRef.current?.focus()}
-                />
-                <Bound
-                  label="Upper bound"
-                  value={high}
-                  onChange={setHigh}
-                  inputRef={highRef}
-                  onSubmit={() => canLock && reveal(lowValue, highValue)}
+            {answering ? (
+              <View style={s.stack}>
+                <View style={s.inputs}>
+                  <Bound
+                    label="Lower bound"
+                    value={low}
+                    onChange={setLow}
+                    autoFocus
+                    onSubmit={() => highRef.current?.focus()}
+                  />
+                  <Bound
+                    label="Upper bound"
+                    value={high}
+                    onChange={setHigh}
+                    inputRef={highRef}
+                    onSubmit={() => canLock && reveal(lowValue, highValue)}
+                  />
+                </View>
+                <PrimaryButton label="Lock in" disabled={!canLock} onPress={() => reveal(lowValue, highValue)} />
+              </View>
+            ) : (
+              <View style={[s.centre, s.stack]} accessibilityLiveRegion="polite">
+                <Text style={[s.body, s.centered, { color: palette.textSecondary }]}>
+                  Answer{' '}
+                  <Text style={{ color: palette.text, fontWeight: '700' }}>
+                    {formatNumber(question.answer)} {question.unit}
+                  </Text>
+                </Text>
+                <Text style={[s.mid, { color: last.captured ? palette.success : palette.danger }]}>
+                  {last.captured ? `Captured · +${last.points}` : 'Missed · +0'}
+                </Text>
+                <PrimaryButton
+                  label={index + 1 >= questions.length ? 'See results' : 'Next question'}
+                  onPress={next}
                 />
               </View>
-              <PrimaryButton label="Lock in" disabled={!canLock} onPress={() => reveal(lowValue, highValue)} />
-            </View>
-          ) : (
-            <View style={[s.centre, s.stack]} accessibilityLiveRegion="polite">
-              <Text style={[s.body, s.centered, { color: palette.textSecondary }]}>
-                Answer{' '}
-                <Text style={{ color: palette.text, fontWeight: '700' }}>
-                  {formatNumber(question.answer)} {question.unit}
-                </Text>
-              </Text>
-              <Text style={[s.mid, { color: last.captured ? palette.success : palette.danger }]}>
-                {last.captured ? `Captured · +${last.points}` : 'Missed · +0'}
-              </Text>
-              <PrimaryButton
-                label={index + 1 >= questions.length ? 'See results' : 'Next question'}
-                onPress={next}
-              />
-            </View>
-          )}
-        </ScrollView>
+            )}
+          </ScrollView>
+        </KeyboardRoom>
       </View>
     );
   }

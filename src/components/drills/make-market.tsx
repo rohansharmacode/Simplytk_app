@@ -13,6 +13,7 @@ import {
   ResultCard,
   StatRow,
 } from '@/components/drills/make-market-parts';
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { Text, TextInput } from '@/components/text';
 import { useCountdown } from '@/hooks/use-countdown';
 import { usePalette } from '@/hooks/use-palette';
@@ -148,87 +149,89 @@ export function MakeMarketDrill() {
           ]}
           fraction={quoting ? secondsLeft / game.settings.seconds : undefined}
         />
-        <ScrollView
-          style={s.flex}
-          contentContainerStyle={s.play}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets>
-          <View style={s.centre}>
-            <AssetTiles faces={game.values.map((value, i) => (game.revealed[i] ? String(value) : null))} />
-            <Text style={[s.note, s.centered, { color: palette.textSecondary }]}>
-              Quote on the total of all {game.values.length} dice.
-            </Text>
-          </View>
-
-          {quoting ? (
-            <View style={s.stack}>
-              <View style={s.inputs}>
-                <View style={s.field}>
-                  <Text style={[s.note, { color: palette.textSecondary }]}>Bid (you buy)</Text>
-                  <TextInput
-                    value={bid}
-                    onChangeText={setBid}
-                    autoFocus
-                    keyboardType="decimal-pad"
-                    inputMode="decimal"
-                    returnKeyType="next"
-                    onSubmitEditing={() => askRef.current?.focus()}
-                    submitBehavior="submit"
-                    accessibilityLabel="Bid, the price you buy at"
-                    selectionColor={palette.tint}
-                    style={[s.input, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]}
-                  />
-                </View>
-                <Text style={[s.body, s.at, { color: palette.textSecondary }]}>at</Text>
-                <View style={s.field}>
-                  <Text style={[s.note, { color: palette.textSecondary }]}>Ask (you sell)</Text>
-                  <TextInput
-                    ref={askRef}
-                    value={ask}
-                    onChangeText={setAsk}
-                    keyboardType="decimal-pad"
-                    inputMode="decimal"
-                    returnKeyType="done"
-                    onSubmitEditing={sendQuote}
-                    accessibilityLabel="Ask, the price you sell at"
-                    selectionColor={palette.tint}
-                    style={[s.input, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]}
-                  />
-                </View>
-              </View>
-              {error ? (
-                <Text style={[s.error, { color: palette.danger }]} accessibilityLiveRegion="polite">
-                  {error}
-                </Text>
-              ) : null}
-              <PrimaryButton label="Quote" onPress={sendQuote} />
-            </View>
-          ) : last ? (
-            <View style={s.stack}>
-              <Text style={[s.headline, { color: palette.text }]} accessibilityLiveRegion="polite">
-                {roundMessage(last)}
+        <KeyboardRoom>
+          <ScrollView
+            style={s.flex}
+            contentContainerStyle={s.play}
+            keyboardShouldPersistTaps="handled"
+            automaticallyAdjustKeyboardInsets>
+            <View style={s.centre}>
+              <AssetTiles faces={game.values.map((value, i) => (game.revealed[i] ? String(value) : null))} />
+              <Text style={[s.note, s.centered, { color: palette.textSecondary }]}>
+                Quote on the total of all {game.values.length} dice.
               </Text>
-              <DetailCard>
-                <StatRow label="Your market" value={`${fmt(last.bid)} at ${fmt(last.ask)}`} />
-                <StatRow label="Fair value was" value={fmt(last.fair, 2)} />
-                <StatRow label="Best market available" value={`${fmt(last.bestBid)} at ${fmt(last.bestAst)}`} />
-                <StatRow
-                  label="Expected value of your quote"
-                  value={signed(last.quoteEv, 2)}
-                  tone={isGoodQuote(last) ? 'good' : undefined}
-                />
-                <StatRow label="Best available was" value={signed(last.bestEv, 2)} />
-                {last.round < game.settings.rounds ? (
-                  <StatRow label="Fair value now" value={fmt(last.fairAfter, 2)} hint={fairHint(last.action)} />
-                ) : null}
-              </DetailCard>
-              <PrimaryButton
-                label={game.history.length >= game.settings.rounds ? 'See results' : 'Next quote'}
-                onPress={next}
-              />
             </View>
-          ) : null}
-        </ScrollView>
+
+            {quoting ? (
+              <View style={s.stack}>
+                <View style={s.inputs}>
+                  <View style={s.field}>
+                    <Text style={[s.note, { color: palette.textSecondary }]}>Bid (you buy)</Text>
+                    <TextInput
+                      value={bid}
+                      onChangeText={setBid}
+                      autoFocus
+                      keyboardType="decimal-pad"
+                      inputMode="decimal"
+                      returnKeyType="next"
+                      onSubmitEditing={() => askRef.current?.focus()}
+                      submitBehavior="submit"
+                      accessibilityLabel="Bid, the price you buy at"
+                      selectionColor={palette.tint}
+                      style={[s.input, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]}
+                    />
+                  </View>
+                  <Text style={[s.body, s.at, { color: palette.textSecondary }]}>at</Text>
+                  <View style={s.field}>
+                    <Text style={[s.note, { color: palette.textSecondary }]}>Ask (you sell)</Text>
+                    <TextInput
+                      ref={askRef}
+                      value={ask}
+                      onChangeText={setAsk}
+                      keyboardType="decimal-pad"
+                      inputMode="decimal"
+                      returnKeyType="done"
+                      onSubmitEditing={sendQuote}
+                      accessibilityLabel="Ask, the price you sell at"
+                      selectionColor={palette.tint}
+                      style={[s.input, { color: palette.text, backgroundColor: palette.surface, borderColor: palette.border }]}
+                    />
+                  </View>
+                </View>
+                {error ? (
+                  <Text style={[s.error, { color: palette.danger }]} accessibilityLiveRegion="polite">
+                    {error}
+                  </Text>
+                ) : null}
+                <PrimaryButton label="Quote" onPress={sendQuote} />
+              </View>
+            ) : last ? (
+              <View style={s.stack}>
+                <Text style={[s.headline, { color: palette.text }]} accessibilityLiveRegion="polite">
+                  {roundMessage(last)}
+                </Text>
+                <DetailCard>
+                  <StatRow label="Your market" value={`${fmt(last.bid)} at ${fmt(last.ask)}`} />
+                  <StatRow label="Fair value was" value={fmt(last.fair, 2)} />
+                  <StatRow label="Best market available" value={`${fmt(last.bestBid)} at ${fmt(last.bestAst)}`} />
+                  <StatRow
+                    label="Expected value of your quote"
+                    value={signed(last.quoteEv, 2)}
+                    tone={isGoodQuote(last) ? 'good' : undefined}
+                  />
+                  <StatRow label="Best available was" value={signed(last.bestEv, 2)} />
+                  {last.round < game.settings.rounds ? (
+                    <StatRow label="Fair value now" value={fmt(last.fairAfter, 2)} hint={fairHint(last.action)} />
+                  ) : null}
+                </DetailCard>
+                <PrimaryButton
+                  label={game.history.length >= game.settings.rounds ? 'See results' : 'Next quote'}
+                  onPress={next}
+                />
+              </View>
+            ) : null}
+          </ScrollView>
+        </KeyboardRoom>
       </View>
     );
   }

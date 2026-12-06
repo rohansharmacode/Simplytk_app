@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeyboardRoom } from '@/components/keyboard-room';
 import { Text } from '@/components/text';
 import { cardShadow, Radius, Spacing, Tabular, toneColors, type Tone } from '@/constants/theme';
 import { usePalette, useScheme } from '@/hooks/use-palette';
@@ -71,27 +72,29 @@ export function Screen({
   const onScroll = Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true });
 
   const scroll = (
-    <Animated.ScrollView
-      style={{ flex: 1, backgroundColor: palette.background }}
-      contentContainerStyle={[styles.content, { paddingTop: topPad + Spacing.three, paddingBottom: BOTTOM_ROOM }]}
-      contentInsetAdjustmentBehavior="automatic"
-      keyboardShouldPersistTaps="handled"
-      // The AI tools' answer boxes stay above the keyboard on iOS.
-      automaticallyAdjustKeyboardInsets
-      onScroll={underHeader ? undefined : onScroll}
-      scrollEventThrottle={16}
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl
-            refreshing={!!refreshing}
-            onRefresh={onRefresh}
-            tintColor={palette.textSecondary}
-            progressViewOffset={topPad}
-          />
-        ) : undefined
-      }>
-      {children}
-    </Animated.ScrollView>
+    <KeyboardRoom>
+      <Animated.ScrollView
+        style={{ flex: 1, backgroundColor: palette.background }}
+        contentContainerStyle={[styles.content, { paddingTop: topPad + Spacing.three, paddingBottom: BOTTOM_ROOM }]}
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        // The AI tools' answer boxes stay above the keyboard on iOS (KeyboardRoom does Android).
+        automaticallyAdjustKeyboardInsets
+        onScroll={underHeader ? undefined : onScroll}
+        scrollEventThrottle={16}
+        refreshControl={
+          onRefresh ? (
+            <RefreshControl
+              refreshing={!!refreshing}
+              onRefresh={onRefresh}
+              tintColor={palette.textSecondary}
+              progressViewOffset={topPad}
+            />
+          ) : undefined
+        }>
+        {children}
+      </Animated.ScrollView>
+    </KeyboardRoom>
   );
 
   // The navigation bar only follows a scroll view that is the screen's own root view: wrapped
