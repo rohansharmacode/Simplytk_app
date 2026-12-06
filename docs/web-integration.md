@@ -52,7 +52,8 @@ The notification payload's `data`:
 - `url`: a simplytk.com URL or path, used when there is no `jobId`. `/internship-tracker`
   opens the Tracker, `/openings/<slug>` the opening, `/daily` the Daily Challenge,
   `/oa-leaderboard` and `/league` the Leaderboards, `/dashboard` Home,
-  `/dashboard/applications` My applications, `/pre-uni-tracker` the Tracker's pre-uni view,
+  `/dashboard/applications` My applications, `/pre-uni-tracker` the Pre-uni tracker screen
+  (no longer a view of the Tracker tab),
   `/expected-openings` Opening soon, `/1v1` and `/1v1/<code>` the 1v1 screens,
   `/interview-course` the course (`?track=<id>` opens it on that track), `/deck` the new openings
   deck, and `/live`, `/opportunities`, `/progress`, `/oa-prep`, `/cv-rater`, `/cv-template`,
@@ -68,7 +69,8 @@ The notification payload's `data`:
   screens under the Universities hub, and the question bank and timed sets keep the `module`,
   `topic` and `set` in the link. `/learn` (with `?track=`), `/learn/lesson/<id>`,
   `/learn/review/<track>`, `/flashcards`, `/a-level-computer-science-flashcards`,
-  `/periodic-table` and `/physics-equations` open the Academics screens;
+  `/periodic-table` and `/physics-equations` open the Academics screens, and `/tmua-logic` opens
+  the TMUA Logic and Proof drill with its query (`focus` and `exam`) kept;
   `/flashcards/shared/<id>` stays a web page. Native drills open their drill, and any other page
   opens in a web view. A link to another site opens the Tracker.
 

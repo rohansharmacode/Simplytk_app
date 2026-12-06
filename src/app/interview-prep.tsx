@@ -47,7 +47,7 @@ const MORE_PREP: { path: string; title: string; subtitle: string; icon: Icon }[]
     icon: { ios: 'books.vertical.fill', android: 'menu_book' },
   },
   { path: '/practice', title: 'Practice Questions', subtitle: 'Quick-fire drills', icon: { ios: 'checklist', android: 'checklist' } },
-  { path: '/mock-interview', title: 'HireVue Prep', subtitle: 'The recorded round', icon: { ios: 'video.fill', android: 'videocam' } },
+  { path: '/mock-interview', title: 'HireVue Prep', subtitle: 'A timed HireVue-style round', icon: { ios: 'timer', android: 'timer' } },
   { path: '/quant-interview', title: 'Quant Interviewer', subtitle: 'Trading', icon: { ios: 'function', android: 'calculate' } },
   {
     path: '/ai-interviewer',
@@ -104,7 +104,7 @@ export default function InterviewPrepScreen() {
           Pick the firm you applied to and practise the fit, behavioural and HireVue-style questions it asks. Each answer
           is marked out of 10 with what to fix.
         </Text>
-        <Button variant="onHero" label="Rehearse the recorded round" onPress={() => openSitePath('/mock-interview', 'HireVue Prep')} />
+        <Button variant="onHero" label="Rehearse a timed round" onPress={() => openSitePath('/mock-interview', 'HireVue Prep')} />
       </Hero>
 
       <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: '/interview-prep', title: 'Firm Prep' }} />

@@ -15,6 +15,7 @@ import {
   STANDARD_TIMING,
   summariseRounds,
   timingFor,
+  TYPED_PACE,
   withMark,
   withUnmarked,
 } from '@/lib/mock-interview';
@@ -93,6 +94,19 @@ describe('mock interview', () => {
     expect(analyseDelivery('', 10, 120).notes).toEqual(['Nothing was captured. Type or dictate your answer and try again.']);
     expect(analyseDelivery('word '.repeat(300), 119, 120).notes[0]).toMatch(/^You ran to the cap/);
     expect(analyseDelivery('likely likeable', 60, 120).fillers.count).toBe(0);
+  });
+
+  it('says nothing about speech when the answer reads as typed', () => {
+    const typed = analyseDelivery('so we basically rebuilt the rota and um it worked '.repeat(4), 90, 120);
+    expect(typed.wordsPerMinute).toBeLessThan(TYPED_PACE);
+    expect(typed.notes.some((n) => /words a minute|pause|listening|camera|silence|viewer/.test(n))).toBe(false);
+    expect(typed.notes).toContain('8 filler words ("um" 4, "basically" 4). Cut them: each one dilutes the example.');
+
+    const clean = analyseDelivery('we rebuilt the rota with the team and cut the wait by a third '.repeat(3), 60, 120);
+    expect(clean.notes).toEqual(['Length and fluency read well. Now the content is what counts.']);
+
+    const slowSpoken = analyseDelivery('word '.repeat(95), 60, 120);
+    expect(slowSpoken.notes[0]).toMatch(/^95 words a minute is slow/);
   });
 
   it('keeps marks and unmarked answers in the set', () => {
