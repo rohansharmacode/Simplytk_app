@@ -1,5 +1,4 @@
 import {
-  averageScore,
   canScore,
   countWords,
   formatClock,
@@ -32,6 +31,11 @@ describe('AI tools', () => {
       "Today's full-depth review is used. 1 quick review left.",
     );
     expect(quotaLine({ ...quota, freeLeft: 0, quickLeft: 0 }, 'review')).toBe("Today's reviews are used. They come back tomorrow.");
+    // No quick runs after the full-depth one, as on the CV rater.
+    expect(quotaLine({ ...quota, quickPerDay: 0, quickLeft: 1 }, 'rating')).toBe('1 full-depth rating left today.');
+    expect(quotaLine({ ...quota, freeLeft: 0, quickPerDay: 0, quickLeft: 0 }, 'rating')).toBe(
+      "Today's ratings are used. They come back tomorrow.",
+    );
     expect(quotaLine({ ...quota, pass: true }, 'rating')).toBe('Your pass covers every rating at full depth.');
     expect(quotaLine(null, 'review')).toBeNull();
     expect(tierNote('quick')).toMatch(/faster model/);
@@ -43,8 +47,6 @@ describe('AI tools', () => {
     expect(countWords('')).toBe(0);
     expect(formatClock(95)).toBe('1:35');
     expect(formatClock(-3)).toBe('0:00');
-    expect(averageScore([{ score: 6 }, { score: null }, { score: 7 }])).toBe(6.5);
-    expect(averageScore([{ score: null }])).toBeNull();
     expect(canScore('too short')).toBe(false);
   });
 

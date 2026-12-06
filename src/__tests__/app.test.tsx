@@ -865,7 +865,7 @@ describe('AI tools', () => {
   it('rates a CV picked from Files', async () => {
     await launch('/cv-rater');
     await press('Choose your CV');
-    await type('Role you’re targeting', 'Spring week');
+    await type('Role', 'Spring week');
     await press('Rate my CV');
     expect(SiteApi.rateCv).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'cv.pdf', targetRole: 'Spring week' }));
     expect(screen.getByText('Add numbers.')).toBeTruthy();
@@ -873,11 +873,11 @@ describe('AI tools', () => {
 
   it('drafts a cover letter from a rated CV', async () => {
     await launch('/cover-letter');
-    await type('Employer', 'Deloitte');
+    await type('Firm', 'Deloitte');
     await type('Role', 'Audit intern');
     await press('Write my draft');
     expect(SiteApi.draftLetter).toHaveBeenCalledWith(expect.objectContaining({ company: 'Deloitte', cvRatingId: 'r1' }));
-    expect(screen.getByText('Dear Hiring Team, ...')).toBeTruthy();
+    expect(screen.getByDisplayValue('Dear Hiring Team, ...')).toBeTruthy();
   });
 
   it('loads the saved statement and reviews it', async () => {

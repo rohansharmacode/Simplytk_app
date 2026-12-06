@@ -20,7 +20,7 @@ export class SiteApiMissing extends Error {
  * A current access token. Coming back to the app after an hour, screens ask for data before
  * the auto-refresh has run, so an expired token is refreshed first rather than sent.
  */
-async function accessToken(): Promise<string | undefined> {
+export async function accessToken(): Promise<string | undefined> {
   const cached = getSession();
   if (!cached) return undefined;
   const expiresAt = (cached.expires_at ?? 0) * 1000;
@@ -33,7 +33,7 @@ async function accessToken(): Promise<string | undefined> {
   }
 }
 
-async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const token = await accessToken();
   const response = await fetch(`${SITE_ORIGIN}${path}`, {
     method,
@@ -302,6 +302,8 @@ export type CourseModuleSummary = {
   objectives: string[];
   drills: CourseDrill[];
   questionCount: number;
+  /** The module's question ids, to count progress from the progress rows. */
+  questionIds?: string[];
 };
 
 export type CourseTrack = { id: string; label: string; description: string; modules: CourseModuleSummary[] };
@@ -342,7 +344,13 @@ export type AnswerFeedback = { score: number; verdict: string; feedback: string[
 export type FollowUp = { question: string; why: string };
 
 export const getInterviewPrep = () =>
-  call<{ programmes: Option[]; sectors: Option[]; bank: Record<string, BankQuestion[]> }>('GET', '/api/app/interview-prep');
+  call<{
+    programmes: Option[];
+    sectors: Option[];
+    /** The bank's categories, in order. Older site builds leave it out. */
+    categories?: Option[];
+    bank: Record<string, BankQuestion[]>;
+  }>('GET', '/api/app/interview-prep');
 export const prepQuestions = (company: string, programme: string, sector: string) =>
   call<PrepQuestion[]>('POST', '/api/app/interview-prep', { action: 'questions', company, programme, sector });
 export const scoreAnswer = (company: string, question: string, answer: string) =>
@@ -350,6 +358,14 @@ export const scoreAnswer = (company: string, question: string, answer: string) =
 export const followUp = (company: string, question: string, answer: string) =>
   call<FollowUp>('POST', '/api/app/interview-prep', { action: 'follow-up', company, question, answer });
 
+/** Pace, length and fillers of one spoken answer, worked out on the phone (src/lib/mock-interview.ts). */
+export type DeliveryAnalysis = {
+  words: number;
+  seconds: number;
+  wordsPerMinute: number;
+  fillers: { count: number; perMinute: number; top: { word: string; count: number }[] };
+  notes: string[];
+};
 export type MockRound = {
   question: string;
   whatTheyTest: string;
@@ -358,7 +374,8 @@ export type MockRound = {
   score: number | null;
   verdict: string | null;
   feedback: string[];
-  delivery: null;
+  /** Shown on the day; the site stores null. */
+  delivery: DeliveryAnalysis | null;
   followUp: { question: string; transcript: string; score: number | null; verdict: string | null } | null;
 };
 export type SavedMockInterview = {
@@ -366,39 +383,158 @@ export type SavedMockInterview = {
   company: string | null;
   sector: string | null;
   programme: string | null;
+  /** Run on extended time. Older site builds leave it out. */
+  extended?: boolean;
   averageScore: number | null;
   rounds: MockRound[];
   createdAt: string;
 };
 export const getMockInterviews = () => call<{ pass: boolean; sessions: SavedMockInterview[] }>('GET', '/api/app/mock-interviews');
-export const saveMockInterview = (interview: { company: string; sector: string; programme: string; rounds: MockRound[] }) =>
-  call<{ saved: boolean }>('POST', '/api/app/mock-interviews', interview);
+export const saveMockInterview = (interview: {
+  company: string;
+  sector: string;
+  programme: string;
+  extended: boolean;
+  rounds: MockRound[];
+}) => call<{ saved: boolean }>('POST', '/api/app/mock-interviews', interview);
 
 // The CV rater.
-export type CvHistoryPoint = { id: string; score: number; targetRole: string; fileName: string; createdAt: string; againstAdvert: boolean };
+/** A past rating as the progress card compares it: the headline and each category's mark. */
+export type CvHistoryPoint = {
+  id: string;
+  score: number;
+  targetRole: string;
+  fileName: string;
+  createdAt: string;
+  againstAdvert: boolean;
+  /** The rubric it was scored on. Two points on different versions are not comparable. */
+  rubricVersion?: number;
+  categories?: { name: string; score: number }[];
+};
+export type CvCategory = {
+  name: string;
+  score: number;
+  comment: string;
+  /** Ours, not the model's: why a held top mark is not 10 out of 10. */
+  note?: string;
+};
+export type CvJobMatch = { met: string[]; missing: string[] };
 export type CvRating = {
   ratingId: string | null;
   score: number;
-  categories: { name: string; score: number; comment: string }[];
+  categories: CvCategory[];
   strengths: string[];
   improvements: string[];
   bulletRewrites: { original: string; improved: string; why: string }[];
   atsChecks: { name: string; passed: boolean; detail: string }[];
-  jobMatch: { met: string[]; missing: string[] } | null;
+  jobMatch: CvJobMatch | null;
+  /** False when scored against a pasted advert: shown, never on the leaderboard. */
   ranked: boolean;
   previousBest: number | null;
   percentile: number;
   rank: number;
+  totalRated?: number;
+  /** Students rated on the current scale, which the rank and percentile compare against. */
   totalStudents: number;
   tier?: AiTier;
+  /** A saved rating made on an older, easier scale and not re-scored: no rank, nothing to share. */
+  earlierScale?: boolean;
+  /** A saved rating's score on the older scale, when it has since been re-scored. */
+  rescoredFrom?: number | null;
+};
+/** A rating reopened from the locker: the same feedback, with what it was rated for. */
+export type SavedCvRating = CvRating & {
+  id: string;
+  fileName: string;
+  targetRole: string;
+  sector: string;
+  targetCompany: string | null;
+  createdAt: string;
+  hasFile: boolean;
+};
+export type CvLockerEntry = {
+  id: string;
+  fileName: string;
+  score: number;
+  targetRole: string;
+  createdAt: string;
+  /** False when the upload failed: the feedback is there but there is no file. */
+  hasFile: boolean;
+  earlierScale: boolean;
 };
 export type UploadedFile = { fileName: string; fileBase64: string };
+export type CvRater = {
+  quota: AiQuota;
+  history: CvHistoryPoint[];
+  sectors: Option[];
+  username: string | null;
+  /** Newest first. Older site builds leave these out. */
+  locker?: CvLockerEntry[];
+  rubricVersion?: number;
+};
 
-export const getCvRater = () =>
-  call<{ quota: AiQuota; history: CvHistoryPoint[]; sectors: Option[]; username: string | null }>('GET', '/api/app/cv-rater');
+export type BoardPeriod = 'month' | 'all';
+/** A row of the CV rater's and the cover letter tool's players boards. */
+export type ScoreBoardEntry = {
+  rank: number;
+  score: number;
+  sector: string;
+  username: string | null;
+  isYou: boolean;
+  university: string | null;
+  linkedin: string | null;
+};
+export type ScoreStanding = { rank: number; score: number; username: string | null };
+export type UniBoardEntry = { rank: number; university: string; points: number; members: number; isYours: boolean };
+export type UniBoard = { entries: UniBoardEntry[]; yourUniversity: string | null };
+export type CvBoards = {
+  period: BoardPeriod;
+  board: {
+    entries: ScoreBoardEntry[];
+    /** The places around yours when you rank below the board. Empty when you are on it. */
+    near: ScoreBoardEntry[];
+    yourBest: number | null;
+    totalRated: number;
+    totalStudents: number;
+    you: ScoreStanding | null;
+  };
+  universities: UniBoard;
+};
+
+export type FeedbackVerdict = 'too_high' | 'about_right' | 'too_low';
+export type CriterionFlag = 'too_high' | 'too_low';
+export type CvRatingFeedback = {
+  verdict: FeedbackVerdict;
+  criteria: Record<string, CriterionFlag>;
+  comment: string;
+  status: 'open' | 'agreed' | 'labelled' | 'dismissed';
+};
+export type CvFeedbackState = {
+  feedback: CvRatingFeedback | null;
+  criteria: Option[];
+  verdicts: { key: FeedbackVerdict; label: string }[];
+};
+
+const CV_RATER = '/api/app/cv-rater';
+
+export const getCvRater = () => call<CvRater>('GET', CV_RATER);
 export const rateCv = (
   input: UploadedFile & { targetRole: string; sector: string; targetCompany: string; jobDescription: string; username: string },
-) => call<CvRating>('POST', '/api/app/cv-rater', input);
+) => call<CvRating>('POST', CV_RATER, input);
+export const getCvBoards = (period: BoardPeriod) => call<CvBoards>('GET', `${CV_RATER}?board=${period}`);
+export const getSavedCvRating = (id: string) => call<SavedCvRating>('GET', `${CV_RATER}?review=${encodeURIComponent(id)}`);
+export const getCvRatingFeedback = (ratingId: string) =>
+  call<CvFeedbackState>('GET', `${CV_RATER}?feedback=${encodeURIComponent(ratingId)}`);
+export const sendCvRatingFeedback = (input: {
+  ratingId: string;
+  verdict: FeedbackVerdict;
+  criteria: Record<string, CriterionFlag>;
+  comment: string;
+}) => call<CvRatingFeedback>('POST', CV_RATER, { action: 'feedback', ...input });
+/** A link to the stored file, good for ten minutes. */
+export const getCvFileUrl = (id: string) => call<{ url: string }>('POST', CV_RATER, { action: 'download', id });
+/** Deletes the file, its feedback and its score for good. */
+export const deleteCvRating = (id: string) => call<{ ok: true }>('POST', CV_RATER, { action: 'delete', id });
 
 // The cover letter tool.
 export type LetterTarget = { company: string; role: string; sector: string; level: string; jobDescription: string };
@@ -408,9 +544,14 @@ export type LetterReview = {
   score: number;
   verdict: string;
   wordCount: number;
+  /** The keys it was scored as; older site builds leave them out. */
+  sector?: string;
+  level?: string;
   categories: { key: string; name: string; score: number; comment: string }[];
   checks: { name: string; passed: boolean; detail: string }[];
   cliches: { phrase: string; kind: 'cliche' | 'ai'; fix: string }[];
+  /** Objective faults that cost points, each with why it applied. */
+  deductions?: { key: string; points: number; detail: string }[];
   flags: string[];
   genericLines: string[];
   rewrites: { original: string; improved: string; why: string }[];
@@ -420,19 +561,51 @@ export type LetterReview = {
   totalReviewed: number;
   tier?: AiTier;
 };
+/** The form the site keeps for the caller between visits, on any device. */
+export type LetterWorkingDraft = LetterTarget & { notes: string; letter: string; updatedAt: string };
+export type LetterLockerEntry = {
+  id: string;
+  kind: 'draft' | 'review';
+  company: string;
+  role: string;
+  sector: string;
+  score: number | null;
+  createdAt: string;
+};
+export type SavedLetter = LetterLockerEntry & { letter: string; review: LetterReview | null };
+/** The word band a strong letter sits in for one sector. */
+export type LengthBand = { hardMin: number; min: number; ideal: number; max: number; hardMax: number };
+/** A stock phrase, its pattern sent as a regular expression's source and flags. */
+export type ClicheRule = { pattern: string; flags: string; phrase: string; kind: 'cliche' | 'ai'; fix: string };
+export type CoverLetterTool = {
+  quota: { drafts: AiQuota; reviews: AiQuota };
+  sectors: Option[];
+  levels: Option[];
+  cvs: SavedCv[];
+  username: string | null;
+  /** Older site builds leave these out. */
+  draft?: LetterWorkingDraft | null;
+  locker?: LetterLockerEntry[];
+  lengthBands?: Record<string, LengthBand>;
+  cliches?: ClicheRule[];
+};
+export type LetterBoards = {
+  period: BoardPeriod;
+  board: { entries: ScoreBoardEntry[]; yourBest: number | null; totalReviewed: number; you: ScoreStanding | null };
+  universities: UniBoard;
+};
 
-export const getCoverLetter = () =>
-  call<{
-    quota: { drafts: AiQuota; reviews: AiQuota };
-    sectors: Option[];
-    levels: Option[];
-    cvs: SavedCv[];
-    username: string | null;
-  }>('GET', '/api/app/cover-letter');
+const COVER_LETTER = '/api/app/cover-letter';
+
+export const getCoverLetter = () => call<CoverLetterTool>('GET', COVER_LETTER);
 export const draftLetter = (input: LetterTarget & { notes: string } & ({ cvRatingId: string } | UploadedFile)) =>
-  call<LetterDraft>('POST', '/api/app/cover-letter', { action: 'draft', ...input });
+  call<LetterDraft>('POST', COVER_LETTER, { action: 'draft', ...input });
 export const reviewLetter = (input: LetterTarget & { letter: string; username: string }) =>
-  call<LetterReview>('POST', '/api/app/cover-letter', { action: 'review', ...input });
+  call<LetterReview>('POST', COVER_LETTER, { action: 'review', ...input });
+export const saveLetterDraft = (input: LetterTarget & { notes: string; letter: string }) =>
+  call<{ ok: true }>('POST', COVER_LETTER, { action: 'save', ...input });
+export const getSavedLetter = (id: string) => call<SavedLetter>('GET', `${COVER_LETTER}?entry=${encodeURIComponent(id)}`);
+export const getLetterBoards = (period: BoardPeriod) => call<LetterBoards>('GET', `${COVER_LETTER}?board=${period}`);
 
 // The personal statement builder.
 export type PsDraft = { course: string; universities: string; answers: string[]; updatedAt: string };
