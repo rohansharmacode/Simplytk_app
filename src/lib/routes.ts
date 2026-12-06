@@ -39,6 +39,20 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/dashboard/friends', '/friends'],
   ['/dashboard/settings', '/account'],
   ['/delete-account', '/account'],
+  // Health & Fitness and Self-improvement: native screens of the same name.
+  ['/health-fitness', '/health-fitness'],
+  ['/body-fat-calculator', '/body-fat-calculator'],
+  ['/tdee-calculator', '/tdee-calculator'],
+  ['/one-rep-max', '/one-rep-max'],
+  ['/plate-calculator', '/plate-calculator'],
+  ['/cut-or-bulk', '/cut-or-bulk'],
+  ['/lift-log', '/lift-log'],
+  ['/strength-score', '/strength-score'],
+  ['/self-improvement', '/self-improvement'],
+  ['/habit-tracker', '/habit-tracker'],
+  ['/diary', '/diary'],
+  ['/stacks', '/stacks'],
+  ['/focus', '/focus'],
 ];
 
 /**
@@ -81,6 +95,20 @@ const APP_ROUTES = [
   '/friends',
   '/account',
   '/new-post',
+  // Health & Fitness and Self-improvement.
+  '/health-fitness',
+  '/body-fat-calculator',
+  '/tdee-calculator',
+  '/one-rep-max',
+  '/plate-calculator',
+  '/cut-or-bulk',
+  '/lift-log',
+  '/strength-score',
+  '/self-improvement',
+  '/habit-tracker',
+  '/diary',
+  '/stacks',
+  '/focus',
 ];
 
 /** A community post's id, as in simplytk.com/community/<id>. */

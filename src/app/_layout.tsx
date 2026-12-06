@@ -134,6 +134,20 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          {/* Health & Fitness and Self-improvement */}
+          <Stack.Screen name="health-fitness" options={{ title: '' }} />
+          <Stack.Screen name="body-fat-calculator" options={{ title: '' }} />
+          <Stack.Screen name="tdee-calculator" options={{ title: '' }} />
+          <Stack.Screen name="one-rep-max" options={{ title: '' }} />
+          <Stack.Screen name="plate-calculator" options={{ title: '' }} />
+          <Stack.Screen name="cut-or-bulk" options={{ title: '' }} />
+          <Stack.Screen name="lift-log" options={{ title: '' }} />
+          <Stack.Screen name="strength-score" options={{ title: '' }} />
+          <Stack.Screen name="self-improvement" options={{ title: '' }} />
+          <Stack.Screen name="habit-tracker" options={{ title: '' }} />
+          <Stack.Screen name="diary" options={{ title: '' }} />
+          <Stack.Screen name="stacks" options={{ title: '' }} />
+          <Stack.Screen name="focus" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>
