@@ -129,6 +129,13 @@ describe('filters', () => {
     expect(filterResources(resources, { category: 'fitness', tags: [] }).map((r) => r.id)).toEqual(['gym', 'food']);
   });
 
+  it("ignores another tab's filters", () => {
+    const set = { subject: 'Biology', board: 'AQA', tags: ['habits'] };
+    expect(filterResources(resources, { category: 'careers', ...set }).map((r) => r.id)).toEqual(['cv']);
+    expect(filterResources(resources, { category: 'fitness', ...set }).map((r) => r.id)).toEqual(['food']);
+    expect(filterResources(resources, { category: 'alevel', ...set }).map((r) => r.id)).toEqual(['bio-aqa']);
+  });
+
   it('goes back to All when every tag is ticked', () => {
     expect(toggleTag([], 'training')).toEqual(['training']);
     expect(toggleTag(['training'], 'training')).toEqual([]);

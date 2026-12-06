@@ -124,11 +124,9 @@ export default function ResourcesScreen() {
         <LoadState loaded={data !== undefined} error={error} missing={missing} retry={() => void reload()} web={WEB} />
 
         {data === undefined ? null : shown.length === 0 ? (
+          // The site's own empty lines (a fitness tag filter is not a subject or board).
           tab === 'careers' ? null : (
-            <Empty
-              title={inTab.length === 0 ? 'Coming soon' : 'Nothing for that filter yet'}
-              body={inTab.length === 0 ? 'New downloads are added here as they’re written.' : 'Try another subject or board.'}
-            />
+            <Empty title={tab === 'fitness' ? 'Guides coming soon' : 'Nothing for that filter yet'} />
           )
         ) : (
           shown.map((resource) => (

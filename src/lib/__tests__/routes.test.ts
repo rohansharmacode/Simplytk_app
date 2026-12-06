@@ -1,5 +1,5 @@
 import { GUIDES } from '../guides';
-import { hrefForIncomingUrl, hrefForNotificationData, hrefForSitePath } from '../routes';
+import { hrefForIncomingUrl, hrefForNotificationData, hrefForSitePath, sellsSomething } from '../routes';
 
 const page = (path: string) => `/page?path=${encodeURIComponent(path)}`;
 const ID = '0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b';
@@ -40,6 +40,15 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/terms')).toBe('/terms');
     expect(hrefForIncomingUrl(`simplytk://guides/${slug}`)).toBe(`/guides/${slug}`);
     expect(hrefForIncomingUrl('simplytk://playbook')).toBe('/playbook');
+  });
+
+  it('knows which pages sell something', () => {
+    expect(sellsSomething('/spring-week-playbook')).toBe(true);
+    expect(sellsSomething('/spring-week-playbook/?ref=guide')).toBe(true);
+    expect(sellsSomething('efds-playbook')).toBe(true);
+    expect(sellsSomething('/pricing#plans')).toBe(true);
+    expect(sellsSomething('/spring-week-playbook/free')).toBe(false);
+    expect(sellsSomething('/guides/what-is-a-spring-week')).toBe(false);
   });
 
   it('opens the community, clans, friends, profiles and settings natively', () => {

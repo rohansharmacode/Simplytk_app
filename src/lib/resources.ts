@@ -123,14 +123,20 @@ export type ResourceFilter = {
   tags?: readonly string[];
 };
 
-/** The resources one tab shows, with its filters applied, in the site's order. */
+/**
+ * The resources one tab shows, with its filters applied, in the site's order. Each tab has its
+ * own filters, as on the site: a subject picked on A-Level notes never empties Fitness.
+ */
 export function filterResources(resources: Resource[], filter: ResourceFilter): Resource[] {
-  const tags = filter.tags ?? [];
+  const alevel = filter.category === 'alevel';
+  const subject = alevel ? filter.subject : null;
+  const board = alevel ? filter.board : null;
+  const tags = filter.category === 'fitness' ? (filter.tags ?? []) : [];
   return resources.filter(
     (r) =>
       r.category === filter.category &&
-      (!filter.subject || r.subject === filter.subject) &&
-      (!filter.board || r.examBoard === filter.board) &&
+      (!subject || r.subject === subject) &&
+      (!board || r.examBoard === board) &&
       (tags.length === 0 || r.tags.some((tag) => tags.includes(tag))),
   );
 }

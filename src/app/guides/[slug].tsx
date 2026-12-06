@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { ArticleBody } from '@/components/article';
 import { OpeningCard } from '@/components/opening-card';
@@ -10,6 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { formatGuideDate, guideBySlug, type Guide } from '@/lib/guides';
+import { sellsSomething } from '@/lib/routes';
 import { hideSplash } from '@/lib/splash';
 import { DEFAULT_FILTERS } from '@/lib/tracker/openings';
 import { fetchOpenings, type Opening } from '@/lib/tracker/queries';
@@ -57,15 +58,18 @@ export default function GuideScreen() {
       <View style={styles.section}>
         <SectionHeader title="Where to go next" />
         <Group>
-          {guide.related.map((link) => (
-            <Row
-              key={link.path}
-              icon={{ ios: 'arrow.right.circle.fill', android: 'arrow_circle_right' }}
-              title={link.label}
-              chevron
-              onPress={() => openSitePath(link.path, link.label)}
-            />
-          ))}
+          {/* The iOS app sells nothing, so a link to the paid playbook's sales page stays out. */}
+          {guide.related
+            .filter((link) => !(Platform.OS === 'ios' && sellsSomething(link.path)))
+            .map((link) => (
+              <Row
+                key={link.path}
+                icon={{ ios: 'arrow.right.circle.fill', android: 'arrow_circle_right' }}
+                title={link.label}
+                chevron
+                onPress={() => openSitePath(link.path, link.label)}
+              />
+            ))}
         </Group>
       </View>
     </Screen>

@@ -1,5 +1,6 @@
 import { allText, PRICE_PATTERN } from '@/lib/article';
 import { formatGuideDate, GUIDE_GROUPS, guideBySlug, GUIDES, guidesInGroup } from '@/lib/guides';
+import { sellsSomething } from '@/lib/routes';
 
 /** The slugs of GUIDES in src/lib/guides.ts on the website, in its order. */
 const SITE_SLUGS = [
@@ -63,6 +64,13 @@ describe('guides', () => {
     for (const guide of GUIDES) {
       for (const link of guide.related) expect(link.path).toMatch(/^\//);
       if (guide.live) expect(guide.live.path).toMatch(/^\//);
+    }
+  });
+
+  it('links to a page that sells only from Where to go next, which iOS filters', () => {
+    for (const guide of GUIDES) {
+      const inline = JSON.stringify([guide.blocks, guide.faq]).match(/"path":"[^"]+"/g) ?? [];
+      for (const match of inline) expect(sellsSomething(match.slice(8, -1))).toBe(false);
     }
   });
 

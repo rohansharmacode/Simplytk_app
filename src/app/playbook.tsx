@@ -1,3 +1,4 @@
+import { useFocusEffect } from 'expo-router';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { useCallback, useContext, useRef, type ComponentRef } from 'react';
 import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
@@ -8,6 +9,7 @@ import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import type { Block } from '@/lib/article';
 import { FREE_EDITION, PLAYBOOK_TITLE, type PlaybookChapter } from '@/lib/playbook/free-edition';
+import { hideSplash } from '@/lib/splash';
 
 /**
  * The free edition of the Spring Week Playbook as one scrolling page: a contents list that
@@ -19,6 +21,8 @@ export default function PlaybookScreen() {
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const offsets = useRef<Record<string, number>>({});
+
+  useFocusEffect(hideSplash);
 
   const jumpTo = useCallback(
     (id: string) => {
@@ -57,7 +61,6 @@ export default function PlaybookScreen() {
           }}
         />
       ))}
-
     </ScrollView>
   );
 }

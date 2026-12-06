@@ -37,6 +37,10 @@ describe('legal pages', () => {
         for (const line of text) expect(line).not.toMatch(PRICE_PATTERN);
       });
 
+      it('points nowhere to buy', () => {
+        for (const line of text) expect(line).not.toMatch(/checkout on simplytk|buy (it|them|access) on/i);
+      });
+
       it("keeps the site's wording", () => {
         const all = text.join('\n');
         for (const sample of SAMPLES[name]) expect(all).toContain(sample);

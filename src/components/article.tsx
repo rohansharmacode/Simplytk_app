@@ -79,6 +79,9 @@ function ArticleBlock({ block }: { block: Block }) {
   }
 }
 
+/** The browser sheet only opens web links; a mailto: link goes to the mail app. */
+const outsideAction = (url: string) => (/^https?:/i.test(url) ? 'browser' : 'system');
+
 /** A paragraph with bold runs and links. */
 function Rich({ text, style }: { text: Inline; style: React.ComponentProps<typeof Text>['style'] }) {
   const palette = usePalette();
@@ -100,7 +103,7 @@ function Rich({ text, style }: { text: Inline; style: React.ComponentProps<typeo
             key={index}
             accessibilityRole="link"
             style={[styles.link, { color: palette.tint }, span.bold && styles.bold]}
-            onPress={() => (span.path ? openSitePath(span.path, span.text) : void openOutside(span.url!, 'browser'))}>
+            onPress={() => (span.path ? openSitePath(span.path, span.text) : void openOutside(span.url!, outsideAction(span.url!)))}>
             {span.text}
           </Text>
         );

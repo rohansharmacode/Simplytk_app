@@ -149,6 +149,14 @@ function nativeHrefFor(pathname: string): string | null {
   return best ? best[1] : null;
 }
 
+/** Site pages that sell something (the paid playbooks, plans). The iOS app links to none. */
+const SELLING_PAGES = ['/spring-week-playbook', '/efds-playbook', '/pricing'];
+
+/** Whether a simplytk.com path is a page that sells something. */
+export function sellsSomething(path: string): boolean {
+  return SELLING_PAGES.includes(pathnameOf(path.startsWith('/') ? path : `/${path}`).replace(/\/+$/, '') || '/');
+}
+
 /**
  * App href that shows a simplytk.com path: a native screen or drill if the app has one,
  * else the page in a web view.

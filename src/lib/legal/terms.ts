@@ -2,13 +2,13 @@ import type { Block, Span } from '@/lib/article';
 
 /**
  * The website's Terms of Service (simplytk.com/terms), word for word and in the site's order,
- * with the site's constants written out. The iOS app shows no prices, so each product price
- * reads as "the price shown at checkout on simplytk.com" and the liability cap is written in
- * words. Keep it in step with src/routes/terms.tsx on the site when that page changes.
+ * with the site's constants written out. The iOS app shows no prices and points nowhere to
+ * buy, so each product price reads as "the price shown at checkout" and the liability cap is
+ * written in words. Keep it in step with src/routes/terms.tsx on the site when that page changes.
  */
 
 const EMAIL: Span = { text: 'simplytk.business@gmail.com', url: 'mailto:simplytk.business@gmail.com' };
-const AT_CHECKOUT = 'the price shown at checkout on simplytk.com';
+const AT_CHECKOUT = 'the price shown at checkout';
 
 function lead(label: string, rest: string): Span[] {
   return [{ text: label, bold: true }, ` ${rest}`];
