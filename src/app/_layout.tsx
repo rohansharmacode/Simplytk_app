@@ -134,6 +134,20 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          <Stack.Screen name="written-answers" options={{ title: '' }} />
+          <Stack.Screen name="outreach" options={{ title: '' }} />
+          <Stack.Screen name="likely-questions/index" options={{ title: '' }} />
+          <Stack.Screen name="likely-questions/[id]" options={{ title: '' }} />
+          <Stack.Screen name="ai-interviewer" options={{ title: '' }} />
+          <Stack.Screen name="quant-interview" options={{ title: '' }} />
+          <Stack.Screen name="case-prep" options={{ title: '' }} />
+          <Stack.Screen name="case-interview" options={{ title: '' }} />
+          <Stack.Screen name="case-structure" options={{ title: '' }} />
+          <Stack.Screen name="learn/index" options={{ title: '' }} />
+          <Stack.Screen name="cv-template" options={{ title: '' }} />
+          <Stack.Screen name="cv-rating" options={{ title: '' }} />
+          <Stack.Screen name="learn/lesson/[lessonId]" options={{ headerShown: false, gestureEnabled: false }} />
+          <Stack.Screen name="learn/review/[trackId]" options={{ headerShown: false, gestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>

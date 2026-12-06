@@ -30,6 +30,17 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/cover-letter', '/cover-letter'],
   ['/ps-builder', '/ps-builder'],
   ['/study-coach', '/study-coach'],
+  ['/written-answers', '/written-answers'],
+  ['/outreach', '/outreach'],
+  ['/dashboard/outreach', '/outreach?view=queue'],
+  ['/likely-questions', '/likely-questions'],
+  ['/ai-interviewer', '/ai-interviewer'],
+  ['/quant-interview', '/quant-interview'],
+  ['/case-prep', '/case-prep'],
+  ['/case-interview', '/case-interview'],
+  ['/case-structure', '/case-structure'],
+  ['/learn', '/learn'],
+  ['/cv-template', '/cv-template'],
   ['/daily', '/daily'],
   ['/deck', '/deck'],
   ['/oa-leaderboard', '/ranks'],
@@ -48,7 +59,7 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
 const WEB_UNDER_NATIVE = ['/dashboard/', '/community/'];
 
 /** Native sections that win over WEB_UNDER_NATIVE. */
-const NATIVE_UNDER_WEB = ['/dashboard/applications', '/dashboard/friends', '/dashboard/settings'];
+const NATIVE_UNDER_WEB = ['/dashboard/applications', '/dashboard/friends', '/dashboard/settings', '/dashboard/outreach'];
 
 /** Routes that exist in the app itself (src/app). */
 const APP_ROUTES = [
@@ -81,7 +92,24 @@ const APP_ROUTES = [
   '/friends',
   '/account',
   '/new-post',
+  '/written-answers',
+  '/outreach',
+  '/likely-questions',
+  '/ai-interviewer',
+  '/quant-interview',
+  '/case-prep',
+  '/case-interview',
+  '/case-structure',
+  '/learn',
+  '/cv-template',
+  '/cv-rating',
 ];
+
+/** A Learn lesson or review, as in simplytk.com/learn/lesson/<id>. */
+const LEARN_PAGE = /^\/learn\/(lesson\/[a-z0-9-]+|review\/(ib|am|ficc|quant))$/i;
+
+/** Native screens that read the site link's query (a track, a firm, a view). */
+const KEEPS_QUERY = ['/interview-course', '/mock-interview', '/written-answers', '/outreach', '/learn'];
 
 /** A community post's id, as in simplytk.com/community/<id>. */
 const POST_ID = /^[0-9a-f-]{36}$/i;
@@ -95,6 +123,8 @@ function isAppRoute(pathname: string) {
   if (opening) return isOpeningId(opening[1]);
   if (/^\/duels\/[a-z0-9]{6,12}$/i.test(pathname)) return true;
   if (/^\/course\/[a-z0-9-]+$/i.test(pathname)) return true;
+  if (LEARN_PAGE.test(pathname)) return true;
+  if (/^\/likely-questions\/[0-9a-f-]{36}$/i.test(pathname)) return true;
   const post = /^\/post\/([^/]+)$/.exec(pathname);
   if (post) return POST_ID.test(post[1]);
   const profile = /^\/profile\/([^/]+)$/.exec(pathname);
@@ -120,6 +150,7 @@ function nativeHrefFor(pathname: string): string | null {
   if (post) return POST_ID.test(post[1]) ? `/post/${post[1].toLowerCase()}` : null;
   const profile = /^\/u\/([^/]+)$/.exec(pathname);
   if (profile) return USERNAME.test(profile[1]) ? `/profile/${profile[1]}` : null;
+  if (LEARN_PAGE.test(pathname)) return pathname;
   const native = NATIVE_UNDER_WEB.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (!native && WEB_UNDER_NATIVE.some((prefix) => pathname.startsWith(prefix))) return null;
   // Longest prefix wins, so /dashboard/applications beats /dashboard.
@@ -144,7 +175,13 @@ export function hrefForSitePath(path: string): string {
   // A clan invite link keeps its code.
   const join = pathname === '/clans' ? /[?&]join=([^&#]+)/.exec(sitePath) : null;
   if (join) return `/clans?join=${join[1]}`;
-  return nativeHrefFor(pathname) ?? `/page?path=${encodeURIComponent(sitePath)}`;
+  const native = nativeHrefFor(pathname);
+  if (native && KEEPS_QUERY.includes(pathname)) {
+    const query = /\?[^#]*/.exec(sitePath)?.[0] ?? '';
+    // /dashboard/outreach already carries its own query.
+    return query && !native.includes('?') ? native + query : native;
+  }
+  return native ?? `/page?path=${encodeURIComponent(sitePath)}`;
 }
 
 /**
