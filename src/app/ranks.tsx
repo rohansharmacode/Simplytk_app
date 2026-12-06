@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -19,7 +19,6 @@ import {
   type LeagueZone,
 } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
-import { openWebPage } from '@/lib/web-pages';
 
 type Which = 'daily' | 'universities' | 'league';
 
@@ -143,16 +142,9 @@ export default function RanksScreen() {
       {loaded.kind === 'error' ? <Text style={{ color: palette.danger }}>{loaded.message}</Text> : null}
       {loaded.kind === 'missing' ? (
         <Empty
-          title="See the leaderboards on the website"
-          body="The app can’t load them right now."
-          action={
-            <Button
-              label="Open the leaderboard"
-              onPress={() =>
-                which === 'league' ? openWebPage('/league', 'League') : openWebPage('/oa-leaderboard', 'Leaderboard')
-              }
-            />
-          }
+          title="The boards aren’t here yet"
+          body="The app can’t load them right now. Try again in a moment."
+          action={<Button label="Try again" onPress={() => void refresh()} />}
         />
       ) : null}
 
@@ -182,7 +174,7 @@ export default function RanksScreen() {
 
       {loaded.kind === 'league' ? <LeagueTable league={loaded.league} /> : null}
 
-      <Button variant="secondary" label="Challenge a friend 1v1" onPress={() => openWebPage('/1v1', '1v1 challenge')} />
+      <Button variant="secondary" label="Challenge a friend 1v1" onPress={() => router.push('/duels')} />
     </Screen>
   );
 }

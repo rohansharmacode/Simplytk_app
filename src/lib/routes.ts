@@ -39,6 +39,16 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/dashboard/friends', '/friends'],
   ['/dashboard/settings', '/account'],
   ['/delete-account', '/account'],
+  // The dashboard's tabs and the pages around Progress.
+  ['/dashboard/deadlines', '/deadlines'],
+  ['/dashboard/alerts', '/alerts'],
+  ['/dashboard/documents', '/documents'],
+  ['/dashboard/events', '/applications?kind=event'],
+  ['/dashboard/stats', '/my-stats'],
+  ['/stats', '/detection'],
+  ['/season', '/season'],
+  ['/rewards', '/rewards'],
+  ['/oa', '/oa-prep'],
 ];
 
 /**
@@ -48,7 +58,22 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
 const WEB_UNDER_NATIVE = ['/dashboard/', '/community/'];
 
 /** Native sections that win over WEB_UNDER_NATIVE. */
-const NATIVE_UNDER_WEB = ['/dashboard/applications', '/dashboard/friends', '/dashboard/settings'];
+const NATIVE_UNDER_WEB = [
+  '/dashboard/applications',
+  '/dashboard/friends',
+  '/dashboard/settings',
+  '/dashboard/deadlines',
+  '/dashboard/alerts',
+  '/dashboard/documents',
+  '/dashboard/events',
+  '/dashboard/stats',
+];
+
+/** Native screens that read the site page's query string as it is (?topic=, ?job=). */
+const KEEPS_QUERY: [pathname: string, href: string][] = [
+  ['/practice', '/practice'],
+  ['/track', '/track'],
+];
 
 /** Routes that exist in the app itself (src/app). */
 const APP_ROUTES = [
@@ -81,6 +106,15 @@ const APP_ROUTES = [
   '/friends',
   '/account',
   '/new-post',
+  '/deadlines',
+  '/alerts',
+  '/documents',
+  '/my-stats',
+  '/detection',
+  '/season',
+  '/rewards',
+  '/practice',
+  '/track',
 ];
 
 /** A community post's id, as in simplytk.com/community/<id>. */
@@ -144,6 +178,10 @@ export function hrefForSitePath(path: string): string {
   // A clan invite link keeps its code.
   const join = pathname === '/clans' ? /[?&]join=([^&#]+)/.exec(sitePath) : null;
   if (join) return `/clans?join=${join[1]}`;
+  // The overall board's clan view is the clans screen.
+  if (pathname === '/oa-leaderboard' && /[?&]view=clans(?:&|#|$)/.test(sitePath)) return '/clans';
+  const keeps = KEEPS_QUERY.find(([prefix]) => prefix === pathname);
+  if (keeps) return `${keeps[1]}${sitePath.slice(pathname.length).split('#', 1)[0]}`;
   return nativeHrefFor(pathname) ?? `/page?path=${encodeURIComponent(sitePath)}`;
 }
 

@@ -17,11 +17,20 @@ export function LoadState({
   error: string | null;
   missing: boolean;
   retry: () => void;
-  /** The website's page for the same thing. */
-  web: { path: string; title: string };
+  /** The website's page for the same thing. Left out where the app has nothing to hand over to. */
+  web?: { path: string; title: string };
 }) {
   if (loaded) return null;
-  if (missing) {
+  if (missing && !web) {
+    return (
+      <Empty
+        title="Not here yet"
+        body="The app can’t load this right now. Try again in a moment."
+        action={<Button variant="secondary" label="Try again" onPress={retry} />}
+      />
+    );
+  }
+  if (missing && web) {
     return (
       <Empty
         title="Coming to the app soon"

@@ -105,6 +105,13 @@ Among them: `/community` (the Community tab), `/community/<postId>` (the post; a
 `/clans` and `/clans?join=<code>` (Clans, with the invite looked up), `/dashboard/friends`
 (Friends), `/u/<username>` (the public profile), and `/dashboard/settings` and
 `/delete-account` (Account settings).
+The dashboard's tabs are native too: `/dashboard/deadlines` (Deadlines), `/dashboard/alerts`
+(Alerts), `/dashboard/documents` (Documents), `/dashboard/events` (Startups & events, the
+tracker's event rows), `/dashboard/stats` (Stats); and so are `/stats` (Detection),
+`/season` (the season report), `/rewards`, `/practice` and `/practice?topic=<topic>`,
+`/track?job=<id>` or `?company=<id>&key=<key>` (adds the opening, then My applications),
+`/oa` (OA prep) and `/oa-leaderboard?view=clans` (Clans). `/dashboard/outreach` stays a web
+page: its contacts are only readable by the website's server.
 
 ## 4. App Store review
 

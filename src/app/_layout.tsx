@@ -134,6 +134,16 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          {/* The dashboard's tabs and the pages around Progress. */}
+          <Stack.Screen name="deadlines" options={{ title: '' }} />
+          <Stack.Screen name="alerts" options={{ title: '' }} />
+          <Stack.Screen name="documents" options={{ title: '' }} />
+          <Stack.Screen name="my-stats" options={{ title: '' }} />
+          <Stack.Screen name="season" options={{ title: '' }} />
+          <Stack.Screen name="detection" options={{ title: '' }} />
+          <Stack.Screen name="rewards" options={{ title: '' }} />
+          <Stack.Screen name="practice" options={{ title: '' }} />
+          <Stack.Screen name="track" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>

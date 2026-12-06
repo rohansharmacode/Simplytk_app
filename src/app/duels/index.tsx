@@ -77,7 +77,7 @@ export default function DuelsScreen() {
         />
       </Hero>
 
-      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: '/1v1', title: '1v1 challenge' }} />
+      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} />
 
       {data ? (
         <>

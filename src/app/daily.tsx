@@ -10,7 +10,6 @@ import { usePalette } from '@/hooks/use-palette';
 import { formatDuration } from '@/lib/daily/answers';
 import { refreshDaily, useDaily } from '@/lib/daily/store';
 import { hideSplash } from '@/lib/splash';
-import { openWebPage } from '@/lib/web-pages';
 
 /** Today's challenge: start it, or see how it went, with the streak underneath. */
 export default function DailyScreen() {
@@ -41,9 +40,14 @@ export default function DailyScreen() {
 
       {missing ? (
         <Empty
-          title="Play today’s challenge on the website"
-          body="The app can’t load it right now. Your score counts the same on the website."
-          action={<Button label="Open the daily challenge" onPress={() => openWebPage('/daily', 'Daily challenge')} />}
+          title="Today’s challenge isn’t here yet"
+          body="The app can’t load today’s set right now. Try again in a moment, or warm up with a drill."
+          action={
+            <>
+              <Button label="Try again" onPress={() => void refresh()} />
+              <Button variant="secondary" label="Practise a drill" onPress={() => router.push('/drills')} />
+            </>
+          }
         />
       ) : null}
 

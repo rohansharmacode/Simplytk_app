@@ -683,3 +683,17 @@ export const deleteProfileLink = (platform: string) =>
 export const getAccount = () => call<Account>('GET', '/api/app/account');
 export const saveUsername = (username: string) => call<Account>('POST', '/api/app/account', { username });
 export const deleteAccount = () => call<{ ok: true }>('POST', '/api/app/account/delete', { confirm: 'DELETE' });
+
+// ---- Progress and rewards (the journey snapshot) ----------------------------------------------
+
+/**
+ * What simplytk.com/progress and /rewards read, in one call: `journey` is the site's
+ * JourneySnapshot, `awards` the quest awards counted by action (null before the table
+ * exists), `focus` the student's stated focus (null until they answer).
+ */
+export type ProgressView = {
+  journey: import('@/lib/dashboard/snapshot').JourneySnapshot;
+  awards: import('@/lib/dashboard/kingdoms').AwardCounts | null;
+  focus: unknown;
+};
+export const getProgress = () => call<ProgressView>('GET', '/api/app/progress');

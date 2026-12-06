@@ -35,6 +35,14 @@ const SECTIONS: Section[] = [
       { label: 'Live feed', href: '/live', icon: { ios: 'dot.radiowaves.left.and.right', android: 'sensors' } },
       { label: 'Startup opportunities', href: '/opportunities', icon: { ios: 'lightbulb', android: 'lightbulb' } },
       { label: 'Pre-uni tracker', href: '/tracker?stage=preuni', icon: { ios: 'graduationcap', android: 'school' } },
+      // The dashboard's tabs.
+      { label: 'Deadlines', href: '/deadlines', icon: { ios: 'calendar.badge.clock', android: 'event' } },
+      { label: 'Startups & events', href: '/applications?kind=event', icon: { ios: 'flag', android: 'flag' } },
+      { label: 'Stats', href: '/my-stats', icon: { ios: 'chart.bar.xaxis', android: 'insights' } },
+      { label: 'Documents', href: '/documents', icon: { ios: 'doc.on.doc', android: 'folder' } },
+      { label: 'Alerts', href: '/alerts', icon: { ios: 'bell.badge', android: 'notifications_active' } },
+      { label: 'Outreach', path: '/dashboard/outreach', icon: { ios: 'paperplane', android: 'send' } },
+      { label: 'Season report', href: '/season', icon: { ios: 'chart.pie', android: 'pie_chart' } },
       { label: 'Submit an opening', path: '/submit-opening', icon: { ios: 'plus.circle', android: 'add_circle' } },
     ],
   },
@@ -58,6 +66,8 @@ const SECTIONS: Section[] = [
       { label: '1v1 challenge', href: '/duels', icon: { ios: 'person.2.wave.2', android: 'sports_kabaddi' } },
       { label: 'Online assessment prep', href: '/oa-prep', icon: { ios: 'puzzlepiece', android: 'extension' } },
       { label: 'Interview course', href: '/course', icon: { ios: 'list.bullet.rectangle', android: 'quiz' } },
+      { label: 'Practice questions', href: '/practice', icon: { ios: 'text.bubble', android: 'forum' } },
+      { label: 'Rewards', href: '/rewards', icon: { ios: 'rosette', android: 'military_tech' } },
     ],
   },
   {

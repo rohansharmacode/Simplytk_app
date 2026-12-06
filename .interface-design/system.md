@@ -45,6 +45,11 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   comments as small text `Action`s), `CommentItem` (replies indent under a hairline),
   `Field` (a text box on the `raised` fill), `ToggleRow` (a settings switch in a card) and
   `ReportForm`. Pushed screens' forms are a `Card` with a `Kicker`, `Field`s and a `Button`.
+- Progress (`src/components/progress-panels.tsx`): `Bar` (a 6 pt rounded meter, tint by
+  default, success or danger for results), `StatTiles` (numbers in a two-column grid of
+  small cards), `ReadinessCard`, `BadgeWall`, `QuestCard` and `CvScoreCard`. A dashboard list
+  of dated items is a `Group` of `Row`s under an uppercase bucket label, with the days left
+  in a `Pill` coloured by urgency; its actions open in a native alert.
 - Icons: SF Symbols on iOS, Material Symbols on Android.
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue

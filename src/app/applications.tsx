@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
@@ -22,11 +22,17 @@ const SECTION_ICONS = {
   rejected: { ios: 'xmark.circle.fill', android: 'cancel' },
 } as const;
 
-/** The student's application tracker, the same rows as simplytk.com/dashboard/applications. */
+/**
+ * The student's application tracker, the same rows as simplytk.com/dashboard/applications.
+ * With `?kind=event` it is the dashboard's Startups tab: the accelerators, hackathons and
+ * events saved from the opportunities board, which the internships list leaves out.
+ */
 export default function ApplicationsScreen() {
   const palette = usePalette();
   const router = useRouter();
-  const { data, error, refreshing, refresh, reload, setData } = useLoad(fetchApplications);
+  const events = useLocalSearchParams<{ kind?: string }>().kind === 'event';
+  const { data: all, error, refreshing, refresh, reload, setData } = useLoad(fetchApplications);
+  const data = all?.filter((row) => (row.kind === 'event') === events);
   const [editing, setEditing] = useState<Application | null>(null);
 
   useFocusEffect(
@@ -38,7 +44,7 @@ export default function ApplicationsScreen() {
 
   async function pick(application: Application, stage: ApplicationStage) {
     setEditing(null);
-    const before = data;
+    const before = all;
     // Show the move straight away; put it back if the save fails.
     setData((rows) =>
       rows?.map((row) =>
@@ -64,7 +70,7 @@ export default function ApplicationsScreen() {
         text: 'Remove',
         style: 'destructive',
         onPress: async () => {
-          const before = data;
+          const before = all;
           setData((rows) => rows?.filter((row) => row.id !== application.id));
           try {
             await removeApplication(application.id);
@@ -84,12 +90,14 @@ export default function ApplicationsScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Title eyebrow="Applications" title="My applications" />
+      <Title eyebrow="Applications" title={events ? 'Startups & events' : 'My applications'} />
 
       <Hero>
         <Kicker color={onHero.secondary}>This cycle</Kicker>
         <Text style={styles.heroBody}>
-          Everything you’re applying to, in one place. It’s the same list as on simplytk.com.
+          {events
+            ? 'Accelerators, hackathons, insight days and events you’re applying to.'
+            : 'Everything you’re applying to, in one place. It’s the same list as on simplytk.com.'}
         </Text>
         <HeroStats
           stats={[
@@ -108,8 +116,18 @@ export default function ApplicationsScreen() {
       ) : data.length === 0 ? (
         <Empty
           title="Nothing tracked yet"
-          body="Open an opening in the Tracker and tap Track application. It shows here and on the website."
-          action={<Button variant="secondary" label="Browse the tracker" onPress={() => router.navigate('/tracker')} />}
+          body={
+            events
+              ? 'Save an opportunity from Startup opportunities. It shows here and on the website.'
+              : 'Open an opening in the Tracker and tap Track application. It shows here and on the website.'
+          }
+          action={
+            events ? (
+              <Button variant="secondary" label="Browse opportunities" onPress={() => router.push('/opportunities')} />
+            ) : (
+              <Button variant="secondary" label="Browse the tracker" onPress={() => router.navigate('/tracker')} />
+            )
+          }
         />
       ) : (
         sections.map((section) => (

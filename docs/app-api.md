@@ -67,6 +67,7 @@ the source of truth. This one records what the app relies on. The calls are in
 | `saveHeadline` | `POST /api/app/profile/headline` `{ headline }` | `{ headline }` |
 | `saveProfileLink`, `deleteProfileLink` | `POST /api/app/profile/links` `{ platform, url }`, `DELETE ...?platform=` | `{ platform, url }`, `{ platform }` |
 | `getAccount`, `saveUsername` | `GET` and `POST /api/app/account` `{ username }` | `{ username, university, usernameChangedAt, ... }` |
+| `getProgress` | `GET /api/app/progress` | `{ journey, awards, focus }`: the journey snapshot, quest awards and focus that /progress and /rewards read |
 | `deleteAccount` | `POST /api/app/account/delete` `{ confirm: "DELETE" }` | `{ ok }`, or a 409 when a plan could not be cancelled |
 
 Notes:
@@ -95,6 +96,17 @@ Notes:
   have none) or to pick a username is shown as such, with a way to Account settings for
   the username (`communityGate` in `src/lib/community/feed.ts`). Clan points are stored
   raw and shown ten times bigger, as on the site (`displayPoints`).
+- **Progress and Rewards.** `progressFrom` in `src/lib/dashboard/progress.ts` turns
+  `getProgress` into the readiness score, the badge wall, the reward stage and the quest
+  road, with the site's own `readinessFrom`, `trackBadges`, `rewards.ts` and `kingdoms.ts`
+  copied into `src/lib/dashboard/`. Until the site serves the route, the Progress tab leaves
+  those cards out and Rewards says so with a retry. The dashboard's other tabs need no route:
+  deadlines and stats read `applications` with `application_rounds` and `cv_versions`,
+  alerts edit `alert_subscriptions`, documents edit `app_documents` (all the student's own
+  under row-level security), and the season report and detection numbers call the public
+  `season_report`, `season_averages` and `public_corrections_stats` functions and count
+  `jobs` and `companies`. Practice questions keep their tally on the phone: the site's
+  `practice_attempts` has no client policy and no app route.
 - **Account deletion.** Account settings deletes the account after the student types
   DELETE, then signs out. A 409 (a plan bought on the site could not be cancelled) keeps
   the account and its message is shown. Nothing about plans is shown otherwise.
