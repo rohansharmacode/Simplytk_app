@@ -42,20 +42,37 @@ const SECTIONS: Section[] = [
       { label: 'Stats', href: '/my-stats', icon: { ios: 'chart.bar.xaxis', android: 'insights' } },
       { label: 'Documents', href: '/documents', icon: { ios: 'doc.on.doc', android: 'folder' } },
       { label: 'Alerts', href: '/alerts', icon: { ios: 'bell.badge', android: 'notifications_active' } },
-      { label: 'Outreach', path: '/dashboard/outreach', icon: { ios: 'paperplane', android: 'send' } },
+      { label: 'Outreach queue', href: '/outreach?view=queue', icon: { ios: 'tray.full', android: 'outbox' } },
       { label: 'Season report', href: '/season', icon: { ios: 'chart.pie', android: 'pie_chart' } },
     ],
   },
   {
-    title: 'AI tools',
+    title: 'CV and applications',
     tone: 'blue',
     items: [
-      { label: 'CV rater', href: '/cv-rater', icon: { ios: 'doc.text.magnifyingglass', android: 'description' } },
-      { label: 'Cover letter', href: '/cover-letter', icon: { ios: 'envelope.open', android: 'drafts' } },
-      { label: 'Firm prep', href: '/interview-prep', icon: { ios: 'building.columns', android: 'account_balance' } },
-      { label: 'Mock interview', href: '/mock-interview', icon: { ios: 'video', android: 'videocam' } },
-      { label: 'Personal statement builder', href: '/ps-builder', icon: { ios: 'pencil.line', android: 'edit_note' } },
-      { label: 'Study coach', href: '/study-coach', icon: { ios: 'book', android: 'menu_book' } },
+      { label: 'CV Rater', href: '/cv-rater', icon: { ios: 'doc.text.magnifyingglass', android: 'description' } },
+      { label: 'CV Template', href: '/cv-template', icon: { ios: 'doc.richtext', android: 'article' } },
+      { label: 'Cover Letter AI', href: '/cover-letter', icon: { ios: 'envelope.open', android: 'drafts' } },
+      { label: 'Written Answers', href: '/written-answers', icon: { ios: 'text.badge.checkmark', android: 'rate_review' } },
+      { label: 'Cold Email AI', href: '/outreach', icon: { ios: 'paperplane', android: 'send' } },
+    ],
+  },
+  {
+    title: 'Interviews',
+    tone: 'blue',
+    items: [
+      // Every interview page, university interviews and the case drills included (src/app/interviews).
+      { label: 'All interview prep', href: '/interviews', icon: { ios: 'square.grid.2x2', android: 'apps' } },
+      { label: 'Learn Technicals', href: '/learn', icon: { ios: 'graduationcap.fill', android: 'school' } },
+      { label: 'Interview Course', href: '/course', icon: { ios: 'list.bullet.rectangle', android: 'quiz' } },
+      { label: 'Firm Prep', href: '/interview-prep', icon: { ios: 'building.columns', android: 'account_balance' } },
+      { label: 'HireVue Prep', href: '/mock-interview', icon: { ios: 'video', android: 'videocam' } },
+      { label: 'AI Interviewer', href: '/ai-interviewer', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
+      { label: 'Quant Interviewer', href: '/quant-interview', icon: { ios: 'function', android: 'functions' } },
+      { label: 'Likely Questions', href: '/likely-questions', icon: { ios: 'questionmark.bubble', android: 'question_answer' } },
+      { label: 'Case Prep', href: '/case-prep', icon: { ios: 'briefcase', android: 'work' } },
+      { label: 'Case Interview', href: '/case-interview', icon: { ios: 'person.2.wave.2', android: 'record_voice_over' } },
+      { label: 'Case Structure', href: '/case-structure', icon: { ios: 'list.bullet.indent', android: 'account_tree' } },
     ],
   },
   {
@@ -65,14 +82,12 @@ const SECTIONS: Section[] = [
       { label: 'Drills', onPress: () => router.push('/drills'), icon: { ios: 'stopwatch', android: 'timer' } },
       { label: '1v1 challenge', href: '/duels', icon: { ios: 'person.2.wave.2', android: 'sports_kabaddi' } },
       { label: 'Online assessment prep', href: '/oa-prep', icon: { ios: 'puzzlepiece', android: 'extension' } },
-      // Cases, the interview course and university interviews (src/app/interviews).
-      { label: 'Interviews', href: '/interviews', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
       { label: 'Practice questions', href: '/practice', icon: { ios: 'text.bubble', android: 'forum' } },
       { label: 'Rewards', href: '/rewards', icon: { ios: 'rosette', android: 'military_tech' } },
     ],
   },
   {
-    title: 'Universities',
+    title: 'Universities and study',
     tone: 'blue',
     items: [
       {
@@ -81,6 +96,8 @@ const SECTIONS: Section[] = [
         icon: { ios: 'building.columns', android: 'account_balance' },
       },
       { label: 'Academics', href: '/academics', icon: { ios: 'graduationcap', android: 'school' } },
+      { label: 'Personal statement builder', href: '/ps-builder', icon: { ios: 'pencil.line', android: 'edit_note' } },
+      { label: 'Study coach', href: '/study-coach', icon: { ios: 'book', android: 'menu_book' } },
     ],
   },
   {

@@ -54,20 +54,23 @@ The notification payload's `data`:
   `/oa-leaderboard` and `/league` the Leaderboards, `/dashboard` Home,
   `/dashboard/applications` My applications, `/pre-uni-tracker` the Tracker's pre-uni view,
   `/expected-openings` Opening soon, `/1v1` and `/1v1/<code>` the 1v1 screens,
-  `/interview-course` the course, `/deck` the new openings deck, and `/live`, `/opportunities`, `/progress`, `/oa-prep`,
-  `/cv-rater`, `/cover-letter`, `/interview-prep`, `/mock-interview`, `/ps-builder` and
-  `/study-coach` their own screens. The interview pages `/case-prep`, `/case-maths`,
-  `/case-exhibits`, `/case-structure`, `/interview-method`, `/engineering-interview` and
-  `/efds-interview` open under the app's Interviews hub (`/interviews/...`), and
-  `/interview-course?track=<id>` opens the course on that track. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
-  `/study-coach` their own screens. The university pages (`/universities`, `/admissions-tests`,
-  `/admissions-questions`, `/admissions-timed`, `/admissions-plan`, `/grades`,
-  `/personal-statement-guide`, `/personal-statement-review`, `/programme-builder`, `/parents`
-  and `/pre-uni-tracker/degree-apprenticeships`) open their screens under the Universities hub,
-  and the question bank and timed sets keep the `module`, `topic` and `set` in the link. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
-  `/study-coach` their own screens. `/learn` (with `?track=`), `/learn/lesson/<id>`, `/learn/review/<track>`,
-  `/flashcards`, `/a-level-computer-science-flashcards`, `/periodic-table` and `/physics-equations` open the
-  Academics screens; `/flashcards/shared/<id>` stays a web page. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
+  `/interview-course` the course (`?track=<id>` opens it on that track), `/deck` the new openings
+  deck, and `/live`, `/opportunities`, `/progress`, `/oa-prep`, `/cv-rater`, `/cv-template`,
+  `/cover-letter`, `/written-answers`, `/outreach` (and `/dashboard/outreach`, its queue),
+  `/interview-prep`, `/mock-interview`, `/ai-interviewer`, `/quant-interview`, `/likely-questions`,
+  `/case-prep`, `/case-interview`, `/case-structure`, `/ps-builder` and `/study-coach` their own
+  screens; `/written-answers`, `/outreach` and `/mock-interview` keep their query. The interview
+  pages `/case-maths`, `/case-exhibits`, `/interview-method`, `/engineering-interview` and
+  `/efds-interview` open under the app's Interviews hub (`/interviews/...`). The university pages
+  (`/universities`, `/admissions-tests`, `/admissions-questions`, `/admissions-timed`,
+  `/admissions-plan`, `/grades`, `/personal-statement-guide`, `/personal-statement-review`,
+  `/programme-builder`, `/parents` and `/pre-uni-tracker/degree-apprenticeships`) open their
+  screens under the Universities hub, and the question bank and timed sets keep the `module`,
+  `topic` and `set` in the link. `/learn` (with `?track=`), `/learn/lesson/<id>`,
+  `/learn/review/<track>`, `/flashcards`, `/a-level-computer-science-flashcards`,
+  `/periodic-table` and `/physics-equations` open the Academics screens;
+  `/flashcards/shared/<id>` stays a web page. Native drills open their drill, and any other page
+  opens in a web view. A link to another site opens the Tracker.
 
 Pages in web views can still ask for a token with
 `window.SimplytkNative.requestPushToken()`, which resolves to

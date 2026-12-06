@@ -26,6 +26,9 @@ import {
 } from '@/lib/drills/site/arctic-tasks';
 import type { ComponentType } from 'react';
 
+// Each test runs a whole task on fake timers, which can pass 5 seconds when every suite runs at once.
+jest.setTimeout(30_000);
+
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return {

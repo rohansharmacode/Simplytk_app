@@ -33,6 +33,16 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/cover-letter', '/cover-letter'],
   ['/ps-builder', '/ps-builder'],
   ['/study-coach', '/study-coach'],
+  ['/written-answers', '/written-answers'],
+  ['/outreach', '/outreach'],
+  ['/dashboard/outreach', '/outreach?view=queue'],
+  ['/likely-questions', '/likely-questions'],
+  ['/ai-interviewer', '/ai-interviewer'],
+  ['/quant-interview', '/quant-interview'],
+  ['/case-prep', '/case-prep'],
+  ['/case-interview', '/case-interview'],
+  ['/case-structure', '/case-structure'],
+  ['/cv-template', '/cv-template'],
   ['/daily', '/daily'],
   ['/deck', '/deck'],
   ['/oa-leaderboard', '/ranks'],
@@ -42,11 +52,10 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/dashboard/friends', '/friends'],
   ['/dashboard/settings', '/account'],
   ['/delete-account', '/account'],
-  // Interviews: the hub's native pages (src/app/interviews).
-  ['/case-prep', '/interviews/case-prep'],
+  // Interviews: the hub's own pages (src/app/interviews). Case prep and case structure are
+  // the top-level screens above.
   ['/case-maths', '/interviews/case-maths'],
   ['/case-exhibits', '/interviews/case-exhibits'],
-  ['/case-structure', '/interviews/case-structure'],
   ['/interview-method', '/interviews/method'],
   ['/engineering-interview', '/interviews/engineering'],
   ['/efds-interview', '/interviews/efds'],
@@ -113,6 +122,7 @@ const NATIVE_UNDER_WEB = [
   '/dashboard/documents',
   '/dashboard/events',
   '/dashboard/stats',
+  '/dashboard/outreach',
 ];
 
 /** Native screens that read the site page's query string as it is (?topic=, ?job=). */
@@ -120,6 +130,9 @@ const KEEPS_QUERY_FROM_SITE: [pathname: string, href: string][] = [
   ['/practice', '/practice'],
   ['/track', '/track'],
 ];
+
+/** Site pages whose native screen reads the link's query (a firm, a view, a role). */
+const KEEPS_SITE_QUERY = ['/mock-interview', '/written-answers', '/outreach'];
 
 /** Routes that exist in the app itself (src/app). */
 const APP_ROUTES = [
@@ -194,6 +207,17 @@ const APP_ROUTES = [
   '/diary',
   '/stacks',
   '/focus',
+  // The interview and CV tools.
+  '/written-answers',
+  '/outreach',
+  '/likely-questions',
+  '/ai-interviewer',
+  '/quant-interview',
+  '/case-prep',
+  '/case-interview',
+  '/case-structure',
+  '/cv-template',
+  '/cv-rating',
 ];
 
 /** The Interviews hub's native screens. */
@@ -217,6 +241,7 @@ function isAppRoute(pathname: string) {
   const review = /^\/learn\/review\/([^/]+)$/.exec(pathname);
   if (review) return isTrackId(review[1]);
   if (/^\/flashcards\/[a-z0-9-]{1,64}$/i.test(pathname)) return true;
+  if (/^\/likely-questions\/[0-9a-f-]{36}$/i.test(pathname)) return true;
   const post = /^\/post\/([^/]+)$/.exec(pathname);
   if (post) return POST_ID.test(post[1]);
   const profile = /^\/profile\/([^/]+)$/.exec(pathname);
@@ -318,9 +343,10 @@ export function hrefForSitePath(path: string): string {
   const keeps = KEEPS_QUERY_FROM_SITE.find(([prefix]) => prefix === pathname);
   if (keeps) return `${keeps[1]}${sitePath.slice(pathname.length).split('#', 1)[0]}`;
   const native = nativeHrefFor(pathname);
-  if (native && KEEPS_QUERY.includes(native)) {
+  if (native && (KEEPS_QUERY.includes(native) || KEEPS_SITE_QUERY.includes(pathname))) {
     const query = /\?[^#]*/.exec(sitePath)?.[0] ?? '';
-    return `${native}${query}`;
+    // /dashboard/outreach already carries its own query.
+    return query && !native.includes('?') ? native + query : native;
   }
   return native ?? `/page?path=${encodeURIComponent(sitePath)}`;
 }

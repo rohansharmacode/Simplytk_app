@@ -185,17 +185,6 @@ export function OptionButton({
   );
 }
 
-/** A note that a part of a page stays on the website, and why. */
-export function WebNote({ text, path, label }: { text: string; path: string; label: string }) {
-  const palette = usePalette();
-  return (
-    <View style={[styles.webNote, { backgroundColor: palette.tintSoft }]}>
-      <Text style={[styles.small, { color: palette.text }]}>{text}</Text>
-      <SiteLink label={label} to={path} />
-    </View>
-  );
-}
-
 /**
  * A university track's practice modules. Each opens the interview course's module screen,
  * which asks the AI tutor through the app's course route.
@@ -224,7 +213,6 @@ export function PracticeModules({ modules, bands }: { modules: PracticeModule[];
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   para: { fontSize: 15, lineHeight: 22 },
-  small: { fontSize: 13, lineHeight: 19 },
   heading: { fontSize: 20, lineHeight: 25, fontWeight: '700', letterSpacing: -0.3, marginTop: Spacing.two },
   list: { gap: Spacing.two },
   bullet: { flexDirection: 'row', gap: Spacing.two },
@@ -254,5 +242,4 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   optionLetter: { fontSize: 15, lineHeight: 22, fontWeight: '700', width: 18 },
-  webNote: { borderRadius: Radius.small, padding: Spacing.three, gap: Spacing.one },
 });

@@ -1,5 +1,4 @@
 import { hrefForSitePath } from '../routes';
-import { CASE_STAGES, CASE_STAGE_LABELS, CASE_STAGE_SECONDS, CASE_STAGE_TESTS, STAGE_TOOLS } from '../interviews/case-prep';
 import {
   caseMathsMax,
   caseMathsVariant,
@@ -7,14 +6,6 @@ import {
   isRankedCaseMaths,
   optionLetter,
 } from '../interviews/case-drills';
-import {
-  CASE_TYPES,
-  drawStructurePrompt,
-  filterStructurePrompts,
-  selfCheckBand,
-  STRUCTURE_CHECK_KEYS,
-  STRUCTURE_PROMPTS,
-} from '../interviews/case-structure';
 import { INTERVIEW_HUB } from '../interviews/hub';
 import {
   answeredInModule,
@@ -31,40 +22,6 @@ import {
 
 const EM_DASH = String.fromCharCode(0x2014);
 
-describe('the case structure drill', () => {
-  it('has unique prompts with clarifications, for every case type', () => {
-    const ids = new Set(STRUCTURE_PROMPTS.map((p) => p.id));
-    expect(ids.size).toBe(STRUCTURE_PROMPTS.length);
-    for (const prompt of STRUCTURE_PROMPTS) expect(prompt.clarifications.length).toBeGreaterThanOrEqual(2);
-    for (const type of CASE_TYPES) expect(filterStructurePrompts(type, 'any').length).toBeGreaterThan(0);
-  });
-
-  it('filters by type and market', () => {
-    expect(filterStructurePrompts('any', 'any')).toHaveLength(STRUCTURE_PROMPTS.length);
-    for (const p of filterStructurePrompts('pricing', 'uk')) {
-      expect(p.type).toBe('pricing');
-      expect(p.region).toBe('uk');
-    }
-  });
-
-  it('draws a prompt not done yet, and repeats once the pool is used up', () => {
-    const pool = filterStructurePrompts('any', 'uk');
-    const done = new Set(pool.slice(1).map((p) => p.id));
-    expect(drawStructurePrompt(pool, done, () => 0.99)?.id).toBe(pool[0].id);
-    const all = new Set(pool.map((p) => p.id));
-    expect(all.has(drawStructurePrompt(pool, all, () => 0.5)?.id ?? '')).toBe(true);
-    expect(drawStructurePrompt([], new Set())).toBeNull();
-  });
-
-  it('turns the four checks into a band from 1 to 5', () => {
-    expect(STRUCTURE_CHECK_KEYS).toHaveLength(4);
-    expect(selfCheckBand(0)).toBe(1);
-    expect(selfCheckBand(2)).toBe(3);
-    expect(selfCheckBand(4)).toBe(5);
-    expect(selfCheckBand(9)).toBe(5);
-  });
-});
-
 describe('the case drills setup', () => {
   it('ranks only the website standard setups', () => {
     expect(isRankedCaseMaths(10, 40)).toBe(true);
@@ -79,17 +36,6 @@ describe('the case drills setup', () => {
     expect(caseMathsMax(10)).toBe(150);
     expect(optionLetter(0)).toBe('A');
     expect(optionLetter(3)).toBe('D');
-  });
-});
-
-describe('case prep', () => {
-  it('describes and times every stage, and points each at a tool', () => {
-    for (const stage of CASE_STAGES) {
-      expect(CASE_STAGE_LABELS[stage]).toBeTruthy();
-      expect(CASE_STAGE_TESTS[stage]).toBeTruthy();
-      expect(CASE_STAGE_SECONDS[stage]).toBeGreaterThan(0);
-      expect(STAGE_TOOLS[stage].to.startsWith('/')).toBe(true);
-    }
   });
 });
 

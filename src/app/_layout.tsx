@@ -134,12 +134,22 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          {/* Interview and CV tools */}
+          <Stack.Screen name="written-answers" options={{ title: '' }} />
+          <Stack.Screen name="outreach" options={{ title: '' }} />
+          <Stack.Screen name="likely-questions/index" options={{ title: '' }} />
+          <Stack.Screen name="likely-questions/[id]" options={{ title: '' }} />
+          <Stack.Screen name="ai-interviewer" options={{ title: '' }} />
+          <Stack.Screen name="quant-interview" options={{ title: '' }} />
+          <Stack.Screen name="case-prep" options={{ title: '' }} />
+          <Stack.Screen name="case-interview" options={{ title: '' }} />
+          <Stack.Screen name="case-structure" options={{ title: '' }} />
+          <Stack.Screen name="cv-template" options={{ title: '' }} />
+          <Stack.Screen name="cv-rating" options={{ title: '' }} />
           {/* Interviews hub and its native pages */}
           <Stack.Screen name="interviews/index" options={{ title: '' }} />
-          <Stack.Screen name="interviews/case-prep" options={{ title: '' }} />
           <Stack.Screen name="interviews/case-maths" options={{ title: '' }} />
           <Stack.Screen name="interviews/case-exhibits" options={{ title: '' }} />
-          <Stack.Screen name="interviews/case-structure" options={{ title: '' }} />
           <Stack.Screen name="interviews/method" options={{ title: '' }} />
           <Stack.Screen name="interviews/engineering" options={{ title: '' }} />
           <Stack.Screen name="interviews/efds" options={{ title: '' }} />

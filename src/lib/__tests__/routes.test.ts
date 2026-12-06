@@ -46,7 +46,7 @@ describe('hrefForSitePath', () => {
   });
 
   it('keeps dashboard pages the app has no screen for on the web', () => {
-    expect(hrefForSitePath('/dashboard/outreach')).toBe(page('/dashboard/outreach'));
+    expect(hrefForSitePath('/dashboard/billing')).toBe(page('/dashboard/billing'));
   });
 
   it('opens the dashboard tabs and the pages around Progress natively', () => {
@@ -101,21 +101,35 @@ describe('hrefForSitePath', () => {
   });
 
   it('opens the interview pages the app has natively under Interviews', () => {
-    expect(hrefForSitePath('/case-prep')).toBe('/interviews/case-prep');
     expect(hrefForSitePath('/case-maths')).toBe('/interviews/case-maths');
     expect(hrefForSitePath('/case-exhibits')).toBe('/interviews/case-exhibits');
-    expect(hrefForSitePath('/case-structure')).toBe('/interviews/case-structure');
     expect(hrefForSitePath('/interview-method')).toBe('/interviews/method');
     expect(hrefForSitePath('/engineering-interview')).toBe('/interviews/engineering');
     expect(hrefForSitePath('/efds-interview')).toBe('/interviews/efds');
     expect(hrefForSitePath('/interview-course?track=consulting')).toBe('/course?track=consulting');
-    // Marked by the website's AI, or read from data only the site can reach.
-    expect(hrefForSitePath('/case-interview')).toBe(page('/case-interview'));
+    // Read from data only the site can reach, or not built in the app yet.
     expect(hrefForSitePath('/efds-mock')).toBe(page('/efds-mock'));
     expect(hrefForSitePath('/past-questions')).toBe(page('/past-questions'));
     expect(hrefForIncomingUrl('simplytk://interviews')).toBe('/interviews');
     expect(hrefForIncomingUrl('/interviews/case-maths')).toBe('/interviews/case-maths');
-    expect(hrefForIncomingUrl('https://simplytk.com/case-structure')).toBe('/interviews/case-structure');
+  });
+
+  it('opens the interview and CV tools natively, keeping the query they read', () => {
+    expect(hrefForSitePath('/written-answers?company=Arup&role=Intern')).toBe('/written-answers?company=Arup&role=Intern');
+    expect(hrefForSitePath('/outreach?view=queue')).toBe('/outreach?view=queue');
+    expect(hrefForSitePath('/mock-interview?extended=1')).toBe('/mock-interview?extended=1');
+    expect(hrefForSitePath('/interview-course?track=ib')).toBe('/course?track=ib');
+    expect(hrefForSitePath('/dashboard/outreach')).toBe('/outreach?view=queue');
+    expect(hrefForSitePath('/case-prep')).toBe('/case-prep');
+    expect(hrefForSitePath('/case-structure')).toBe('/case-structure');
+    expect(hrefForSitePath('/case-interview')).toBe('/case-interview');
+    expect(hrefForSitePath('/likely-questions')).toBe('/likely-questions');
+    expect(hrefForSitePath('/ai-interviewer')).toBe('/ai-interviewer');
+    expect(hrefForSitePath('/quant-interview')).toBe('/quant-interview');
+    expect(hrefForSitePath('/cv-template')).toBe('/cv-template');
+    expect(hrefForSitePath('/cv-review')).toBe('/page?path=%2Fcv-review');
+    expect(hrefForIncomingUrl('https://simplytk.com/case-structure')).toBe('/case-structure');
+    expect(hrefForIncomingUrl('simplytk://case-prep')).toBe('/case-prep');
   });
 
   it('opens everything else as a page', () => {

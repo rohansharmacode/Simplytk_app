@@ -239,7 +239,7 @@ describe('Explore', () => {
     await act(async () => {
       fireEvent.changeText(screen.getByLabelText('Search tools'), 'free edition');
     });
-    expect(screen.queryByText('CV Rater')).toBeNull();
+    expect(screen.queryByText('Application Limits')).toBeNull();
     await press('Playbook free edition');
     expect(app.getPathname()).toBe('/playbook-free');
   });

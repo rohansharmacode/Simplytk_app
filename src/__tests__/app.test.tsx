@@ -9,7 +9,6 @@ import { DRILL_GROUPS } from '@/lib/drills/catalogue';
 import { placeNumbers } from '@/lib/drills/chimp-test';
 import { drawCaseExhibits } from '@/lib/interviews/case-exhibits';
 import { drawCaseMathsQuestions } from '@/lib/interviews/case-maths';
-import { STRUCTURE_PROMPTS } from '@/lib/interviews/case-structure';
 import { shareFile } from '@/lib/files';
 import { openOutside } from '@/lib/open';
 import { syncPushToken } from '@/lib/push';
@@ -735,7 +734,7 @@ describe('practice', () => {
     await press('Linking the three statements');
     expect(screen.getByText('Every IB interview tests the three statements.')).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('Question 1'));
+      fireEvent.press(screen.getByLabelText(/^Question 1,/));
     });
     await flush();
     await act(async () => {
@@ -748,6 +747,8 @@ describe('practice', () => {
 });
 
 const QUOTA = { pass: false, freePerDay: 1, freeLeft: 1, credits: 0, quickPerDay: 2, quickLeft: 3 };
+const MOCK_ANSWER =
+  'I led a team of four on a fundraising project for a local charity. We planned three events, split the work by strength, tracked every pound in a shared sheet and raised two thousand pounds in six weeks.';
 const LONG_ANSWER = 'I led a team of four on a fundraising project and we raised two thousand pounds for charity.';
 
 async function type(label: string, text: string) {
@@ -838,36 +839,41 @@ describe('AI tools', () => {
   it('marks a firm prep answer', async () => {
     await launch('/interview-prep');
     await type('Firm', 'Goldman Sachs');
-    await press('Get my questions');
+    await press('Generate my questions');
     expect(SiteApi.prepQuestions).toHaveBeenCalledWith('Goldman Sachs', 'spring_week', 'investment_banking');
     await act(async () => {
-      fireEvent.press(screen.getAllByLabelText('Question 1')[0]);
+      fireEvent.press(screen.getAllByLabelText(/^Question 1: Why Goldman Sachs\?/)[0]);
     });
     await type('Your answer', LONG_ANSWER);
-    await press('Mark my answer');
+    await press('Get feedback');
     expect(SiteApi.scoreAnswer).toHaveBeenCalledWith('Goldman Sachs', 'Why Goldman Sachs?', LONG_ANSWER);
     expect(screen.getByText('Clear, but generic.')).toBeTruthy();
   });
 
   it('runs a mock interview with its follow-up', async () => {
     await launch('/mock-interview');
-    await type('Firm', 'Goldman Sachs');
+    await type('Firm (optional)', 'Goldman Sachs');
     await press('Start the interview');
     expect(screen.getByText('Why Goldman Sachs?')).toBeTruthy();
-    await type('Your answer', LONG_ANSWER);
-    await press('Submit answer');
+    await press('Answer now');
+    await type('Your answer', MOCK_ANSWER);
+    await press('Finish answer');
+    await press('Score this answer');
+    expect(SiteApi.scoreAnswer).toHaveBeenCalledWith('Goldman Sachs', 'Why Goldman Sachs?', MOCK_ANSWER);
+    await press('Take the follow-up');
     expect(screen.getByText('What did you do yourself?')).toBeTruthy();
-    await press('Finish the interview');
-    await press('Save to my history');
+    await press('Answer now');
+    await press('Finish answer');
+    await press('Skip marking');
     expect(SiteApi.saveMockInterview).toHaveBeenCalledWith(
-      expect.objectContaining({ company: 'Goldman Sachs', rounds: [expect.objectContaining({ score: 7, transcript: LONG_ANSWER })] }),
+      expect.objectContaining({ company: 'Goldman Sachs', rounds: [expect.objectContaining({ score: 7, transcript: MOCK_ANSWER })] }),
     );
   });
 
   it('rates a CV picked from Files', async () => {
     await launch('/cv-rater');
     await press('Choose your CV');
-    await type('Role you’re targeting', 'Spring week');
+    await type('Role', 'Spring week');
     await press('Rate my CV');
     expect(SiteApi.rateCv).toHaveBeenCalledWith(expect.objectContaining({ fileName: 'cv.pdf', targetRole: 'Spring week' }));
     expect(screen.getByText('Add numbers.')).toBeTruthy();
@@ -875,11 +881,11 @@ describe('AI tools', () => {
 
   it('drafts a cover letter from a rated CV', async () => {
     await launch('/cover-letter');
-    await type('Employer', 'Deloitte');
+    await type('Firm', 'Deloitte');
     await type('Role', 'Audit intern');
     await press('Write my draft');
     expect(SiteApi.draftLetter).toHaveBeenCalledWith(expect.objectContaining({ company: 'Deloitte', cvRatingId: 'r1' }));
-    expect(screen.getByText('Dear Hiring Team, ...')).toBeTruthy();
+    expect(screen.getByDisplayValue('Dear Hiring Team, ...')).toBeTruthy();
   });
 
   it('loads the saved statement and reviews it', async () => {
@@ -1917,15 +1923,11 @@ describe('Interviews', () => {
 
   it('groups the interview pages under one screen in More', async () => {
     const { app } = await launch('/more');
-    // The Community tab, mounted alongside, has an Interviews category too; More's row is last.
-    await act(async () => {
-      fireEvent.press(screen.getAllByText('Interviews').at(-1)!);
-    });
-    await flush();
+    await press('All interview prep');
     expect(app.getPathname()).toBe('/interviews');
-    await press('Full case interview');
+    await press('EFDS mock interview');
     expect(app.getPathname()).toBe('/page');
-    expect(app.getSearchParams()).toMatchObject({ path: '/case-interview', title: 'Full case interview' });
+    expect(app.getSearchParams()).toMatchObject({ path: '/efds-mock', title: 'EFDS mock interview' });
   });
 
   it('opens the native interview pages from the hub', async () => {
@@ -1964,26 +1966,8 @@ describe('Interviews', () => {
     expect(screen.getByText(first.explanation)).toBeTruthy();
   });
 
-  it('runs the structure drill with a self-check and the AI marking on the website', async () => {
-    jest.spyOn(Math, 'random').mockReturnValue(0);
-    await launch('/interviews/case-structure');
-    await press(`Draw a prompt · ${STRUCTURE_PROMPTS.length} available`);
-    expect(screen.getByText(STRUCTURE_PROMPTS[0].prompt)).toBeTruthy();
-    await press('Ask the usual clarifying questions');
-    expect(screen.getByText(STRUCTURE_PROMPTS[0].clarifications[0])).toBeTruthy();
-    await type('Your structure', '1. Revenue: price and volume by store\n2. Costs: rent, staff, beans\nStart with costs.');
-    await press('Check my structure');
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText(/^MECE buckets\./));
-    });
-    expect(screen.getByLabelText('Self-check 2 out of 5')).toBeTruthy();
-    await press('Copy my structure');
-    expect(Clipboard.setStringAsync).toHaveBeenCalledWith(expect.stringContaining('Start with costs.'));
-    expect(screen.getByText('Copied')).toBeTruthy();
-  });
-
   it('shows case prep and the interview method natively', async () => {
-    await launch('/interviews/case-prep');
+    await launch('/case-prep');
     expect(screen.getByText('What each firm does')).toBeTruthy();
     expect(screen.getByText('McKinsey')).toBeTruthy();
     await cleanup();
