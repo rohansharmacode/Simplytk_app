@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AppState, Pressable, ScrollView, StyleSheet, Switch, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { MonoFont, Radius, Spacing, Tabular } from '@/constants/theme';
@@ -52,6 +53,7 @@ type Finished = SprintOutcome & {
 export function WonderlicStyleTestDrill() {
   const palette = usePalette();
   const headerInset = useHeaderInset();
+  const insets = useSafeAreaInsets();
   // ?exam=1 starts with exam conditions on, as the site's firm preset links do.
   const params = useLocalSearchParams<{ exam?: string }>();
   const [examOn, setExamOn] = useState(() => examFromSearch(params));
@@ -61,6 +63,9 @@ export function WonderlicStyleTestDrill() {
   const [departures, setDepartures] = useState(0);
   const [result, setResult] = useState<Finished | null>(null);
   const startedAt = useRef(0);
+  // Set when a run ends, so a second tap on the last question (or the clock in the same
+  // moment) can't finish it twice.
+  const over = useRef(false);
   // Whether the run on screen is under exam conditions (the switch can change after it ends).
   const [examRun, setExamRun] = useState(false);
   const events = useRef<DistractionEvent[]>([]);
@@ -71,6 +76,7 @@ export function WonderlicStyleTestDrill() {
   const start = () => {
     setExamRun(examOn);
     events.current = [];
+    over.current = false;
     startedAt.current = Date.now();
     setDepartures(0);
     setRun(startSprintRun(newSprintPaper()));
@@ -80,6 +86,8 @@ export function WonderlicStyleTestDrill() {
   };
 
   const finish = (finalRun: SprintRun, secondsUsed: number) => {
+    if (over.current) return;
+    over.current = true;
     const exam = examRun;
     const outcome = sprintOutcome(finalRun, secondsUsed);
     const own = sprintBestVariant(exam);
@@ -130,13 +138,14 @@ export function WonderlicStyleTestDrill() {
   }, [phase, examRun]);
 
   const answer = (choice: number | null) => {
-    if (phase !== 'playing') return;
+    if (phase !== 'playing' || over.current) return;
     const next = answerSprint(run, choice);
+    // Kept even on the last question, so the review shows that answer too.
+    setRun(next);
     if (sprintFinished(next)) {
       finish(next, secondsSince(startedAt.current));
       return;
     }
-    setRun(next);
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
 
@@ -155,7 +164,7 @@ export function WonderlicStyleTestDrill() {
             {sprintClock(secondsLeft)}
           </Text>
         </View>
-        <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.board}>
+        <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={[styles.board, { paddingBottom: Spacing.six + insets.bottom }]}>
           {examRun ? (
             <View style={styles.banner} accessibilityLiveRegion="polite">
               <Text style={[styles.note, { color: departures > 0 ? palette.warning : palette.textSecondary }]}>

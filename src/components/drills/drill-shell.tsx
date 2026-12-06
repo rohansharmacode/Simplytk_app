@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -51,7 +51,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
   const [remaining, setRemaining] = useState(defaultDuration);
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
-  const endsAt = useRef(0);
+  const [endsAt, setEndsAt] = useState(0);
   const variant = `${duration}s`;
   // Read on every render, so it follows the selected time and a new best shows at once.
   const best = getBestScore(slug, variant);
@@ -60,13 +60,19 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
     setRight(0);
     setWrong(0);
     setRemaining(duration);
-    endsAt.current = Date.now() + duration * 1000;
+    setEndsAt(Date.now() + duration * 1000);
     setRun((n) => n + 1);
     setPhase('playing');
   };
 
-  const addPoint = useCallback(() => setRight((n) => n + 1), []);
-  const losePoint = useCallback(() => setWrong((n) => n + 1), []);
+  // The clock is read every 200 ms, so a tap can land after time is up but before the run
+  // ends on screen. It doesn't count.
+  const addPoint = useCallback(() => {
+    if (Date.now() < endsAt) setRight((n) => n + 1);
+  }, [endsAt]);
+  const losePoint = useCallback(() => {
+    if (Date.now() < endsAt) setWrong((n) => n + 1);
+  }, [endsAt]);
 
   // An effect event, so the timer sees the latest score without restarting on every point.
   const finish = useEffectEvent(() => {
@@ -86,7 +92,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
   useEffect(() => {
     if (phase !== 'playing') return;
     const timer = setInterval(() => {
-      const left = (endsAt.current - Date.now()) / 1000;
+      const left = (endsAt - Date.now()) / 1000;
       setRemaining(left);
       if (left <= 0) {
         clearInterval(timer);
@@ -94,7 +100,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
       }
     }, 200);
     return () => clearInterval(timer);
-  }, [phase]);
+  }, [phase, endsAt]);
 
   if (phase === 'playing') {
     const fraction = Math.max(0, Math.min(1, remaining / duration));

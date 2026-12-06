@@ -1,9 +1,9 @@
-import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { useContext, useState, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 import { usePalette } from '@/hooks/use-palette';
 
 /**
@@ -109,8 +109,7 @@ export function ResultCard({
 
 /**
  * The bar over a run: where you are on the left, the clock on the right, a progress line.
- * On iOS the navigation bar is drawn over the screen (header-options.ts), so the bar starts
- * below it; Android's sits above the screen already.
+ * It starts below the iOS navigation bar (useHeaderInset).
  */
 export function RunBar({
   left,
@@ -125,9 +124,9 @@ export function RunBar({
   progress: number;
 }) {
   const palette = usePalette();
-  const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  const headerInset = useHeaderInset();
   return (
-    <View style={{ paddingTop: Platform.OS === 'ios' ? headerHeight : 0 }}>
+    <View style={{ paddingTop: headerInset }}>
       <View style={[styles.statusBar, { borderColor: palette.hair, backgroundColor: palette.surface }]}>
         <Text numberOfLines={1} style={[styles.statusLeft, { color: palette.textSecondary }]}>
           {left}

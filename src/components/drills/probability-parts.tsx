@@ -1,9 +1,9 @@
-import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { useContext, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { type ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 import { usePalette } from '@/hooks/use-palette';
 
 /**
@@ -27,9 +27,7 @@ export function QuizStatus({
   urgent?: boolean;
 }) {
   const palette = usePalette();
-  const headerHeight = useContext(HeaderHeightContext) ?? 0;
-  // iOS draws the navigation bar over the screen (header-options.ts); Android's sits above it.
-  const top = Platform.OS === 'ios' ? headerHeight : 0;
+  const top = useHeaderInset();
   return (
     <View style={{ paddingTop: top, backgroundColor: palette.surface }}>
       <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>

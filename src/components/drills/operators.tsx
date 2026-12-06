@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ItemRunShell, RunStatus, type ItemRun } from '@/components/drills/inductive-shell';
 import { ShapeArt } from '@/components/drills/inductive-tile';
@@ -129,6 +130,7 @@ function Example() {
 
 function Board({ run }: { run: ItemRun }) {
   const palette = usePalette();
+  const insets = useSafeAreaInsets();
   const [bank] = useState(() => generateOperatorSession());
   const [{ ladder, puzzle }, setState] = useState(() => startOperatorsLadder(bank));
   const [shownLevel, setShownLevel] = useState(ladder.level);
@@ -184,7 +186,7 @@ function Board({ run }: { run: ItemRun }) {
         remaining={remaining}
         total={OPERATOR_DURATION}
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Spacing.six + insets.bottom }]}>
         <View style={styles.legend} accessibilityLabel="The operators">
           {puzzle.legend.map((entry) => (
             <View key={entry.letter} style={styles.legendRow} accessible accessibilityLabel={`${entry.letter}: ${entry.description}`}>

@@ -1,11 +1,19 @@
 /** Plays the native Battery, Neuro and Wonderlic-Style Test screens on fake timers. */
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AppState } from 'react-native';
+import type { ReactNode } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BATTERY_GAMES, PatternFigureArt } from '@/components/drills/battery-games';
 import { BatteryDrill } from '@/components/drills/battery';
 import { NeuroDrill } from '@/components/drills/neuro';
 import { WonderlicStyleTestDrill } from '@/components/drills/wonderlic-style-test';
+
+/** The play screens pad their scroll views by the home indicator's inset. */
+const SAFE_METRICS = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } };
+const Safe = ({ children }: { children: ReactNode }) => (
+  <SafeAreaProvider initialMetrics={SAFE_METRICS}>{children}</SafeAreaProvider>
+);
 
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
@@ -57,7 +65,7 @@ it('draws every figure', async () => {
 });
 
 it('runs the battery game by game', async () => {
-  await render(<BatteryDrill />);
+  await render(<BatteryDrill />, { wrapper: Safe });
   await fireEvent.press(screen.getByText('Start'));
   expect(screen.getByText('GAME 1 OF 5')).toBeTruthy();
   await fireEvent.press(screen.getByText('Start'));
@@ -67,7 +75,7 @@ it('runs the battery game by game', async () => {
 });
 
 it('runs neuro to a result with a breakdown', async () => {
-  await render(<NeuroDrill />);
+  await render(<NeuroDrill />, { wrapper: Safe });
   await fireEvent.press(screen.getByText('Start'));
   for (let game = 1; game <= 4; game += 1) {
     expect(screen.getByText(`GAME ${game} OF 4`)).toBeTruthy();
@@ -85,7 +93,7 @@ it('plays the wonderlic paper to the review, logging a departure', async () => {
     listeners.push(listener as (state: string) => void);
     return { remove: () => {} } as ReturnType<typeof AppState.addEventListener>;
   });
-  await render(<WonderlicStyleTestDrill />);
+  await render(<WonderlicStyleTestDrill />, { wrapper: Safe });
   await fireEvent.press(screen.getByText('Start'));
   expect(screen.getByText('1/50')).toBeTruthy();
   expect(screen.getByText('12:00')).toBeTruthy();
@@ -98,8 +106,46 @@ it('plays the wonderlic paper to the review, logging a departure', async () => {
 });
 
 it('ends the wonderlic paper on the clock', async () => {
-  await render(<WonderlicStyleTestDrill />);
+  await render(<WonderlicStyleTestDrill />, { wrapper: Safe });
   await fireEvent.press(screen.getByText('Start'));
   await advance(721_000);
   expect(screen.getByText('Reached 0 in 12:00. Average is about 20.')).toBeTruthy();
+});
+
+it('keeps the last answer of the wonderlic paper in the review', async () => {
+  await render(<WonderlicStyleTestDrill />, { wrapper: Safe });
+  await fireEvent.press(screen.getByText('Start'));
+  for (let i = 0; i < 49; i += 1) await fireEvent.press(screen.getByText('Skip'));
+  expect(screen.getByText('50/50')).toBeTruthy();
+  // The first option of the last question, then the review: only 49 skipped.
+  await fireEvent.press(screen.getAllByRole('button')[0]);
+  expect(screen.getByText('Answers')).toBeTruthy();
+  expect(screen.getAllByText(/\(skipped\)$/)).toHaveLength(49);
+});
+
+/** Two activations of one panel in the same frame, as two fingers landing together. */
+const activateTwice = async (label: string) => {
+  const panel = screen.getByLabelText(label);
+  const event = { nativeEvent: { actionName: 'activate' } };
+  await act(async () => {
+    panel.props.onAccessibilityAction(event);
+    panel.props.onAccessibilityAction(event);
+  });
+};
+
+it('counts one Indicator hit however many fingers land at once', async () => {
+  await render(<BATTERY_GAMES.indicator onDone={jest.fn()} seconds={60} />);
+  for (let i = 0; i < 100 && !screen.queryByLabelText('Panel is green, tap now'); i += 1) {
+    await act(async () => {
+      jest.advanceTimersByTime(50);
+    });
+  }
+  await activateTwice('Panel is green, tap now');
+  expect(screen.getByText(/^Round 2 of \d+ · 1 hit/)).toBeTruthy();
+});
+
+it('judges each Activate round once however many fingers land at once', async () => {
+  await render(<BATTERY_GAMES.activate onDone={jest.fn()} seconds={60} />);
+  await activateTwice('Now');
+  expect(screen.getByText(/^Round 2 of /)).toBeTruthy();
 });

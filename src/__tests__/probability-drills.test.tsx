@@ -36,6 +36,17 @@ it('standard probability plays and ends on the clock', async () => {
   screen.toJSON();
 });
 
+it('a pick after the run clock is out is not counted', async () => {
+  await render(<ProbabilityDrill />);
+  await fireEvent.press(screen.getByText('Start'));
+  await act(async () => { jest.advanceTimersByTime(300); });
+  jest.setSystemTime(Date.now() + 361_000);
+  await fireEvent.press(screen.getAllByRole('button')[0]);
+  await act(async () => { jest.advanceTimersByTime(300); });
+  expect(screen.getByText('Play again')).toBeTruthy();
+  expect(screen.getByText('0 correct, 0 wrong, 0 skipped')).toBeTruthy();
+});
+
 it('hard probability expires questions and gives no feedback', async () => {
   await render(<ProbabilityHardDrill />);
   await fireEvent.press(screen.getByText('Start'));

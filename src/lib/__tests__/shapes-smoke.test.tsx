@@ -1,10 +1,18 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { FigureSeriesDrill } from '@/components/drills/figure-series';
 import { InductiveReasoningDrill } from '@/components/drills/inductive-reasoning';
 import { InductiveTile } from '@/components/drills/inductive-tile';
 import { OperatorsDrill } from '@/components/drills/operators';
 import { TILE_COLOURS, TILE_COUNTS, TILE_FILLS, TILE_MARKS, TILE_SHAPES } from '@/lib/drills/site/inductive-reasoning';
+
+/** The play screens pad their scroll views by the home indicator's inset. */
+const SAFE_METRICS = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 34 } };
+const Safe = ({ children }: { children: ReactNode }) => (
+  <SafeAreaProvider initialMetrics={SAFE_METRICS}>{children}</SafeAreaProvider>
+);
 
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
@@ -40,7 +48,7 @@ test('a tile draws every shape, count, fill and mark', async () => {
 });
 
 test('operators plays a puzzle and ends on the clock with a result', async () => {
-  await render(<OperatorsDrill />);
+  await render(<OperatorsDrill />, { wrapper: Safe });
   await fireEvent.press(screen.getByText('Start'));
   expect(screen.getByText('What comes out of the bottom?')).toBeTruthy();
   const options = screen.getAllByRole('button');
@@ -56,7 +64,7 @@ test('operators plays a puzzle and ends on the clock with a result', async () =>
 });
 
 test('inductive reasoning skips through to a review of every item', async () => {
-  await render(<InductiveReasoningDrill />);
+  await render(<InductiveReasoningDrill />, { wrapper: Safe });
   await fireEvent.press(screen.getByText('Start'));
   expect(screen.getByText('Find the odd one out.')).toBeTruthy();
   for (let i = 0; i < 20; i += 1) {
@@ -70,7 +78,7 @@ test('inductive reasoning skips through to a review of every item', async () => 
 });
 
 test('figure series picks and skips through to a review', async () => {
-  await render(<FigureSeriesDrill />);
+  await render(<FigureSeriesDrill />, { wrapper: Safe });
   await fireEvent.press(screen.getByText('Start'));
   for (let i = 0; i < 15; i += 1) {
     await act(async () => {

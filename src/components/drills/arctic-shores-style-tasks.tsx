@@ -1,5 +1,6 @@
 import { useState, type ComponentType } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArrowsTask } from '@/components/drills/arctic/arctic-arrows';
 import { BalanceTask } from '@/components/drills/arctic/arctic-balance';
@@ -65,6 +66,7 @@ const PRACTICE_NOTE =
 export function ArcticShoresStyleTasksDrill() {
   const palette = usePalette();
   const headerInset = useHeaderInset();
+  const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>('setup');
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<ArcticTaskResult[]>([]);
@@ -109,8 +111,8 @@ export function ArcticShoresStyleTasksDrill() {
         </View>
         <ScrollView
           style={styles.flex}
-          contentContainerStyle={styles.playing}
-          contentInsetAdjustmentBehavior="automatic">
+          // Below the bar already, so only the home indicator is left to clear.
+          contentContainerStyle={[styles.playing, { paddingBottom: Spacing.six + insets.bottom }]}>
           <View style={styles.column}>
             <TaskView key={task.key} session={session} onDone={finishTask} />
           </View>

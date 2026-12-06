@@ -1,5 +1,6 @@
 import { memo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   ItemRunShell,
@@ -271,6 +272,7 @@ function Examples() {
 
 function Board({ run }: { run: ItemRun }) {
   const palette = usePalette();
+  const insets = useSafeAreaInsets();
   const { width: screen } = useWindowDimensions();
   const width = Math.min(screen - Spacing.four * 2, 520);
   const [items] = useState(() => generateFigureSeriesSession());
@@ -310,7 +312,9 @@ function Board({ run }: { run: ItemRun }) {
         remaining={remaining}
         total={FIGURE_SERIES_DURATION}
       />
-      <ScrollView key={tally.answered} contentContainerStyle={styles.content}>
+      <ScrollView
+        key={tally.answered}
+        contentContainerStyle={[styles.content, { paddingBottom: Spacing.six + insets.bottom }]}>
         <Strip panels={item.panels} width={width} />
         <Text style={[styles.prompt, { color: palette.textSecondary }]}>Which comes fifth?</Text>
         <Options item={item} width={width} onPick={(id) => answer(id)} />

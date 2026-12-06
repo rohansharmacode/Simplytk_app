@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   ItemRunShell,
@@ -57,6 +58,7 @@ function useGridWidth(max: number, inset: number) {
 
 function Board({ run }: { run: ItemRun }) {
   const palette = usePalette();
+  const insets = useSafeAreaInsets();
   const gridWidth = useGridWidth(420, Spacing.four * 2);
   const [items] = useState(() => generateInductiveSession());
   const [tally, setTally] = useState<RunTally<InductiveItem>>(emptyTally);
@@ -132,7 +134,7 @@ function Board({ run }: { run: ItemRun }) {
         remaining={remaining}
         total={INDUCTIVE_DURATION}
       />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: Spacing.six + insets.bottom }]}>
         <Text style={[styles.prompt, { color: palette.textSecondary }]}>Find the odd one out.</Text>
         <InductiveTileGrid
           key={shown}

@@ -1,11 +1,11 @@
-import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular, cardShadow } from '@/constants/theme';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
@@ -291,10 +291,8 @@ function PlayBoard<Tab extends string>({
 }: BoardProps<Tab>) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  const top = useHeaderInset();
   const scroll = useRef<ScrollViewInstance>(null);
-  // iOS draws the navigation bar over the screen (header-options.ts); Android's sits above it.
-  const top = Platform.OS === 'ios' ? headerHeight : 0;
   const fraction = Math.max(0, Math.min(1, remaining / duration));
 
   const pickTab = (tab: Tab) => {

@@ -118,8 +118,10 @@ export function MarketGame({ kind }: { kind: MarketGameKind }) {
     openRound(active);
   };
 
-  const decide = (side: TradeSide) => {
+  const decide = (pressed: TradeSide) => {
     if (!round || phase !== 'deciding') return;
+    // Out of time passes, even for a tap that lands before the clock's timer fires.
+    const side = deadline !== null && Date.now() >= deadline ? 'pass' : pressed;
     const decision = decideRound(round, side, units, settings, config);
     setRound(decision.settled);
     setEventNote(decision.eventNote);
