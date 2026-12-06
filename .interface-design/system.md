@@ -49,6 +49,11 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
   and read as selected). Result card: caption, 64 pt tabular number, one detail line.
+- Timed sittings (firm-style papers): `SittingRunner` (start screen with the parts listed,
+  a brief card before each section, a status bar with the clock in `MonoFont` that turns
+  `danger` under a minute, the score out of the maximum, then the review) and its pieces in
+  `sitting/parts.tsx`: `Choice` (a bordered option, `tintSoft` with a `tint` edge when
+  picked, an optional letter or rank badge), `AnswerBox`, `FigureTable`, `ReviewCard`.
 
 ## Motion
 

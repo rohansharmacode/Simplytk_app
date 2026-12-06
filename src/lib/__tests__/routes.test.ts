@@ -70,6 +70,22 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/sequences')).toBe(page('/sequences'));
   });
 
+  it('opens the timed sittings natively, each SIG paper on the SIG screen', () => {
+    expect(hrefForSitePath('/wonderlic-style-test?exam=1')).toBe('/play/wonderlic-style-test');
+    expect(hrefForSitePath('/capp-style-assessment?focus=numerical')).toBe('/play/capp-style-assessment');
+    expect(hrefForSitePath('/ey-style-assessment')).toBe('/play/ey-style-assessment');
+    expect(hrefForSitePath('/maven-style-assessment')).toBe('/play/maven-style-assessment');
+    expect(hrefForSitePath('/sig-style-assessment')).toBe('/play/sig-style-assessment');
+    expect(hrefForSitePath('/sig-style-assessment/quant')).toBe('/play/sig-style-assessment?paper=quant');
+    expect(hrefForSitePath('/sig-style-assessment/equity-macro?exam=1')).toBe('/play/sig-style-assessment?paper=equity-macro');
+    expect(hrefForSitePath('/sig-style-assessment/equity-research/')).toBe('/play/sig-style-assessment?paper=equity-research');
+    expect(hrefForSitePath('/sig-style-assessment/other')).toBe(page('/sig-style-assessment/other'));
+    expect(hrefForIncomingUrl('https://simplytk.com/sig-style-assessment/quant')).toBe('/play/sig-style-assessment?paper=quant');
+    expect(hrefForIncomingUrl('/play/sig-style-assessment?paper=quant')).toBe('/play/sig-style-assessment?paper=quant');
+    // The site redirects /oa-maths to Mental Maths.
+    expect(hrefForSitePath('/oa-maths')).toBe('/play/mental-maths');
+  });
+
   it('sends the bare domain to Home', () => {
     expect(hrefForSitePath('/')).toBe('/');
   });

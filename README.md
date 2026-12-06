@@ -166,6 +166,8 @@ src/components/
   streak-strip.tsx       The last seven days
   drills/                Native drills: drill-shell.tsx (against the clock) and
                          level-shell.tsx (memory and reaction games, until you miss)
+  sitting/               The timed sittings on one runner (runner.tsx): Wonderlic-style,
+                         Capp-style and EY-style, Maven-style and the SIG-style papers
   site-webview.tsx       The WebView: link rules, bridge, errors, back button
   community.tsx          A post, a comment, a text field and a settings switch
 src/lib/
@@ -177,6 +179,9 @@ src/lib/
                          store.ts shares today's state, the streak and the league
   leaderboard.ts         Pinned rows, league wording (pure, tested)
   community/             Community, clans, friends and account rules and wording (pure, tested)
+  assessments/           The website's own question banks, generators and marking for the
+                         timed sittings, copied from its src/lib with its tests
+  sitting.ts             The sittings' section clocks and briefs (pure, tested)
   routes.ts              Deep-link and notification mapping
   bridge.ts              Script injected into pages, and message parsing
   push.ts                Notification permission and the Expo push token
@@ -194,5 +199,9 @@ Common changes:
   `native: true` on it in `src/lib/drills/catalogue.ts`. Links to its simplytk.com page
   then open it in the app. The arrows, reaction time and memory games follow the site's
   code; Mental Maths' and Fast Fractions' ranges and clocks are guesses until aligned.
+- **Porting a timed sitting** (a paper with a clock, sections, a brief before each and a
+  review): copy the site's logic into `src/lib/assessments/` (its tests go in
+  `src/lib/__tests__/assessments/`), describe the sections as a `SittingPlan` and draw the
+  board on `SittingRunner` (`src/components/sitting/`), built from `sitting/parts.tsx`.
 - **Colours:** `src/constants/theme.ts`. Light is the site's own palette; dark follows
   Orbit's midnight ground.

@@ -83,6 +83,12 @@ const APP_ROUTES = [
   '/new-post',
 ];
 
+/** Site paths that redirect to another page there: /oa-maths is now part of Mental Maths. */
+const SITE_ALIASES: Record<string, string> = { '/oa-maths': '/mental-maths' };
+
+/** simplytk.com/sig-style-assessment/<paper>. */
+const SIG_PAPER_PATH = /^\/sig-style-assessment\/(equity-macro|equity-research|quant)\/?$/;
+
 /** A community post's id, as in simplytk.com/community/<id>. */
 const POST_ID = /^[0-9a-f-]{36}$/i;
 /** A username, as in simplytk.com/u/<username>. */
@@ -137,8 +143,11 @@ function nativeHrefFor(pathname: string): string | null {
  */
 export function hrefForSitePath(path: string): string {
   const sitePath = path.startsWith('/') ? path : `/${path}`;
-  const pathname = pathnameOf(sitePath);
+  const pathname = SITE_ALIASES[pathnameOf(sitePath)] ?? pathnameOf(sitePath);
   if (pathname === '/') return '/';
+  // The SIG-style papers have a page each on the site; the app runs them on one screen.
+  const sig = SIG_PAPER_PATH.exec(pathname);
+  if (sig) return `/play/sig-style-assessment?paper=${sig[1]}`;
   const drill = nativeDrillForPath(pathname);
   if (drill) return `/play/${drill.slug}`;
   // A clan invite link keeps its code.

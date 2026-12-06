@@ -1509,6 +1509,16 @@ describe('Drills', () => {
     expect(mountedWebViews()).toEqual([]);
   });
 
+  it('runs the timed sittings in the app, a SIG paper from its own link', async () => {
+    const { app } = await launch('/play/wonderlic-style-test');
+    expect(screen.getByText('50 questions in 12 minutes, getting harder as you go.')).toBeTruthy();
+    await cleanup();
+    await launch('/sig-style-assessment/quant');
+    expect(app.getPathname()).toBe('/play/sig-style-assessment');
+    expect(screen.getByText(/Seventeen problems with exact typed answers/)).toBeTruthy();
+    expect(mountedWebViews()).toEqual([]);
+  });
+
   it('has a game for every drill the catalogue marks native', () => {
     const native = DRILL_GROUPS.flatMap((g) => g.drills).filter((d) => d.native).map((d) => d.slug);
     expect(Object.keys(NATIVE_DRILLS).sort()).toEqual(native.sort());

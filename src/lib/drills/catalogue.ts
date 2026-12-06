@@ -49,11 +49,11 @@ export const DRILL_GROUPS: DrillGroup[] = [
       { slug: 'logical-statements', title: 'Logical Statements', blurb: 'Always, sometimes or never true?' },
       { slug: 'verbal-statements', title: 'Verbal Statements', blurb: 'Six tabs of text about one company: true, false or cannot say.' },
       { slug: 'situational-strengths', title: 'Situational Strengths', blurb: 'Rank four responses to a spring week scenario.' },
-      { slug: 'capp-style-assessment', title: 'Capp-Style Assessment', blurb: 'One sitting in the reported shape of the Rothschild & Co OA.' },
+      { slug: 'capp-style-assessment', title: 'Capp-Style Assessment', blurb: 'One sitting in the reported shape of the Rothschild & Co OA.', native: true },
       { slug: 'balloons', title: 'Balloons', blurb: 'Pump for five cents, collect before it bursts.' },
       { slug: 'pymetrics-style-games', title: 'Pymetrics-Style Games', blurb: 'Nine short games in the pymetrics format.' },
       { slug: 'arctic-shores-style-tasks', title: 'Arctic Shores-Style Tasks', blurb: 'Twelve short behaviour tasks, back to back.' },
-      { slug: 'wonderlic-style-test', title: 'Wonderlic-Style Test', blurb: 'Fifty mixed questions in twelve minutes.' },
+      { slug: 'wonderlic-style-test', title: 'Wonderlic-Style Test', blurb: 'Fifty mixed questions in twelve minutes.', native: true },
       { slug: 'battery', title: 'Battery', blurb: 'Five short games back to back, with the rules changing every time.' },
       { slug: 'neuro', title: 'Neuro', blurb: 'Four longer cognitive tasks, scored on hits less false alarms.' },
       { slug: 'arrows', title: 'Arrow Game', blurb: 'Answer the centre arrow, ignore the flankers, reverse on red.', native: true },
@@ -62,6 +62,14 @@ export const DRILL_GROUPS: DrillGroup[] = [
       { slug: 'sequence-memory', title: 'Sequence Memory', blurb: 'Repeat a growing pattern of squares in order.', native: true },
       { slug: 'visual-memory', title: 'Visual Memory', blurb: 'Memorise flashed tiles on a grid that keeps growing.', native: true },
       { slug: 'chimp-test', title: 'Chimp Test', blurb: 'Numbers appear, then hide. Tap them in ascending order.', native: true },
+    ],
+  },
+  {
+    title: 'Firm-style assessments',
+    drills: [
+      { slug: 'maven-style-assessment', title: 'Maven-Style Assessment', blurb: 'Mental maths, sequences, probability and one estimate, in one sitting.', native: true },
+      { slug: 'sig-style-assessment', title: 'SIG-Style Assessments', blurb: 'Three papers in the shape of the tests Susquehanna sends, each harder.', native: true },
+      { slug: 'ey-style-assessment', title: 'EY-Style Assessment', blurb: 'Ranked scenarios, sliders and chart questions, Discover EY style.', native: true },
     ],
   },
 ];
