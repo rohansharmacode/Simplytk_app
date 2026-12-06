@@ -255,7 +255,7 @@ export function SiteWebView({ initialPath, insetTop, onTitleChange, onUrlChange,
           originWhitelist={['*']}
           onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
           onOpenWindow={onOpenWindow}
-          onFileDownload={({ nativeEvent }) => void openOutside(nativeEvent.downloadUrl, 'browser')}
+          onFileDownload={({ nativeEvent }) => void openOutside(nativeEvent.downloadUrl, 'browser', { download: true })}
           injectedJavaScriptBeforeContentLoaded={bridge}
           onMessage={onMessage}
           onNavigationStateChange={onNavigationStateChange}

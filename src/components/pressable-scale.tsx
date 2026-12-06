@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { forwardRef, type ElementRef } from 'react';
-import { Platform, Pressable, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   interpolateColor,
@@ -57,12 +57,17 @@ export const PressableScale = forwardRef<ElementRef<typeof Pressable>, Pressable
   ref,
 ) {
   const pressed = useSharedValue(0);
+  // The animated style goes last, so it starts from the caller's own opacity and fill (a
+  // disabled button's 0.5, a row's background) rather than replacing them.
+  const flat = StyleSheet.flatten(style) ?? {};
+  const baseOpacity = typeof flat.opacity === 'number' ? flat.opacity : 1;
+  const baseFill = typeof flat.backgroundColor === 'string' ? flat.backgroundColor : 'rgba(0,0,0,0)';
   const animated = useAnimatedStyle(() => {
     const p = pressed.get();
     return {
-      opacity: 1 - (1 - opacityTo) * p,
+      opacity: baseOpacity * (1 - (1 - opacityTo) * p),
       transform: [{ scale: 1 - (1 - scaleTo) * p }],
-      ...(highlight ? { backgroundColor: interpolateColor(p, [0, 1], ['rgba(0,0,0,0)', highlight]) } : null),
+      ...(highlight ? { backgroundColor: interpolateColor(p, [0, 1], [baseFill, highlight]) } : null),
     };
   });
   return (

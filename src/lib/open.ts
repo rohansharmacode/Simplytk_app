@@ -16,13 +16,18 @@ let lastOpened = { url: '', at: 0 };
  * Open a link that left simplytk.com: in the in-app browser sheet, or in its own app.
  * On iOS a simplytk.com link opens in the app's web view instead, never in Safari.
  */
-export async function openOutside(url: string, action: Extract<LinkAction, 'browser' | 'system'>) {
+export async function openOutside(
+  url: string,
+  action: Extract<LinkAction, 'browser' | 'system'>,
+  { download = false }: { download?: boolean } = {},
+) {
   const now = Date.now();
   if (lastOpened.url === url && now - lastOpened.at < 1000) return;
   lastOpened = { url, at: now };
 
   // A Safari sheet would show the site with checkout one tap away; see iosInAppSitePath.
-  const sitePath = iosInAppSitePath(url, Platform.OS);
+  // A download goes to the browser sheet: a web view would only start the same download again.
+  const sitePath = download ? null : iosInAppSitePath(url, Platform.OS);
   if (sitePath) {
     openWebPage(sitePath, '');
     return;

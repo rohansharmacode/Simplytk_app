@@ -82,6 +82,7 @@ export async function signOut() {
   // 'local' removes the stored session before it asks the server to end it. The default
   // ('global') keeps the session when that request fails (offline, a 5xx), and the next
   // token refresh then signs the previous student back in.
-  await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+  // Bounded too: it can wait on the auth lock behind a stuck token refresh.
+  await atMost(() => supabase.auth.signOut({ scope: 'local' }), FORGET_PUSH_MS);
   set(null);
 }
