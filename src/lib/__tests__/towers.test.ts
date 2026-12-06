@@ -9,6 +9,7 @@ import {
   TOWERS_LEVELS,
   TOWERS_MAX_SCORE,
 } from '../batteries/towers';
+import { towersSummary } from '../batteries/towers-summary';
 
 /** A small seeded generator so a failure can be reproduced. */
 function seeded(seed: number): () => number {
@@ -57,5 +58,20 @@ describe('towers', () => {
 
   it('reaches its ceiling on a perfect run', () => {
     expect(TOWERS_MAX_SCORE).toBe(1500);
+  });
+});
+
+describe('towers summary', () => {
+  it('totals the levels and reads solved, optimal and planning time', () => {
+    expect(
+      towersSummary([
+        { solved: true, moves: 2, minMoves: 2, planning: 2, points: 150 },
+        { solved: true, moves: 5, minMoves: 3, planning: 4, points: 90 },
+        { solved: false, moves: 0, minMoves: 3, planning: null, points: 0 },
+      ]),
+    ).toEqual({ total: 240, detail: '2/3 solved, 1 optimal, 3.0s planning.' });
+    expect(towersSummary([{ solved: false, moves: 0, minMoves: 2, planning: null, points: 0 }]).detail).toBe(
+      '0/1 solved, 0 optimal.',
+    );
   });
 });

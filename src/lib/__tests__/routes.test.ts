@@ -66,6 +66,9 @@ describe('hrefForSitePath', () => {
   it('opens drills the app has natively in the app', () => {
     expect(hrefForSitePath('/mental-maths')).toBe('/play/mental-maths');
     expect(hrefForSitePath('/fast-fractions?ref=email')).toBe('/play/fast-fractions');
+    for (const slug of ['battery', 'neuro', 'towers', 'pymetrics-style-games', 'arctic-shores-style-tasks']) {
+      expect(hrefForSitePath(`/${slug}`)).toBe(`/play/${slug}`);
+    }
     // Not ported yet: the site's page.
     expect(hrefForSitePath('/sequences')).toBe(page('/sequences'));
   });

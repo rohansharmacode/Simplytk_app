@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 
+import { PymetricsDrill } from '@/components/batteries/pymetrics-battery';
+import { TowersDrill } from '@/components/batteries/towers-drill';
 import { BatteryDrill, NeuroDrill } from '@/components/batteries/trading-battery';
 
 import { ArrowsDrill } from './arrows';
@@ -24,4 +26,6 @@ export const NATIVE_DRILLS: Record<string, ComponentType> = {
   // The multi-game sittings (src/components/batteries).
   battery: BatteryDrill,
   neuro: NeuroDrill,
+  towers: TowersDrill,
+  'pymetrics-style-games': PymetricsDrill,
 };
