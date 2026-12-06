@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Radius, Spacing, Tabular, Type } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { getBestScore, recordScore } from '@/lib/best-scores';
@@ -174,17 +174,15 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   body: {
-    fontSize: 16,
-    lineHeight: 22,
+    ...Type.callout,
   },
   caption: {
-    fontSize: 13,
+    ...Type.footnote,
     fontWeight: '600',
     letterSpacing: 0.4,
   },
   note: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Type.footnote,
   },
   centered: {
     textAlign: 'center',
@@ -202,12 +200,11 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
+    ...Type.score,
     ...Tabular,
   },
   unit: {
-    fontSize: 24,
+    ...Type.title2,
     fontWeight: '600',
   },
   start: {
@@ -216,8 +213,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
   },
   startLabel: {
-    fontSize: 17,
-    fontWeight: '700',
+    ...Type.headline,
   },
   status: {
     flexDirection: 'row',
@@ -227,8 +223,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.four,
   },
   statusValue: {
-    fontSize: 32,
-    fontWeight: '700',
+    ...Type.title1,
     ...Tabular,
   },
 });

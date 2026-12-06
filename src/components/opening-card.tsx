@@ -6,7 +6,7 @@ import { GestureDetector, useLongPressGesture } from 'react-native-gesture-handl
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Card } from '@/components/ui';
-import { Press, Spacing, Tabular } from '@/constants/theme';
+import { Press, Spacing, Tabular, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hapticLongPress } from '@/lib/haptics';
 import { openOutside, shareLink } from '@/lib/open';
@@ -234,9 +234,8 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   noteText: {
-    fontSize: 12,
+    ...Type.caption,
     fontWeight: '600',
-    letterSpacing: 0.2,
   },
   card: {
     gap: 14,
@@ -261,14 +260,12 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   firm: {
-    fontSize: 13,
+    ...Type.footnote,
     fontWeight: '500',
   },
   title: {
-    fontSize: 16,
-    lineHeight: 21,
+    ...Type.callout,
     fontWeight: '600',
-    letterSpacing: -0.2,
   },
   meta: {
     flexDirection: 'row',
@@ -277,7 +274,7 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   metaText: {
-    fontSize: 13,
+    ...Type.footnote,
     flexShrink: 1,
   },
   star: {
@@ -289,7 +286,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   pillLabel: {
-    fontSize: 13,
+    ...Type.footnote,
     fontWeight: '600',
   },
   pillQuiet: {
@@ -313,7 +310,7 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
   },
   applyLabel: {
-    fontSize: 15,
+    ...Type.subhead,
     fontWeight: '600',
   },
 });

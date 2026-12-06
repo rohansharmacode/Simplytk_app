@@ -26,3 +26,31 @@ jest.mock('expo-router/build/link/preview/native', () => {
       ),
   };
 });
+// @expo/ui's menu is a SwiftUI and Compose view, which Jest can't draw. Stand in plain views:
+// each menu action is a button with its title.
+jest.mock('@expo/ui/community/menu', () => {
+  const { createElement } = require('react');
+  const { Pressable, Text, View } = require('react-native');
+  const flat = (actions) => actions.flatMap((action) => (action.subactions ? flat(action.subactions) : [action]));
+  function MenuView({ actions = [], onPressAction, children }) {
+    return createElement(
+      View,
+      null,
+      children,
+      flat(actions).map((action) =>
+        createElement(
+          Pressable,
+          {
+            key: action.id,
+            accessibilityRole: 'menuitem',
+            accessibilityLabel: `Menu: ${action.title}`,
+            accessibilityState: { checked: action.state === 'on' },
+            onPress: () => onPressAction?.({ nativeEvent: { event: action.id } }),
+          },
+          createElement(Text, null, action.title),
+        ),
+      ),
+    );
+  }
+  return { __esModule: true, MenuView };
+});

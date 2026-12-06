@@ -7,7 +7,7 @@ import { Field } from '@/components/field';
 import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
-import { Spacing, Tabular } from '@/constants/theme';
+import { Spacing, Tabular, Type } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
@@ -284,37 +284,31 @@ export default function ClansScreen() {
 
 const styles = StyleSheet.create({
   heroTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.5,
+    ...Type.title1,
   },
   heroBody: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Type.subhead,
   },
   card: {
     gap: Spacing.three,
   },
   code: {
-    fontSize: 28,
-    fontWeight: '700',
+    ...Type.title1,
     letterSpacing: 2,
   },
   body: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Type.subhead,
   },
   standings: {
     gap: Spacing.three,
   },
   note: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Type.footnote,
   },
   rank: {
-    width: 28,
-    fontSize: 15,
+    ...Type.subhead,
     fontWeight: '600',
+    width: 28,
     textAlign: 'center',
   },
 });

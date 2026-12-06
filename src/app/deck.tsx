@@ -21,7 +21,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Button, Empty, Loading } from '@/components/ui';
 import { LoadError } from '@/components/load-error';
-import { Press, Radius, Spacing, cardShadow } from '@/constants/theme';
+import { cardShadow, Press, Radius, Spacing, Type } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { FLY_OUT_MS, dragRotation, flyOutDuration, swipeOutcome, type SwipeOutcome } from '@/lib/deck/deck';
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
     padding: Spacing.five,
   },
   count: {
-    fontSize: 13,
+    ...Type.footnote,
     fontWeight: '600',
   },
   card: {
@@ -369,17 +369,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   firm: {
-    fontSize: 15,
+    ...Type.subhead,
     fontWeight: '600',
   },
   title: {
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: -0.4,
+    ...Type.title2,
     textAlign: 'center',
   },
   meta: {
-    fontSize: 14,
+    ...Type.subhead,
     textAlign: 'center',
   },
   stamp: {
@@ -393,7 +391,7 @@ const styles = StyleSheet.create({
   stampRight: { top: Spacing.five, right: Spacing.five, transform: [{ rotate: '12deg' }] },
   stampBottom: { bottom: Spacing.five, alignSelf: 'center' },
   stampText: {
-    fontSize: 20,
+    ...Type.title3,
     fontWeight: '800',
     letterSpacing: 1,
   },
@@ -410,7 +408,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hint: {
-    fontSize: 13,
+    ...Type.footnote,
   },
   undo: {
     flexDirection: 'row',
@@ -419,7 +417,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   undoLabel: {
-    fontSize: 16,
+    ...Type.callout,
     fontWeight: '600',
   },
 });

@@ -269,7 +269,8 @@ describe('Firm pages and tracker links', () => {
 
   it('opens the tracker on a sector from a sector page link', async () => {
     await launch('/tracker?sector=law&region=us');
-    expect(screen.getByText('Law ✕')).toBeTruthy();
+    expect(screen.getByLabelText('Clear Law')).toBeTruthy();
+    expect(screen.getByLabelText('Filters: US')).toBeTruthy();
     expect(Queries.fetchOpenings).toHaveBeenLastCalledWith(
       expect.objectContaining({ sector: 'law', region: 'us', types: [] }),
       0,

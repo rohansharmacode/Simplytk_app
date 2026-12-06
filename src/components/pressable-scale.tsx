@@ -1,6 +1,5 @@
-import * as Haptics from 'expo-haptics';
 import { forwardRef, type ElementRef } from 'react';
-import { Platform, Pressable, StyleSheet, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, type GestureResponderEvent, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   interpolateColor,
@@ -11,30 +10,13 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Press } from '@/constants/theme';
+import { hapticSelect } from '@/lib/haptics';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 const ease = Easing.out(Easing.cubic);
 const pressIn = { duration: Press.inMs, easing: ease, reduceMotion: ReduceMotion.System };
 const pressOut = { duration: Press.outMs, easing: ease, reduceMotion: ReduceMotion.System };
-
-const ignore = () => {};
-
-/**
- * The light tick of a picker wheel: a filter, tab or segment changing. A haptic never stops
- * the tap it rides on, so a missing or failing module is ignored.
- */
-export function hapticSelection() {
-  try {
-    if (Platform.OS === 'android') {
-      Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Segment_Tick).catch(ignore);
-    } else if (Platform.OS === 'ios') {
-      Haptics.selectionAsync().catch(ignore);
-    }
-  } catch {
-    // No haptics here (a test double or an old Android build).
-  }
-}
 
 export type PressableScaleProps = Omit<PressableProps, 'style'> & {
   style?: StyleProp<ViewStyle>;
@@ -84,7 +66,7 @@ export const PressableScale = forwardRef<ElementRef<typeof Pressable>, Pressable
         onPressOut?.(event);
       }}
       onPress={(event: GestureResponderEvent) => {
-        if (haptic) hapticSelection();
+        if (haptic) hapticSelect();
         onPress?.(event);
       }}
       style={[style, animated]}

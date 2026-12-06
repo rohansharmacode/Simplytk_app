@@ -6,7 +6,7 @@ import { BadgeWall, CvScoreCard, QuestCard, ReadinessCard } from '@/components/p
 import { StreakStrip } from '@/components/streak-strip';
 import { Text } from '@/components/text';
 import { Card, Group, Hero, HeroStats, Kicker, Row, Screen, SectionHeader, Title, useLargeText } from '@/components/ui';
-import { Spacing, Tabular } from '@/constants/theme';
+import { Spacing, Tabular, Type } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { fetchApplications } from '@/lib/applications/queries';
@@ -240,14 +240,11 @@ export default function ProgressScreen() {
 
 const styles = StyleSheet.create({
   heroBig: {
-    fontSize: 40,
-    fontWeight: '600',
-    letterSpacing: -1.2,
+    ...Type.display,
   },
   heroUnit: {
-    fontSize: 17,
+    ...Type.body,
     fontWeight: '500',
-    letterSpacing: 0,
   },
   card: {
     gap: Spacing.three,
@@ -260,12 +257,10 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   funnelValue: {
-    fontSize: 26,
-    fontWeight: '600',
-    letterSpacing: -0.6,
+    ...Type.title1,
   },
   funnelLabel: {
-    fontSize: 13,
+    ...Type.footnote,
   },
   funnelStacked: {
     gap: Spacing.two,
@@ -279,7 +274,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   note: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...Type.footnote,
   },
 });

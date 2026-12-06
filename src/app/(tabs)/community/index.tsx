@@ -6,7 +6,7 @@ import { PostCard } from '@/components/community';
 import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Empty, GlassButton, Group, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Spacing, Type } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
@@ -268,7 +268,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   note: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...Type.footnote,
   },
 });

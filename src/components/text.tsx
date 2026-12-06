@@ -7,6 +7,8 @@ import {
   type TextStyle,
 } from 'react-native';
 
+import { Type, type TypeStyle } from '@/constants/theme';
+
 /**
  * Text in Inter, simplytk.com's typeface. A custom font picks its weight by family, not by
  * `fontWeight`, so these read the weight from the style and choose the matching face.
@@ -45,8 +47,13 @@ function withInter<S extends TextStyle>(style: S | undefined): TextStyle {
   return { ...rest, fontFamily: interFor(fontWeight) };
 }
 
-export function Text({ style, ...props }: TextProps) {
-  return <NativeText {...props} style={withInter(style as TextStyle)} />;
+/**
+ * `type` picks a style from the type scale (`Type` in src/constants/theme.ts); `style` adds a
+ * colour or overrides it.
+ */
+export function Text({ style, type, ...props }: TextProps & { type?: TypeStyle }) {
+  const flat = type ? StyleSheet.flatten([Type[type], style]) : style;
+  return <NativeText {...props} style={withInter(flat as TextStyle)} />;
 }
 
 export function TextInput({ style, ...props }: TextInputProps & { ref?: React.Ref<React.ComponentRef<typeof NativeTextInput>> }) {

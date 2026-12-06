@@ -34,3 +34,19 @@ export function hapticLongPress() {
     Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Long_Press).catch(ignore);
   }
 }
+
+/**
+ * The light tick of a picker wheel: a star, a like, a chip, a segment or a stage picked. A
+ * haptic never stops the tap it rides on, so a missing or failing module is ignored.
+ */
+export function hapticSelect() {
+  try {
+    if (Platform.OS === 'android') {
+      Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Segment_Tick).catch(ignore);
+    } else if (Platform.OS === 'ios') {
+      Haptics.selectionAsync().catch(ignore);
+    }
+  } catch {
+    // No haptics here (a test double or an old Android build).
+  }
+}

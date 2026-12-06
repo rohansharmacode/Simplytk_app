@@ -5,7 +5,7 @@ import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Card, Group, Kicker, Row, Screen, Title, Wordmark } from '@/components/ui';
-import { Spacing, type Tone } from '@/constants/theme';
+import { Spacing, type Tone, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { openOutside, shareLink } from '@/lib/open';
 import { signOut, useSession } from '@/lib/session';
@@ -270,24 +270,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: {
-    fontSize: 18,
-    fontWeight: '600',
+    ...Type.headline,
   },
   profileText: {
     flex: 1,
     gap: 2,
   },
   profileName: {
-    fontSize: 17,
-    fontWeight: '600',
-    letterSpacing: -0.3,
+    ...Type.headline,
   },
   profileContact: {
-    fontSize: 14,
+    ...Type.subhead,
   },
   profileNote: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Type.footnote,
   },
   section: {
     gap: Spacing.two,
@@ -301,6 +297,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
   },
   footerText: {
-    fontSize: 12,
+    ...Type.caption,
   },
 });

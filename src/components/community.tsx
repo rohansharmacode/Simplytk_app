@@ -2,9 +2,10 @@ import { SymbolView } from 'expo-symbols';
 import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { Field } from '@/components/field';
+import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Button, Card, type Icon } from '@/components/ui';
-import { Radius, Spacing, Tabular } from '@/constants/theme';
+import { Press, Radius, Spacing, Tabular, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { postByline, timeAgo } from '@/lib/community/feed';
 import type { CommunityComment, CommunityPost } from '@/lib/site-api';
@@ -30,19 +31,23 @@ export function Action({
   const palette = usePalette();
   const color = active ? palette.tint : palette.textSecondary;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={active == null ? undefined : { selected: active }}
       hitSlop={8}
       onPress={onPress}
-      style={({ pressed }) => [styles.action, pressed && { opacity: 0.5 }]}>
+      // A toggle (Like) ticks as it flips; a plain text action only dims.
+      haptic={active != null}
+      scaleTo={1}
+      opacityTo={Press.dim}
+      style={styles.action}>
       {icon ? <SymbolView name={{ ...icon, web: icon.android }} tintColor={color} size={15} /> : null}
       <Text style={[styles.actionLabel, { color }]}>
         {count != null ? <Text style={Tabular}>{`${count} `}</Text> : null}
         {label}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -226,25 +231,20 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   byline: {
-    fontSize: 13,
+    ...Type.footnote,
   },
   postTitle: {
-    fontSize: 17,
-    fontWeight: '600',
-    letterSpacing: -0.2,
-    lineHeight: 22,
+    ...Type.headline,
   },
   body: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Type.subhead,
   },
   image: {
     width: '100%',
     borderRadius: Radius.small,
   },
   note: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Type.footnote,
   },
   actions: {
     flexDirection: 'row',
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     minHeight: 28,
   },
   actionLabel: {
-    fontSize: 14,
+    ...Type.footnote,
     fontWeight: '500',
   },
   comment: {
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   toggleTitle: {
-    fontSize: 16,
+    ...Type.callout,
     fontWeight: '500',
   },
   form: {

@@ -4,7 +4,7 @@ import { useNavigation } from 'expo-router';
 import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { Children, createContext, Fragment, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -21,10 +21,11 @@ import Reanimated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, wit
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardRoom } from '@/components/keyboard-room';
-import { hapticSelection, PressableScale } from '@/components/pressable-scale';
+import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
-import { cardShadow, Press, Radius, Spacing, Tabular, toneColors, type Tone } from '@/constants/theme';
+import { cardShadow, Press, Radius, Spacing, Tabular, type Tone, toneColors, Type } from '@/constants/theme';
 import { usePalette, useScheme } from '@/hooks/use-palette';
+import { hapticSelect } from '@/lib/haptics';
 
 /**
  * The pieces every native screen is built from: Apple's navigation (native tabs, large titles,
@@ -361,7 +362,14 @@ export function Hero({ children, style, blue }: { children: ReactNode; style?: S
 }
 
 /** A row of numbers along the bottom of the hero card. */
-export function HeroStats({ stats }: { stats: { value: string; label: string; color?: string }[] }) {
+export function HeroStats({
+  stats,
+  divider = true,
+}: {
+  stats: { value: string; label: string; color?: string }[];
+  /** The faint line above the numbers on the blue card; off when they are all the card holds. */
+  divider?: boolean;
+}) {
   const palette = usePalette();
   const blue = useContext(HeroBlueContext);
   // At a large text size the columns can't hold their labels, so each number takes a line of
@@ -371,7 +379,13 @@ export function HeroStats({ stats }: { stats: { value: string; label: string; co
   const label = blue ? onHero.secondary : palette.textSecondary;
   return (
     // The site separates by space, not rules: only the blue card keeps its faint line.
-    <View style={[styles.heroStats, blue && [styles.heroStatsRule, { borderTopColor: onHero.line }], large && styles.heroStatsStacked]}>
+    <View
+      style={[
+        styles.heroStats,
+        blue && divider && [styles.heroStatsRule, { borderTopColor: onHero.line }],
+        !divider && { paddingTop: 0 },
+        large && styles.heroStatsStacked,
+      ]}>
       {stats.map((stat) => (
         <View key={stat.label} style={large ? styles.heroStatStacked : styles.heroStat}>
           <Text style={[styles.heroStatValue, Tabular, { color: stat.color ?? ink }]}>{stat.value}</Text>
@@ -488,16 +502,23 @@ export function Card({
 
 /**
  * An inset grouped list, like Settings, on the site's flat card: rows in one card with a hairline
- * between them, inset past the icon tile so the tiles read as one column.
+ * between them, inset past the icon tile by default so the tiles read as one column.
  */
-export function Group({ children }: { children: ReactNode[] }) {
+export function Group({
+  children,
+  inset = Spacing.four + 36 + Spacing.three,
+}: {
+  children: ReactNode;
+  /** Where the hairline between rows starts: past the icon tile by default, at the text for rows without one. */
+  inset?: number;
+}) {
   const palette = usePalette();
-  const rows = children.filter(Boolean);
+  const rows = Children.toArray(children).filter(Boolean);
   return (
     <View style={[styles.group, { backgroundColor: palette.surface }]}>
       {rows.map((row, index) => (
         <Fragment key={index}>
-          {index > 0 ? <View style={[styles.separator, { backgroundColor: palette.border }]} /> : null}
+          {index > 0 ? <View style={[styles.separator, { marginLeft: inset, backgroundColor: palette.border }]} /> : null}
           {row}
         </Fragment>
       ))}
@@ -652,23 +673,54 @@ export function Button({
   );
 }
 
-/** A filter: a flat card-coloured box when off, filled blue when on, with the site's button corner. */
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const palette = usePalette();
+/**
+ * A filter: a flat card-coloured box when off, filled blue when on, with the site's button
+ * corner. `icon` leads the label; `trailing` is a small glyph after it (a clear cross).
+ */
+export function Chip({
+  label,
+  selected,
+  onPress,
+  icon,
+  trailing,
+  accessibilityLabel,
+}: {
+  label: string;
+  selected: boolean;
+  onPress: () => void;
+  icon?: Icon;
+  trailing?: Icon;
+  accessibilityLabel?: string;
+}) {
   return (
     <PressableScale
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected }}
       onPress={onPress}
       haptic
       // 34 pt capsule, 44 pt touch area.
-      hitSlop={{ top: 5, bottom: 5 }}
+      hitSlop={{ top: 5, bottom: 5 }}>
+      <ChipFace label={label} selected={selected} icon={icon} trailing={trailing} />
+    </PressableScale>
+  );
+}
+
+/** A chip's look without its press, for a chip that opens a menu (the menu takes the tap). */
+export function ChipFace({ label, selected, icon, trailing }: { label: string; selected: boolean; icon?: Icon; trailing?: Icon }) {
+  const palette = usePalette();
+  const ink = selected ? palette.onTint : palette.text;
+  const glyph = (name: Icon) => <SymbolView name={{ ...name, web: name.android }} tintColor={selected ? palette.onTint : palette.textSecondary} size={14} weight="semibold" />;
+  return (
+    <View
       style={[
         styles.chip,
         { backgroundColor: selected ? palette.tint : palette.surface },
       ]}>
-      <Text style={[styles.chipLabel, { color: selected ? palette.onTint : palette.text }]}>{label}</Text>
-    </PressableScale>
+      {icon ? glyph(icon) : null}
+      <Text style={[styles.chipLabel, { color: ink }]}>{label}</Text>
+      {trailing ? glyph(trailing) : null}
+    </View>
   );
 }
 
@@ -736,7 +788,7 @@ export function Segmented<T extends string>({
             // like a link and tick as the selection moves.
             onPress={() => {
               if (selected) return;
-              hapticSelection();
+              hapticSelect();
               onChange(option);
             }}
             scaleTo={1}
@@ -945,16 +997,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   topBarText: {
-    fontSize: 17,
-    fontWeight: '600',
+    ...Type.headline,
   },
   content: {
     paddingHorizontal: Spacing.four,
     gap: Spacing.five,
   },
   kicker: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Type.footnote,
     fontWeight: '500',
   },
   titleRow: {
@@ -972,14 +1022,10 @@ const styles = StyleSheet.create({
     paddingBottom: 2,
   },
   title: {
-    fontSize: 32,
-    lineHeight: 36,
-    fontWeight: '600',
-    letterSpacing: -1.1,
+    ...Type.largeTitle,
   },
   subtitle: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Type.subhead,
   },
   eyebrowLine: {
     fontWeight: '600',
@@ -1022,13 +1068,10 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   heroStatValue: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '600',
-    letterSpacing: -0.6,
+    ...Type.title2,
   },
   heroStatLabel: {
-    fontSize: 12,
+    ...Type.caption,
     fontWeight: '500',
   },
   heroStatsStacked: {
@@ -1058,14 +1101,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    letterSpacing: -0.5,
+    ...Type.title2,
     flexShrink: 1,
   },
   sectionCount: {
-    fontSize: 17,
-    fontWeight: '600',
+    ...Type.headline,
   },
   carousel: {
     marginHorizontal: -Spacing.four,
@@ -1083,11 +1123,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countText: {
-    fontSize: 12,
+    ...Type.caption,
     fontWeight: '700',
   },
   sectionAction: {
-    fontSize: 15,
+    ...Type.subhead,
     fontWeight: '600',
   },
   card: {
@@ -1104,7 +1144,6 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: Spacing.four + 36 + Spacing.three,
   },
   row: {
     flexDirection: 'row',
@@ -1119,12 +1158,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   rowTitle: {
-    fontSize: 16,
+    ...Type.callout,
     fontWeight: '500',
-    letterSpacing: -0.2,
   },
   rowSubtitle: {
-    fontSize: 13,
+    ...Type.footnote,
   },
   rowPill: {
     maxWidth: '45%',
@@ -1139,7 +1177,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillLabel: {
-    fontSize: 14,
+    ...Type.footnote,
     fontWeight: '600',
   },
   button: {
@@ -1152,17 +1190,20 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   buttonLabel: {
-    fontSize: 16,
+    ...Type.headline,
     fontWeight: '500',
   },
   chip: {
     minHeight: 34,
     borderRadius: Radius.button,
     paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
   },
   chipLabel: {
-    fontSize: 14,
+    ...Type.subhead,
     fontWeight: '500',
   },
   tabsScroll: {
@@ -1202,7 +1243,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabLabel: {
-    fontSize: 15,
+    ...Type.subhead,
     fontWeight: '500',
   },
   tabLabelFill: {
@@ -1223,26 +1264,21 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   statValue: {
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '600',
-    letterSpacing: -0.8,
+    ...Type.title1,
   },
   statLabel: {
-    fontSize: 13,
+    ...Type.footnote,
   },
   empty: {
     alignItems: 'center',
     paddingVertical: Spacing.five,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '600',
+    ...Type.headline,
     textAlign: 'center',
   },
   body: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Type.subhead,
     textAlign: 'center',
   },
   loading: {
