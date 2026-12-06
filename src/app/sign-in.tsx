@@ -18,12 +18,12 @@ import { hideSplash } from '@/lib/splash';
 import { supabase } from '@/lib/supabase';
 
 /**
- * Google comes back through the app's own scheme (src/lib/google.ts), which the iOS auth
- * session catches on every iOS version. Android keeps it off until the broker's return is
- * handled there too.
+ * Google comes back through the app's own scheme (src/lib/google.ts). The iOS auth session
+ * catches it on every iOS version; on Android, expo-web-browser's Custom Tab hands it back
+ * through the app's simplytk:// intent filter. Expo Go has neither scheme, so test on a build.
  */
 function canSignInWithGoogle(): boolean {
-  return Platform.OS === 'ios';
+  return Platform.OS === 'ios' || Platform.OS === 'android';
 }
 
 /**
