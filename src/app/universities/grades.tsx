@@ -1,7 +1,7 @@
 import { Link, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
@@ -31,6 +31,8 @@ import {
   type Module,
   type YearSummary,
 } from '@/lib/grades';
+import { clearStrandedBook, createSaveQueue, strandBook, strandedBook } from '@/lib/grades-save';
+import { getSession } from '@/lib/session';
 import { fetchGradeBook, saveGradeBook, type StoredBook } from '@/lib/universities/queries';
 import { hideSplash } from '@/lib/splash';
 
@@ -38,67 +40,84 @@ const SAVE_DELAY_MS = 900;
 
 const percent = (value: number | null) => (value === null ? '' : value.toFixed(1));
 
+/** Whose book a stranded save belongs to: the signed-in account, or this phone. */
+const ownerOf = (where: StoredBook['where']) => (where === 'device' ? 'device' : (getSession()?.user.id ?? null));
+
+type Loaded = StoredBook & { stranded: boolean };
+
+/** The stored book, unless a change failed to save when the student last left: that one is newer. */
+async function loadGradeBook(): Promise<Loaded> {
+  const stored = await fetchGradeBook();
+  const left = strandedBook(ownerOf(stored.where));
+  return left ? { book: left, where: stored.where, stranded: true } : { ...stored, stranded: false };
+}
+
 /** simplytk.com/grades: module marks, weighted the way the student's university counts them. */
 export default function GradesScreen() {
   useFocusEffect(hideSplash);
   const palette = usePalette();
-  const { data, error, refresh } = useLoad(fetchGradeBook);
+  const { data, error, refresh } = useLoad(loadGradeBook);
   const [book, setBook] = useState<GradeBook | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const where = useRef<StoredBook['where']>('account');
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pending = useRef<GradeBook | null>(null);
-  // Saves go one at a time, in order, so a slow earlier upsert can't land after a later one
-  // and put back marks the student has since changed.
-  const queue = useRef<Promise<void>>(Promise.resolve());
-  const mounted = useRef(true);
+  // Saves go one at a time, in order, and only the newest book is ever retried, so a slow or
+  // failed earlier save can't land after a later one and put back marks since changed.
+  const [queue] = useState(() =>
+    createSaveQueue<StoredBook>(
+      (next) => saveGradeBook(next.book, next.where),
+      (ok) => setSaveError(ok ? null : 'Could not save your grades. Try again.'),
+    ),
+  );
+
+  const flush = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    queue.flush();
+  }, [queue]);
 
   useEffect(() => {
     if (data && !dirty.current) {
       where.current = data.where;
       setBook(data.book);
+      if (data.stranded) {
+        clearStrandedBook(data.book);
+        dirty.current = true;
+        queue.set({ book: data.book, where: data.where });
+        flush();
+      }
     }
-  }, [data]);
-
-  const flush = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = null;
-    const next = pending.current;
-    pending.current = null;
-    if (!next) return;
-    queue.current = queue.current
-      .then(() => saveGradeBook(next, where.current))
-      .then(
-        () => {
-          if (mounted.current) setSaveError(null);
-        },
-        () => {
-          // Keep the edit so the next change, the retry or leaving the screen sends it again.
-          if (!pending.current) pending.current = next;
-          if (mounted.current) setSaveError('Could not save your grades. Try again.');
-        },
-      );
-  }, []);
+  }, [data, queue, flush]);
 
   // Anything typed in the last moment is saved on the way out, and before the app goes to
   // the background, where it may be closed before the timer fires.
   useEffect(() => {
-    mounted.current = true;
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') flush();
     });
     return () => {
-      mounted.current = false;
       subscription.remove();
+      const owner = ownerOf(where.current);
       flush();
+      // The screen is gone, so a failure here can't show under the editor: say so, and keep
+      // the book for the next time the screen opens.
+      void queue.idle().then(() => {
+        const left = queue.unsaved();
+        if (!left) return;
+        if (owner) strandBook(owner, left.book);
+        Alert.alert(
+          'Your grades did not save',
+          owner ? 'Your last change is kept. Open the grades tracker again to save it.' : 'Sign in to save your grades.',
+        );
+      });
     };
-  }, [flush]);
+  }, [flush, queue]);
 
   const update = (next: GradeBook) => {
     dirty.current = true;
     setBook(next);
-    pending.current = next;
+    queue.set({ book: next, where: where.current });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(flush, SAVE_DELAY_MS);
   };
@@ -332,6 +351,12 @@ function ModuleRow({ module, autoFocus, onChange, onRemove }: { module: Module; 
   const average = moduleAverage(module);
   const label = module.name || 'module';
 
+  const confirmRemove = () =>
+    Alert.alert(module.name ? `Remove ${module.name}?` : 'Remove this module?', 'Its credits, marks and assessments go too.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: onRemove },
+    ]);
+
   const setAssessment = (id: string, patch: Partial<Assessment>) =>
     onChange({ ...module, assessments: module.assessments.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
 
@@ -371,7 +396,7 @@ function ModuleRow({ module, autoFocus, onChange, onRemove }: { module: Module; 
           )}
         </View>
         <IconButton icon={{ ios: 'list.bullet.indent', android: 'account_tree' }} label={`Assessments for ${label}`} selected={open} onPress={() => setOpen((v) => !v)} />
-        <IconButton icon={{ ios: 'trash', android: 'delete' }} label={`Remove ${label}`} danger onPress={onRemove} />
+        <IconButton icon={{ ios: 'trash', android: 'delete' }} label={`Remove ${label}`} danger onPress={confirmRemove} />
       </View>
       {open ? <Assessments module={module} onChange={onChange} setAssessment={setAssessment} /> : null}
     </View>
