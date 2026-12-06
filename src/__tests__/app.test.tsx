@@ -21,6 +21,9 @@ import * as Boards from '@/lib/openings/queries';
 import * as Deck from '@/lib/deck/queries';
 import * as Queries from '@/lib/tracker/queries';
 import { mountedWebViews, resetWebViews, type MockWebView } from '@/test/mock-webview';
+import Storage from 'expo-sqlite/kv-store';
+import { defaultLayout, LAYOUT_KEY, parseLayout, serialiseLayout } from '@/lib/home-widgets/layout';
+import { resetHomeLayoutForTests } from '@/lib/home-widgets/store';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories can't import
 jest.mock('react-native-webview', () => require('@/test/mock-webview'));
@@ -530,6 +533,114 @@ describe('Home', () => {
     const { app } = await launch();
     await press('Practise a drill');
     expect(app.getPathname()).toBe('/drills');
+  });
+});
+
+describe('Edit Home', () => {
+  afterEach(() => {
+    // Each test starts from the default Home.
+    Storage.setItemSync(LAYOUT_KEY, serialiseLayout(defaultLayout()));
+    resetHomeLayoutForTests();
+  });
+
+  const tile = (title: string) => screen.getByLabelText(new RegExp(`^${title}, (small|large) card, `));
+  async function editHome() {
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Edit Home'));
+    });
+    await flush();
+    // The grid places its tiles once it knows its width.
+    await act(async () => {
+      fireEvent(screen.getByTestId('edit-grid'), 'layout', { nativeEvent: { layout: { width: 343, height: 0, x: 0, y: 0 } } });
+    });
+    await flush();
+  }
+  async function act11y(title: string, actionName: string) {
+    await act(async () => {
+      fireEvent(tile(title), 'accessibilityAction', { nativeEvent: { actionName } });
+    });
+    await flush();
+  }
+
+  it('moves, resizes and removes cards without dragging, and Done saves', async () => {
+    await launch();
+    await editHome();
+    expect(tile('League').props.accessibilityLabel).toBe('League, small card, 5 of 6');
+    expect(tile('League').props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual([
+      'moveUp',
+      'moveDown',
+      'remove',
+      'resize',
+    ]);
+    await act11y('League', 'moveUp');
+    expect(tile('League').props.accessibilityLabel).toBe('League, small card, 4 of 6');
+    await act11y('League', 'resize');
+    expect(tile('League').props.accessibilityLabel).toBe('League, large card, 4 of 6');
+    await act11y('New openings', 'remove');
+    expect(screen.queryByLabelText(/^New openings, /)).toBeNull();
+
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Done'));
+    });
+    await flush();
+    const saved = parseLayout(Storage.getItemSync(LAYOUT_KEY));
+    expect(saved.items.map((item) => item.id)).toEqual(['daily', 'attention', 'league', 'week', 'starred']);
+    expect(saved.items[2]).toEqual({ id: 'league', size: 'large' });
+    // Back on Home, the deck row is gone.
+    expect(screen.queryByText('New openings')).toBeNull();
+  });
+
+  it('adds a More feature as a live card from the picker', async () => {
+    const { app } = await launch();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Edit Home'));
+    });
+    await flush();
+    await press('Add widget');
+    expect(app.getPathname()).toBe('/home-widgets');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('My applications, add to Home'));
+    });
+    await flush();
+    expect(screen.getByLabelText('My applications, on Home')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText('Done').at(-1)!);
+    });
+    await flush();
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText('Done').at(-1)!);
+    });
+    await flush();
+    expect(screen.getByLabelText(/^My applications, 1 tracked, /)).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/^My applications, 1 tracked, /));
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/applications');
+  });
+
+  it('resets to the default Home', async () => {
+    Storage.setItemSync(LAYOUT_KEY, JSON.stringify({ version: 1, items: [{ id: 'drills', size: 'small' }, { id: 'gone', size: 'small' }] }));
+    resetHomeLayoutForTests();
+    await launch();
+    expect(screen.queryByText('Start challenge')).toBeNull();
+    expect(screen.getByLabelText(/^Drills, /)).toBeTruthy();
+    const alert = jest.spyOn(Alert, 'alert');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Edit Home'));
+    });
+    await flush();
+    await press('Reset to default');
+    const buttons = alert.mock.calls.at(-1)![2]!;
+    await act(async () => {
+      buttons.find((button) => button.text === 'Reset')!.onPress!();
+    });
+    await flush();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Done'));
+    });
+    await flush();
+    expect(screen.getByText('Start challenge')).toBeTruthy();
   });
 });
 
