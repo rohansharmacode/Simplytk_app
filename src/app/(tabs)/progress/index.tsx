@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { BadgeWall, CvScoreCard, QuestCard, ReadinessCard } from '@/components/progress-panels';
 import { StreakStrip } from '@/components/streak-strip';
 import { Text } from '@/components/text';
-import { Card, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Card, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title, useLargeText } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -31,6 +31,8 @@ function percent(part: number, whole: number) {
 export default function ProgressScreen() {
   const palette = usePalette();
   const router = useRouter();
+  // Four columns can't hold "Interviews" at a large text size, so the funnel stacks.
+  const largeText = useLargeText();
   const { streak, league } = useDaily();
   const stars = useStars();
   const applications = useLoad(fetchApplications);
@@ -99,7 +101,7 @@ export default function ProgressScreen() {
             ? `My applications: ${counts.tracked} tracked, ${counts.applied} applied, ${counts.interviews} interviews, ${counts.offers} offers`
             : 'My applications'
         }>
-        <View style={styles.funnel}>
+        <View style={largeText ? styles.funnelStacked : styles.funnel}>
           {(
             [
               ['Tracked', counts?.tracked],
@@ -108,9 +110,11 @@ export default function ProgressScreen() {
               ['Offers', counts?.offers],
             ] as const
           ).map(([label, value]) => (
-            <View key={label} style={styles.funnelStep}>
+            <View key={label} style={largeText ? styles.funnelStepStacked : styles.funnelStep}>
               <Text style={[styles.funnelValue, Tabular, { color: palette.text }]}>{value ?? '–'}</Text>
-              <Text style={[styles.funnelLabel, { color: palette.textSecondary }]}>{label}</Text>
+              <Text style={[styles.funnelLabel, largeText && styles.funnelLabelStacked, { color: palette.textSecondary }]}>
+                {label}
+              </Text>
             </View>
           ))}
         </View>
@@ -270,6 +274,17 @@ const styles = StyleSheet.create({
   },
   funnelLabel: {
     fontSize: 13,
+  },
+  funnelStacked: {
+    gap: Spacing.two,
+  },
+  funnelStepStacked: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: Spacing.two,
+  },
+  funnelLabelStacked: {
+    flex: 1,
   },
   note: {
     fontSize: 14,
