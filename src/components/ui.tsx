@@ -201,9 +201,9 @@ export function Kicker({ children, color }: { children: ReactNode; color?: strin
 /**
  * An iOS large title. `eyebrow` is the small line above it (Orbit puts the date there),
  * `actions` the round glass buttons on its right. Under a navigation bar the system draws the
- * large title and nothing can sit above it, so there the eyebrow drops its small caps and
- * leads the subtitle as a plain secondary line under the title (as the App Store puts an
- * app's category), keeping what it says (the date, a firm's sector) without a stray label.
+ * large title and nothing can sit above it, so there the eyebrow leads the subtitle as a
+ * plain secondary line under the title (as the App Store puts an app's category), keeping
+ * what it says (the date, a firm's sector) without a stray label.
  */
 export function Title({
   eyebrow,
@@ -699,7 +699,7 @@ export function Chip({
       accessibilityState={{ selected }}
       onPress={onPress}
       haptic
-      // 34 pt capsule, 44 pt touch area.
+      // 34 pt box with 10 pt corners, 44 pt touch area.
       hitSlop={{ top: 5, bottom: 5 }}>
       <ChipFace label={label} selected={selected} icon={icon} trailing={trailing} />
     </PressableScale>

@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PressableScale } from '@/components/pressable-scale';
@@ -136,7 +136,7 @@ export function StageSheetScreen() {
           </Text>
         </PressableScale>
       </View>
-      <View style={styles.body}>
+      <ScrollView bounces={false} style={styles.scroll} contentContainerStyle={styles.body}>
         <View style={styles.kicker}>
           <Kicker>Stage</Kicker>
         </View>
@@ -165,7 +165,7 @@ export function StageSheetScreen() {
             ))}
           </Group>
         ) : null}
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -204,6 +204,8 @@ function SheetRow({
 const styles = StyleSheet.create({
   sheet: {
     paddingTop: Spacing.five,
+    // At the largest text sizes the rows outgrow the screen: cap the sheet so the body scrolls.
+    maxHeight: '100%',
   },
   head: {
     flexDirection: 'row',
@@ -215,6 +217,9 @@ const styles = StyleSheet.create({
   headText: {
     flex: 1,
     gap: 2,
+  },
+  scroll: {
+    flexShrink: 1,
   },
   body: {
     paddingHorizontal: Spacing.four,

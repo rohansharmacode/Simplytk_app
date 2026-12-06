@@ -10,6 +10,7 @@ import {
   ResultCard,
 } from '@/components/drills/make-market-parts';
 import { Text, TextInput } from '@/components/text';
+import { Kicker } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -112,9 +113,7 @@ export function PotOddsDrill() {
         />
         <ScrollView style={s.flex} contentContainerStyle={s.play} keyboardShouldPersistTaps="always">
           <View style={styles.question}>
-            <Text style={[s.caption, { color: palette.textSecondary }]}>
-              {ODDS_KIND_LABELS[problem.kind].toUpperCase()}
-            </Text>
+            <Kicker>{ODDS_KIND_LABELS[problem.kind]}</Kicker>
             <Text style={[styles.text, { color: palette.text }]} accessibilityLiveRegion="polite">
               {problem.text}
             </Text>

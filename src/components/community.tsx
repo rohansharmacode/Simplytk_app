@@ -46,8 +46,8 @@ export function Action({
       }}
       scaleTo={1}
       opacityTo={Press.dim}
-      // A toggle ticks like a switch; Reply and Report don't.
-      haptic={active != null}
+      // A toggle ticks as it turns on, with its pop; turning off, Reply and Report stay quiet.
+      haptic={active === false}
       style={styles.action}>
       {icon ? (
         <Pop pulse={pulse}>

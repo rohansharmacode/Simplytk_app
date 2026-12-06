@@ -123,7 +123,7 @@ it('balloons: one pump and collect a balloon until the run ends', async () => {
     await fireEvent.press(screen.getByText('Collect'));
   }
   expect(screen.getByText('Play again')).toBeTruthy();
-  expect(screen.getByText('BY COLOUR')).toBeTruthy();
+  expect(screen.getByText('By colour')).toBeTruthy();
 });
 
 it('situational strengths: ranks or skips all fifteen, then reviews', async () => {
@@ -144,5 +144,5 @@ it('situational strengths: ranks or skips all fifteen, then reviews', async () =
   }
   expect(screen.getByText('Play again')).toBeTruthy();
   expect(screen.getByText(/, 7 skipped$/)).toBeTruthy();
-  expect(screen.getByText('REVIEW')).toBeTruthy();
+  expect(screen.getByText('Review')).toBeTruthy();
 });

@@ -2324,6 +2324,6 @@ describe('Health & Fitness and Self-improvement', () => {
     jest.setSystemTime(Date.now() + 10 * 60_000 + 500);
     await flush(300);
     expect(screen.getByText('10 min logged')).toBeTruthy();
-    expect(screen.getByText('RECENT SESSIONS')).toBeTruthy();
+    expect(screen.getByText('Recent sessions')).toBeTruthy();
   });
 });

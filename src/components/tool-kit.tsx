@@ -415,10 +415,9 @@ export type RelatedTool = { to: string; title: string; body: string };
 
 /** The tools that feed each other, opened natively where the app has them. */
 export function RelatedTools({ tools, title = 'Next' }: { tools: RelatedTool[]; title?: string }) {
-  const palette = usePalette();
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>{title.toUpperCase()}</Text>
+      <GroupTitle>{title}</GroupTitle>
       <Group>
         {tools.map((tool) => (
           <Row key={tool.to} title={tool.title} subtitle={tool.body} chevron onPress={() => openSitePath(tool.to, tool.title)} />
@@ -428,10 +427,13 @@ export function RelatedTools({ tools, title = 'Next' }: { tools: RelatedTool[]; 
   );
 }
 
-/** A small uppercase heading over a Group, as in the More tab. */
+/** A small heading over a Group, as in the More tab, lined up with the Group's text. */
 export function GroupTitle({ children }: { children: string }) {
-  const palette = usePalette();
-  return <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>{children.toUpperCase()}</Text>;
+  return (
+    <View style={styles.sectionTitle}>
+      <Kicker>{children}</Kicker>
+    </View>
+  );
 }
 
 /**
@@ -612,7 +614,7 @@ const styles = StyleSheet.create({
   td: { flex: 1, fontSize: 14 },
   right: { textAlign: 'right' },
   section: { gap: Spacing.two },
-  sectionTitle: { fontSize: 12, fontWeight: '600', letterSpacing: 0.6, marginLeft: Spacing.four },
+  sectionTitle: { marginLeft: Spacing.four },
   body: { fontSize: 15, lineHeight: 21 },
   textButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
 });

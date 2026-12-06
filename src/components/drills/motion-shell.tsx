@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ResultCard } from '@/components/drills/result-card';
 import { Text } from '@/components/text';
+import { Kicker } from '@/components/ui';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
@@ -176,7 +177,7 @@ export function RunSection({ title, note, children }: { title: string; note?: st
   const palette = usePalette();
   return (
     <View style={styles.section}>
-      <Text style={[styles.caption, { color: palette.textSecondary }]}>{title.toUpperCase()}</Text>
+      <Kicker>{title}</Kicker>
       {note ? <Text style={[styles.note, { color: palette.textSecondary }]}>{note}</Text> : null}
       {children}
     </View>

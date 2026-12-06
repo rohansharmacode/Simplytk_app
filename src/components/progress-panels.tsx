@@ -193,7 +193,6 @@ export function CvScoreCard({ scores, onPress }: { scores: CvScore[]; onPress?: 
   );
 }
 
-/** Numbers in a two-column grid of small cards: a label, the figure and an optional line. */
 /**
  * Numbers in small flat cards, as the stat row on simplytk.com's tracker: a label, then the
  * figure. `good` and `bad` colour the figure; `tint` is the site's highlighted card, a blue

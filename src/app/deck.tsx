@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
-import { useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { HeaderHeightContext } from 'expo-router/react-navigation';
 import { Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
@@ -269,8 +269,9 @@ function TopCard({
 
   // The card behind grew with the last drag (`lift`); once on top it carries on from there to
   // full size instead of jumping, and the new card behind starts again at 0.95.
-  const scale = useSharedValue(0.95 + 0.05 * lift.get());
-  useEffect(() => {
+  const scale = useSharedValue(0.95);
+  useLayoutEffect(() => {
+    scale.set(0.95 + 0.05 * lift.get());
     scale.set(withTiming(1, { ...EASE_OUT, reduceMotion: ReduceMotion.System }));
     lift.set(0);
   }, [scale, lift]);

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View, type AccessibilityActionEvent, type Layout
 import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
 import { Text } from '@/components/text';
+import { Kicker } from '@/components/ui';
 import { MonoFont, Radius, Spacing, Tabular, type Palette } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import {
@@ -528,7 +529,7 @@ export function PatternGuessGame({ onDone, seconds }: BatteryGameProps) {
       <Prompt>Find the hidden figure. Each guess says how many of its four properties match, not which.</Prompt>
       {PATTERN_ATTRIBUTES.map((attribute) => (
         <View key={attribute} style={styles.attribute}>
-          <Text style={[styles.caption, { color: palette.textSecondary }]}>{attribute.toUpperCase()}</Text>
+          <Kicker>{attribute.charAt(0).toUpperCase() + attribute.slice(1)}</Kicker>
           <View style={styles.chips}>
             {PATTERN_VALUES[attribute].map((value) => {
               const selected = draft[attribute] === value;
