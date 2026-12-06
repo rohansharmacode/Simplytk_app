@@ -85,6 +85,7 @@ the source of truth. This one records what the app relies on. The calls are in
 | `getOaLeaderboard` | `GET /api/app/oa-leaderboard?view=players\|unis\|clans&period=month\|all` (preview) | players: `{ games, maxPointsPerGame, entries, near, totalPlayers, you }` with `you.breakdown` per game; unis: `{ unis, yourUniversity }`; clans: the `/api/app/clans` answer |
 | `getHabits`, `addSiteHabit`, `updateSiteHabit`, `archiveSiteHabit`, `checkinSiteHabit` | `GET /api/app/habits?today=&tzOffsetMinutes=`, `POST /api/app/habits`, `/habits/update` `{ id, ... }`, `/habits/archive` `{ id }`, `/habits/checkin` `{ habitId, day, status }` (preview) | `{ habits }` (live habits with `days`, `skipped`, `linkedToday`), `{ habit }`, `{ ok }`, `{ day, status }` |
 | `getDiary`, `getDiaryDay`, `saveSiteDiary`, `removeSiteDiary` | `GET /api/app/diary` (`?day=`), `POST /api/app/diary` `{ day, body, mood }`, `POST /api/app/diary/remove` `{ day }` (preview) | `{ entries }` (previews, newest first), `{ entry }` or `{ entry: null }`, `{ entry }`, `{ ok }` |
+| `getStudyStats`, `logStudySession`, `getStudyBoard`, `setStudySharing` | `GET /api/app/study?tz=`, `POST /api/app/study/sessions` `{ id, startedAt, minutes, subject?, tz? }`, `GET /api/app/study/leaderboard?period=week\|all&tz=`, `POST /api/app/study/sharing` `{ share }` (preview) | `{ today, todayMinutes, weekMinutes, totalMinutes, days, streak, sharing }`, `{ session }`, `{ period, since, sharing, entries: [{ userId, username, minutes, rank, isMe }] }`, `{ sharing }` |
 | `submitContribution` | `POST /api/app/contributions` `{ url, notes?, email? }` (preview) | `{ ok, extracted }`; a 400 says why ("Please enter a valid link.", five an hour) |
 | `sendFeedback` | `POST /api/app/feedback` `{ kind: "bug" \| "idea" \| "other", message, screen?, appVersion?, device?, screenshot? }` (preview) | `{ ok, id, screenshotSaved }`; `screenshot` is a base64 JPEG of at most 1.5 MB; a 400 says why, a 429 means ten this hour |
 
@@ -117,6 +118,17 @@ Notes:
   progress is kept per account under `log:site-upload:<user id>`. The phone's copy is never
   deleted. If the site already has the student's habits, nothing is uploaded. "Delete my
   daily log" only shows for the phone's copy, as the site has no route to wipe the log.
+- **Study time.** `/study` (`src/app/study.tsx`, rules in `src/lib/study.ts`) is a
+  stopwatch that keeps its start time and paused time on the phone (`log:study:<user id>`),
+  never a running count, so it is right after the app was in the background or closed; it
+  stops itself at 300 minutes, the most the site takes. A stopped session (a minute or more)
+  goes into a queue on the phone with its own uuid and is uploaded to
+  `/api/app/study/sessions` when the screen opens, comes back to the front or stops a
+  session, ten at a time. The same uuid sent twice is one row on the site. A 400 that is not
+  the pace limit drops that session; no signal, a 5xx, a 401 or the pace limit leave it
+  queued. The stats card is the site's last answer (kept on the phone for offline use) with
+  the queued sessions added in. The site logs into the same table as its /focus timer. The
+  friends board lists a friend only when both have turned sharing on (off by default).
 - **Submit an opening.** A native form posts to `/api/app/contributions` and shows the
   site's 400 message as it is; while the route is missing it offers the site's form.
 - **Bug reports and feedback.** `/feedback` (More, and Account settings) posts to

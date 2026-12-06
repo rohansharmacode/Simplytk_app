@@ -192,6 +192,15 @@ export default function ProgressScreen() {
             onPress={() => router.push('/drills')}
           />,
           <Row
+            key="study"
+            icon={{ ios: 'timer', android: 'timer' }}
+            tone="blue"
+            title="Study time"
+            subtitle="Time your study and race your friends"
+            chevron
+            onPress={() => router.push('/study')}
+          />,
+          <Row
             key="duels"
             icon={{ ios: 'person.2.wave.2', android: 'sports_kabaddi' }}
             tone="blue"
