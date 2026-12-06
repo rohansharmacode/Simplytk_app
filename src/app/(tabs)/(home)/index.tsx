@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 
+import { GestureScrollView } from '@/components/gesture-scroll-view';
 import { EditGrid } from '@/components/home-widgets/edit-grid';
 import { HomeWidget, type HomeData } from '@/components/home-widgets/widgets';
 import { Button, Empty, GlassButton, Screen, Title, useLargeText } from '@/components/ui';
@@ -97,7 +98,7 @@ export default function HomeScreen() {
   if (draft) {
     const editItems = visibleItems(draft, Platform.OS);
     return (
-      <Screen scrollEnabled={!dragging}>
+      <Screen scrollEnabled={!dragging} scrollView={GestureScrollView}>
         <Title
           title="Edit Home"
           subtitle="Hold a card and drag it to move it. Choose the cards Home shows."

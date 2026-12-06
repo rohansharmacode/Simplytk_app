@@ -15,8 +15,13 @@ export type HomeLayout = { version: typeof LAYOUT_VERSION; items: LayoutItem[] }
 /** Bump when the saved shape changes; an older copy is read through `parseLayout`. */
 export const LAYOUT_VERSION = 1;
 
-/** The key a layout is saved under on the phone. */
+/** The key a layout was saved under before it was kept per account; read once to carry it over. */
 export const LAYOUT_KEY = 'home-layout';
+
+/** The key one account's layout is saved under, so another student on the phone starts fresh. */
+export function layoutKeyFor(userId: string | null | undefined): string {
+  return `${LAYOUT_KEY}:${userId ?? 'guest'}`;
+}
 
 export type WidgetDef = {
   id: string;

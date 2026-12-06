@@ -1,25 +1,47 @@
 import Storage from 'expo-sqlite/kv-store';
 import { useSyncExternalStore } from 'react';
 
-import { defaultLayout, LAYOUT_KEY, parseLayout, serialiseLayout, type HomeLayout } from './layout';
+import { getSession } from '@/lib/session';
+
+import { defaultLayout, LAYOUT_KEY, layoutKeyFor, parseLayout, serialiseLayout, type HomeLayout } from './layout';
 
 /**
  * Home's layout on this phone, and the copy being edited. The edit copy is shared so the
- * "Add widget" sheet (its own route) and Home see the same one; Done saves it.
+ * "Add widget" sheet (its own route) and Home see the same one; Done saves it. Each account
+ * on the phone has its own layout; signing in as someone else reads theirs.
  */
 type State = { saved: HomeLayout; draft: HomeLayout | null };
 
 let state: State | null = null;
+let owner: string | null = null;
 const listeners = new Set<() => void>();
 
+const currentUser = () => getSession()?.user.id ?? null;
+
+/** The stored layout for this account, carrying over the one saved before layouts were per account. */
+function load(userId: string | null): string | null {
+  const key = layoutKeyFor(userId);
+  const own = Storage.getItemSync(key);
+  if (own !== null || userId === null) return own;
+  // The first account to sign in after the update keeps the old layout; nobody else gets it.
+  const old = Storage.getItemSync(LAYOUT_KEY);
+  if (old !== null) {
+    Storage.setItemSync(key, old);
+    Storage.removeItemSync(LAYOUT_KEY);
+  }
+  return old;
+}
+
 function read(): State {
-  if (state) return state;
+  const user = currentUser();
+  if (state && owner === user) return state;
   let saved = defaultLayout();
   try {
-    saved = parseLayout(Storage.getItemSync(LAYOUT_KEY));
+    saved = parseLayout(load(user));
   } catch {
     // No storage here: Home shows its default.
   }
+  owner = user;
   state = { saved, draft: null };
   return state;
 }
@@ -57,7 +79,7 @@ export function finishEditing() {
   if (!draft) return;
   set({ saved: draft, draft: null });
   try {
-    Storage.setItemSync(LAYOUT_KEY, serialiseLayout(draft));
+    Storage.setItemSync(layoutKeyFor(owner), serialiseLayout(draft));
   } catch {
     // Kept for this run; Home carries on.
   }
@@ -66,4 +88,5 @@ export function finishEditing() {
 /** Forget the in-memory copy, for tests. */
 export function resetHomeLayoutForTests() {
   state = null;
+  owner = null;
 }

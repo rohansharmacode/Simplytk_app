@@ -23,7 +23,7 @@ import * as Deck from '@/lib/deck/queries';
 import * as Queries from '@/lib/tracker/queries';
 import { mountedWebViews, resetWebViews, type MockWebView } from '@/test/mock-webview';
 import Storage from 'expo-sqlite/kv-store';
-import { defaultLayout, LAYOUT_KEY, parseLayout, serialiseLayout } from '@/lib/home-widgets/layout';
+import { defaultLayout, LAYOUT_KEY, layoutKeyFor, parseLayout, serialiseLayout } from '@/lib/home-widgets/layout';
 import { resetHomeLayoutForTests } from '@/lib/home-widgets/store';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories can't import
@@ -56,6 +56,7 @@ jest.mock('expo-sqlite/kv-store', () => {
     default: {
       getItemSync: (key: string) => store.get(key) ?? null,
       setItemSync: (key: string, value: string) => void store.set(key, value),
+      removeItemSync: (key: string) => store.delete(key),
     },
   };
 });
@@ -548,9 +549,12 @@ describe('Home', () => {
 });
 
 describe('Edit Home', () => {
+  // The signed-in student's own layout.
+  const HOME_KEY = layoutKeyFor('user-1');
   afterEach(() => {
     // Each test starts from the default Home.
-    Storage.setItemSync(LAYOUT_KEY, serialiseLayout(defaultLayout()));
+    Storage.setItemSync(HOME_KEY, serialiseLayout(defaultLayout()));
+    Storage.removeItemSync(LAYOUT_KEY);
     resetHomeLayoutForTests();
   });
 
@@ -594,7 +598,7 @@ describe('Edit Home', () => {
       fireEvent.press(screen.getByLabelText('Done'));
     });
     await flush();
-    const saved = parseLayout(Storage.getItemSync(LAYOUT_KEY));
+    const saved = parseLayout(Storage.getItemSync(HOME_KEY));
     expect(saved.items.map((item) => item.id)).toEqual(['daily', 'attention', 'league', 'week', 'starred']);
     expect(saved.items[2]).toEqual({ id: 'league', size: 'large' });
     // Back on Home, the deck row is gone.
@@ -630,8 +634,19 @@ describe('Edit Home', () => {
     expect(app.getPathname()).toBe('/applications');
   });
 
+  it('carries the layout saved before accounts had their own over to the first one only', async () => {
+    Storage.removeItemSync(HOME_KEY);
+    Storage.setItemSync(LAYOUT_KEY, JSON.stringify({ version: 1, items: [{ id: 'drills', size: 'small' }] }));
+    resetHomeLayoutForTests();
+    await launch();
+    expect(screen.getByLabelText(/^Drills, /)).toBeTruthy();
+    expect(Storage.getItemSync(LAYOUT_KEY)).toBeNull();
+    expect(parseLayout(Storage.getItemSync(HOME_KEY)).items.map((item) => item.id)).toEqual(['drills']);
+    expect(Storage.getItemSync(layoutKeyFor('user-2'))).toBeNull();
+  });
+
   it('resets to the default Home', async () => {
-    Storage.setItemSync(LAYOUT_KEY, JSON.stringify({ version: 1, items: [{ id: 'drills', size: 'small' }, { id: 'gone', size: 'small' }] }));
+    Storage.setItemSync(HOME_KEY, JSON.stringify({ version: 1, items: [{ id: 'drills', size: 'small' }, { id: 'gone', size: 'small' }] }));
     resetHomeLayoutForTests();
     await launch();
     expect(screen.queryByText('Start challenge')).toBeNull();

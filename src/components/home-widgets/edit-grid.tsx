@@ -1,6 +1,6 @@
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   Easing,
@@ -14,6 +14,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { PressableScale } from '@/components/pressable-scale';
+import { useScrollGesture } from '@/components/scroll-gesture';
 import { Text } from '@/components/text';
 import { IconTile } from '@/components/ui';
 import { cardShadow, Press, Radius, Spacing, Type } from '@/constants/theme';
@@ -43,7 +44,10 @@ const SHIFT = { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: R
 const SETTLE = { duration: 300, dampingRatio: 0.85, reduceMotion: ReduceMotion.System };
 const LIFT = { duration: 150, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
 
-type Drag = { id: string; from: number; to: number };
+/** `order` is the cards' order when it was picked up, as a key, so the move is shown only until it is saved. */
+type Drag = { id: string; from: number; to: number; order: string };
+
+const orderOf = (items: LayoutItem[]) => items.map((item) => item.id).join('|');
 
 /**
  * Home in edit mode: every card as a tile of the same height, in Home's order and widths
@@ -82,7 +86,10 @@ export function EditGrid({
   const centres = useSharedValue<{ x: number; y: number }[]>([]);
   const hover = useSharedValue(-1);
 
-  const preview = drag ? moveWidget({ version: LAYOUT_VERSION, items }, drag.from, drag.to).items : items;
+  // On release the saved order changes and the drag clears in separate renders (the store's comes
+  // first), so the held move is previewed only while the order is still the one it was made on.
+  const previewing = drag !== null && drag.order === orderOf(items);
+  const preview = previewing ? moveWidget({ version: LAYOUT_VERSION, items }, drag.from, drag.to).items : items;
   const { frames, height } = gridFrames(preview, grid);
 
   const pickUp = useCallback(
@@ -92,8 +99,9 @@ export function EditGrid({
       if (from < 0) return;
       centres.set(dropCentres(current, from, size));
       hover.set(from);
-      latest.current.drag = { id, from, to: from };
-      setDrag({ id, from, to: from });
+      const next = { id, from, to: from, order: orderOf(current) };
+      latest.current.drag = next;
+      setDrag(next);
       onDragging(true);
       hapticPickUp();
     },
@@ -120,6 +128,13 @@ export function EditGrid({
     hapticDrop();
   }, [centres, hover, onDragging, onMove]);
 
+  // Leaving edit mode mid-drag (or removing the last card) unmounts the grid before the drop.
+  const onDraggingRef = useRef(onDragging);
+  useEffect(() => {
+    onDraggingRef.current = onDragging;
+  });
+  useEffect(() => () => onDraggingRef.current(false), []);
+
   return (
     <View
       testID="edit-grid"
@@ -133,7 +148,7 @@ export function EditGrid({
               frame={frames[index]}
               index={items.findIndex((it) => it.id === item.id)}
               count={items.length}
-              held={drag?.id === item.id}
+              held={previewing && drag?.id === item.id}
               centres={centres}
               hover={hover}
               onPickUp={pickUp}
@@ -212,9 +227,12 @@ function Tile({
     }
   }, [frame.x, frame.y, frame.width, frame.height, held, x, y, w, h, velocityX, velocityY]);
 
+  // The page's scroll waits for the hold to fail, and never starts once a card is lifted.
+  const scroll = useScrollGesture();
   const id = item.id;
   const pan = usePanGesture({
     activateAfterLongPress: HOLD_MS,
+    block: scroll ?? undefined,
     onActivate: () => {
       'worklet';
       startX.set(x.get());
@@ -279,9 +297,11 @@ function Tile({
         accessibilityActions={actions}
         onAccessibilityAction={(event) => {
           const name = event.nativeEvent.actionName;
-          if (name === 'moveUp') onMove(index, index - 1);
-          else if (name === 'moveDown') onMove(index, index + 1);
-          else if (name === 'remove') onRemove(item.id);
+          if (name === 'moveUp' || name === 'moveDown') {
+            const to = name === 'moveUp' ? index - 1 : index + 1;
+            onMove(index, to);
+            AccessibilityInfo.announceForAccessibility(`Moved to position ${to + 1} of ${count}`);
+          } else if (name === 'remove') onRemove(item.id);
           else if (name === 'resize') onResize(item.id, other);
         }}>
         <IconTile icon={widget.icon} size={32} />

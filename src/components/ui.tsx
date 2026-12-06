@@ -4,7 +4,7 @@ import { useNavigation } from 'expo-router';
 import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
-import { Children, createContext, Fragment, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { Children, createContext, type ComponentProps, type ComponentType, Fragment, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -66,12 +66,15 @@ export function Screen({
   onRefresh,
   footer,
   scrollEnabled = true,
+  scrollView: ScrollComponent = Animated.ScrollView,
 }: {
   children: ReactNode;
   refreshing?: boolean;
   onRefresh?: () => void;
   /** Off while something on the page is being dragged (Home's cards in edit mode). */
   scrollEnabled?: boolean;
+  /** Stands in for the plain scroll view, e.g. `GestureScrollView` when drags on the page hold the scroll back. */
+  scrollView?: ComponentType<ComponentProps<typeof Animated.ScrollView>>;
   /** Pinned under the scrolling content, e.g. your own leaderboard row. */
   footer?: ReactNode;
 }) {
@@ -94,7 +97,7 @@ export function Screen({
 
   const scroll = (
     <KeyboardRoom>
-      <Animated.ScrollView
+      <ScrollComponent
         style={{ flex: 1, backgroundColor: palette.background }}
         contentContainerStyle={[styles.content, { paddingTop: topPad + Spacing.three, paddingBottom: BOTTOM_ROOM }]}
         contentInsetAdjustmentBehavior="automatic"
@@ -115,7 +118,7 @@ export function Screen({
           ) : undefined
         }>
         {children}
-      </Animated.ScrollView>
+      </ScrollComponent>
     </KeyboardRoom>
   );
 
