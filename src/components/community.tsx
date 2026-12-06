@@ -72,7 +72,14 @@ export function PostCard({
   const palette = usePalette();
   const ratio = post.image?.width && post.image?.height ? post.image.width / post.image.height : 4 / 3;
   return (
-    <Card style={styles.post} onPress={onOpen} accessibilityLabel={onOpen ? post.title : undefined}>
+    <Card
+      style={styles.post}
+      onPress={onOpen}
+      accessibilityLabel={onOpen ? `${post.title}, ${postByline(post, now)}` : undefined}
+      actions={[
+        { name: 'like', label: post.voted ? 'Unlike' : 'Like', onPress: onLike },
+        { name: 'author', label: `${post.author.username}'s profile`, onPress: onAuthor },
+      ]}>
       <Pressable accessibilityRole="link" accessibilityLabel={`${post.author.username}'s profile`} onPress={onAuthor} hitSlop={4}>
         <Text style={[styles.byline, { color: palette.textSecondary }]} numberOfLines={1}>
           {postByline(post, now)}

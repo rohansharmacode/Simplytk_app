@@ -175,6 +175,15 @@ function Run({
   const [value, setValue] = useState('');
   const [flash, setFlash] = useState<'c' | 'w' | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  // Set from an answer until the next question shows, so a double tap on Skip (which shows no
+  // flash) can't record twice, and cleared on leaving so a pending answer can't submit the run.
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (pending.current) clearTimeout(pending.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const timer = setInterval(() => setElapsed(Date.now() - startedAt), 250);
@@ -186,7 +195,7 @@ function Run({
   const prompt = promptFor(problem);
 
   function answer(given: string) {
-    if (flash) return;
+    if (flash || pending.current) return;
     recorder.record(given);
     const right = given !== SKIP && isCorrect(problem, given);
     if (given !== SKIP) {
@@ -194,8 +203,9 @@ function Run({
       else hapticWrong();
     }
     setFlash(given === SKIP ? null : right ? 'c' : 'w');
-    setTimeout(
+    pending.current = setTimeout(
       () => {
+        pending.current = null;
         setFlash(null);
         setValue('');
         if (index + 1 >= problems.length) onFinish(recorder.events);
@@ -227,10 +237,12 @@ function Run({
         <View style={[styles.progressFill, { backgroundColor: palette.tint, width: `${(index / problems.length) * 100}%` }]} />
       </View>
 
-      <View style={styles.question}>
-        <Kicker>{`Daily #${number} · ${prompt.kicker}`}</Kicker>
-        <Text style={[styles.prompt, mode.kind === 'choice' && styles.promptLong, { color: palette.text }]}>{prompt.text}</Text>
-      </View>
+      {mode.kind === 'number' ? (
+        <View style={styles.question}>
+          <Kicker>{`Daily #${number} · ${prompt.kicker}`}</Kicker>
+          <Text style={[styles.prompt, { color: palette.text }]}>{prompt.text}</Text>
+        </View>
+      ) : null}
 
       {mode.kind === 'number' ? (
         <View style={styles.answerArea}>
@@ -252,7 +264,13 @@ function Run({
           </Pressable>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={styles.options}>
+        // A long prompt (the deduction questions run to 200 characters) scrolls with its options
+        // instead of pushing up over Close, the counter and the progress bar.
+        <ScrollView style={styles.flex} contentContainerStyle={styles.choice}>
+          <View style={[styles.question, styles.questionChoice]}>
+            <Kicker>{`Daily #${number} · ${prompt.kicker}`}</Kicker>
+            <Text style={[styles.prompt, styles.promptLong, { color: palette.text }]}>{prompt.text}</Text>
+          </View>
           {mode.options.map((option) => (
             <Pressable
               key={option}
@@ -381,6 +399,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: -0.8,
   },
+  questionChoice: {
+    marginBottom: Spacing.two,
+  },
   promptLong: {
     fontSize: 20,
     lineHeight: 28,
@@ -409,7 +430,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
   },
-  options: {
+  flex: {
+    flex: 1,
+  },
+  choice: {
+    flexGrow: 1,
     gap: Spacing.two,
     paddingBottom: Spacing.four,
   },

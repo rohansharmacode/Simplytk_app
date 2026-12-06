@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text, TextInput } from '@/components/text';
 import { Card, Chip, Kicker } from '@/components/ui';
@@ -135,12 +135,15 @@ export function Copyable({ title, text, children }: { title: string; text: strin
     <Card style={styles.card}>
       <View style={styles.copyHead}>
         <Kicker>{title}</Kicker>
-        <Text
+        <Pressable
           accessibilityRole="button"
+          accessibilityLabel={`Copy ${title}`}
           onPress={() => void copyText(text)}
-          style={[styles.copy, { color: palette.tint }]}>
-          Copy
-        </Text>
+          // 17 pt of text, 44 pt or more of touch area.
+          hitSlop={14}
+          style={({ pressed }) => pressed && { opacity: 0.6 }}>
+          <Text style={[styles.copy, { color: palette.tint }]}>Copy</Text>
+        </Pressable>
       </View>
       <Text selectable style={[styles.body, { color: palette.text }]}>
         {text}

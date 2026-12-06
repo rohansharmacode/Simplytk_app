@@ -105,7 +105,12 @@ export function Screen({
       <View style={{ flex: 1, backgroundColor: palette.background }}>
         {scroll}
         {underHeader ? null : <TopBar title={title} scrollY={scrollY} top={top} height={insets.top} />}
-        {footer ? <View style={{ paddingBottom: Platform.OS === 'web' ? 96 : 0 }}>{footer}</View> : null}
+        {footer ? (
+          // A pushed screen has no tab bar under the footer, so it keeps clear of the home indicator.
+          <View style={{ paddingBottom: Platform.OS === 'web' ? 96 : insets.bottom, backgroundColor: palette.surface }}>
+            {footer}
+          </View>
+        ) : null}
       </View>
     </ScreenTitleContext.Provider>
   );
@@ -384,16 +389,25 @@ export function Carousel({ children, itemWidth }: { children: ReactNode; itemWid
   );
 }
 
+/** A button inside a pressable card, offered to VoiceOver and TalkBack as one of the card's actions. */
+export type CardAction = { name: string; label: string; onPress: () => void };
+
 export function Card({
   children,
   onPress,
   style,
   accessibilityLabel,
+  actions,
 }: {
   children: ReactNode;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  /**
+   * The buttons inside a pressable card (Star, Apply, Like). A screen reader reads the card as
+   * one element and cannot reach buttons nested in it, so they are listed as its actions too.
+   */
+  actions?: CardAction[];
 }) {
   const palette = usePalette();
   const base = [
@@ -407,6 +421,8 @@ export function Card({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityActions={actions?.map(({ name, label }) => ({ name, label }))}
+      onAccessibilityAction={(event) => actions?.find((action) => action.name === event.nativeEvent.actionName)?.onPress()}
       onPress={onPress}
       style={({ pressed }) => [base, pressed && { transform: [{ scale: 0.985 }] }]}>
       {children}
@@ -474,7 +490,13 @@ export function Row({
           </Text>
         ) : null}
       </View>
-      {pill ? <Pill label={pill.label} tone={pill.tone ?? tone} onPress={pill.onPress ?? onPress} /> : null}
+      {pill ? (
+        // Capped, so a long stage ("Online test done") at a large text size can't squeeze the
+        // title and subtitle down to nothing.
+        <View style={styles.rowPill}>
+          <Pill label={pill.label} tone={pill.tone ?? tone} onPress={pill.onPress ?? onPress} />
+        </View>
+      ) : null}
       {chevron ? (
         <SymbolView
           name={{
@@ -501,7 +523,9 @@ export function Pill({ label, tone = 'blue', onPress }: { label: string; tone?: 
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => [styles.pill, { backgroundColor: colors.bg }, pressed && { opacity: 0.7 }]}>
-      <Text style={[styles.pillLabel, { color: colors.fg }]}>{label}</Text>
+      <Text style={[styles.pillLabel, { color: colors.fg }]} numberOfLines={1}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -558,6 +582,8 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
+      // 34 pt capsule, 44 pt touch area.
+      hitSlop={{ top: 5, bottom: 5 }}
       style={({ pressed }) => [
         styles.chip,
         selected
@@ -905,6 +931,10 @@ const styles = StyleSheet.create({
   rowSubtitle: {
     fontSize: 13,
   },
+  rowPill: {
+    maxWidth: '45%',
+    flexShrink: 1,
+  },
   pill: {
     borderRadius: Radius.pill,
     paddingHorizontal: 14,
@@ -945,7 +975,8 @@ const styles = StyleSheet.create({
   },
   segment: {
     flex: 1,
-    minHeight: 34,
+    // With the track's 3 pt padding the control is 44 pt tall, the minimum tap target.
+    minHeight: 38,
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',

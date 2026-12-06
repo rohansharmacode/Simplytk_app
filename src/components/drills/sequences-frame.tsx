@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 
 /**
  * The pieces Sequences and Switch share. They look like DrillShell (ready screen, a clock
@@ -54,9 +55,10 @@ export function RunBar({
   stats: { label: string; value: string }[];
 }) {
   const palette = usePalette();
+  const headerInset = useHeaderInset();
   const fraction = Math.max(0, Math.min(1, remaining / seconds));
   return (
-    <View>
+    <View style={{ paddingTop: headerInset }}>
       <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
         <Text style={[styles.status, Tabular, { color: palette.text }]} accessibilityLabel="Time left">
           {formatClock(remaining)}

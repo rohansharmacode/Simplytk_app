@@ -1,8 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { Alert, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
   Easing,
   interpolate,
@@ -40,6 +42,10 @@ const EASE_OUT = { duration: 220, easing: Easing.out(Easing.cubic) };
 export default function DeckScreen() {
   const palette = usePalette();
   const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  // iOS draws the navigation bar over the screen (header-options.ts); Android's sits above it.
+  const top = Platform.OS === 'ios' ? headerHeight : 0;
   const deck = useLoad(fetchDeck);
   const stars = useStars();
   const [index, setIndex] = useState(0);
@@ -48,7 +54,11 @@ export default function DeckScreen() {
   useFocusEffect(hideSplash);
 
   const cardWidth = Math.min(width - Spacing.five * 2, 420);
-  const cardHeight = Math.min(height * 0.5, 460);
+  // The count, buttons, hint and Undo take about 280 pt; the card gets what is left, between
+  // the navigation bar and the home indicator, so nothing sits under either.
+  const room = height - (Platform.OS === 'ios' ? headerHeight : 0) - insets.bottom - 280;
+  const cardHeight = Math.max(280, Math.min(height * 0.5, 460, room));
+  const frame = { backgroundColor: palette.background, paddingTop: top + Spacing.five, paddingBottom: insets.bottom + Spacing.five };
   const cards = deck.data ?? [];
   const current = cards[index];
   const next = cards[index + 1];
@@ -176,16 +186,19 @@ export default function DeckScreen() {
   if (deck.error && !deck.data) return <LoadError onRetry={deck.reload} />;
   if (!deck.data) return <Loading />;
 
+  // The slot is always there, so the centred stack doesn't jump when Undo comes and goes.
   const undoButton = last ? (
     <Pressable accessibilityRole="button" onPress={() => void undo()} hitSlop={12} style={styles.undo}>
       <SymbolView name={{ ios: 'arrow.uturn.backward', android: 'undo', web: 'undo' }} tintColor={palette.tint} size={17} />
       <Text style={[styles.undoLabel, { color: palette.tint }]}>Undo</Text>
     </Pressable>
-  ) : null;
+  ) : (
+    <View style={styles.undo} />
+  );
 
   if (!current) {
     return (
-      <View style={[styles.screen, { backgroundColor: palette.background }]}>
+      <View style={[styles.screen, frame]}>
         <Empty
           title="You’re up to date"
           body="No new openings to decide on. New ones arrive every day."
@@ -197,7 +210,7 @@ export default function DeckScreen() {
   }
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.background }]}>
+    <View style={[styles.screen, frame]}>
       <Text style={[styles.count, { color: palette.textSecondary }]}>
         {index + 1} of {cards.length}
       </Text>

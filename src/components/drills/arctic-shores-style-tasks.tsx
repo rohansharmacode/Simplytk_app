@@ -17,6 +17,7 @@ import { TokenSearchTask } from '@/components/drills/arctic/arctic-token-search'
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { useHeaderInset } from '@/hooks/use-header-inset';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import {
   ARCTIC,
@@ -63,6 +64,7 @@ const PRACTICE_NOTE =
  */
 export function ArcticShoresStyleTasksDrill() {
   const palette = usePalette();
+  const headerInset = useHeaderInset();
   const [phase, setPhase] = useState<Phase>('setup');
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<ArcticTaskResult[]>([]);
@@ -96,7 +98,7 @@ export function ArcticShoresStyleTasksDrill() {
   if (phase === 'playing' && session) {
     const TaskView = TASK_VIEWS[task.key];
     return (
-      <View style={[styles.flex, { backgroundColor: palette.background }]}>
+      <View style={[styles.flex, { backgroundColor: palette.background, paddingTop: headerInset }]}>
         <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
           <Text style={[styles.statusCount, { color: palette.textSecondary }]}>
             {index + 1} / {ARCTIC_TASKS.length}

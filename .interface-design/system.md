@@ -41,6 +41,12 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
 - `Group` of `Row`s: inset grouped list with a coloured `IconTile`, title, subtitle, and a
   chevron when it pushes or opens a page. No chevron when it leaves the app.
 - `Card`, `Button`, `Chip`, `Segmented`, `Pill`, `Stat`, `Empty`, `Loading`.
+- A pressable `Card` with buttons inside (Star, Apply, Like) lists them in `actions` too: a
+  screen reader reads the card as one element and can't reach a nested button otherwise.
+- Tap targets are 44 pt or more. A smaller control keeps its look and makes up the rest with
+  `hitSlop` (Chip 34 pt + 5 above and below, Pill 32 pt + 6).
+- A screen that isn't a scroll view (a drill's play bar, the deck) starts below the iOS
+  navigation bar with `useHeaderInset()` and clears the home indicator with the bottom inset.
 - Community (`src/components/community.tsx`): `PostCard` (byline, title, body, likes and
   comments as small text `Action`s), `CommentItem` (replies indent under a hairline),
   `Field` (a text box on the `raised` fill), `ToggleRow` (a settings switch in a card) and
