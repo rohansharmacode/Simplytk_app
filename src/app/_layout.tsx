@@ -291,6 +291,8 @@ export default function RootLayout() {
         <Stack.Screen name="how-we-list" options={{ title: '' }} />
         <Stack.Screen name="why-simplytk" options={{ title: '' }} />
         <Stack.Screen name="contact" options={{ title: '' }} />
+        {/* Signed out it offers the same report as an email. */}
+        <Stack.Screen name="feedback" options={{ title: '' }} />
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>
     </ThemeProvider>

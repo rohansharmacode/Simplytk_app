@@ -410,6 +410,13 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
       },
       { id: 'contact', label: 'Contact us', line: 'Ask us anything', href: '/contact', icon: { ios: 'envelope', android: 'mail' } },
       {
+        id: 'feedback',
+        label: 'Report a bug or send feedback',
+        line: 'With a screenshot if it helps',
+        href: '/feedback',
+        icon: { ios: 'ladybug', android: 'bug_report' },
+      },
+      {
         // The community's server; opens in the Discord app, or the browser without it.
         id: 'discord',
         label: 'Join our Discord',
