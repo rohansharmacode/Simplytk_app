@@ -11,15 +11,21 @@ import { OPENING_COLUMNS, type Opening } from '@/lib/tracker/queries';
 
 /** Predictions for the cycle in progress that haven't opened yet, soonest first. */
 export async function fetchExpected(programmes: readonly string[] = [], now = new Date()): Promise<ExpectedRow[]> {
-  let query = supabase
-    .from('expected_openings')
-    .select('id, company_name, programme_type, last_opened_at, last_cycle, evidence_source, expected_on, expected_from, expected_to, confidence')
-    .eq('cycle', currentCycle(now))
-    .is('opened_job_id', null);
-  if (programmes.length) query = query.in('programme_type', programmes);
-  const { data, error } = await query.order('expected_from', { ascending: true });
-  if (error) throw new Error(error.message);
-  return (data ?? []) as ExpectedRow[];
+  // The database answers at most 1,000 rows a request, so read in pages until one comes back short.
+  const PAGE = 1000;
+  const rows: ExpectedRow[] = [];
+  for (let from = 0; ; from += PAGE) {
+    let query = supabase
+      .from('expected_openings')
+      .select('id, company_name, programme_type, last_opened_at, last_cycle, evidence_source, expected_on, expected_from, expected_to, confidence')
+      .eq('cycle', currentCycle(now))
+      .is('opened_job_id', null);
+    if (programmes.length) query = query.in('programme_type', programmes);
+    const { data, error } = await query.order('expected_from', { ascending: true }).order('id').range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...((data ?? []) as ExpectedRow[]));
+    if (!data || data.length < PAGE || from >= 9 * PAGE) return rows;
+  }
 }
 
 /** A market's own opportunities plus the ones online or open to anyone, in the site's order. */
