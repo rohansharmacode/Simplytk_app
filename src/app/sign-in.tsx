@@ -18,13 +18,12 @@ import { hideSplash } from '@/lib/splash';
 import { supabase } from '@/lib/supabase';
 
 /**
- * iOS 17.4 is the first that lets an auth session catch an https return address, which
- * Google sign-in needs (src/lib/google.ts).
+ * Google comes back through the app's own scheme (src/lib/google.ts), which the iOS auth
+ * session catches on every iOS version. Android keeps it off until the broker's return is
+ * handled there too.
  */
 function canSignInWithGoogle(): boolean {
-  if (Platform.OS !== 'ios') return false;
-  const [major = 0, minor = 0] = String(Platform.Version).split('.').map(Number);
-  return major > 17 || (major === 17 && minor >= 4);
+  return Platform.OS === 'ios';
 }
 
 /**
@@ -115,9 +114,10 @@ export default function SignInScreen() {
     setNotice(null);
     const state = Crypto.randomUUID();
     try {
-      const result = await WebBrowser.openAuthSessionAsync(googleSignInUrl(state), GOOGLE_RETURN_URL, {
-        preferUniversalLinks: true,
-      });
+      // A custom-scheme callback, not an https one: it needs no associated-domain check,
+      // which an https callback (iOS 17.4+) does and is the likeliest reason Google did
+      // nothing on devices.
+      const result = await WebBrowser.openAuthSessionAsync(googleSignInUrl(state), GOOGLE_RETURN_URL);
       if (result.type !== 'success') {
         // iOS reports a session that couldn't open as a cancel with an error, so show it
         // rather than leave the button looking dead.

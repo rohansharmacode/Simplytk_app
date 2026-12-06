@@ -1,4 +1,5 @@
 import { nativeDrillForPath } from './drills/catalogue';
+import { isOAuthReturn } from './google';
 import { isTrackId, trackOfLesson } from './learn';
 import { sitePathFromUrl } from './site';
 import { guideBySlug } from './guides/data';
@@ -361,11 +362,13 @@ export function hrefForSitePath(path: string): string {
  *   https://simplytk.com/openings/gs-ib-<id>      -> /opening/<id>
  *   simplytk://cv-rater                           -> /page?path=%2Fcv-rater
  *   /more                                         -> /more (already an app route)
- * Unknown input falls back to Home rather than an unmatched-route screen.
+ * Unknown input falls back to Home rather than an unmatched-route screen. Google sign-in's
+ * return (simplytk://auth-callback#access_token=...) is read by the sign-in sheet only; if
+ * the OS ever hands it to the router, it goes Home so the tokens never reach a web view.
  */
 export function hrefForIncomingUrl(input: string): string {
   const raw = input.trim();
-  if (!raw) return '/';
+  if (!raw || isOAuthReturn(raw)) return '/';
 
   if (/^https?:\/\//i.test(raw)) {
     const sitePath = sitePathFromUrl(raw);
