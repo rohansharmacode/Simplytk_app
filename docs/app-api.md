@@ -85,6 +85,7 @@ the source of truth. This one records what the app relies on. The calls are in
 | `getHabits`, `addSiteHabit`, `updateSiteHabit`, `archiveSiteHabit`, `checkinSiteHabit` | `GET /api/app/habits?today=&tzOffsetMinutes=`, `POST /api/app/habits`, `/habits/update` `{ id, ... }`, `/habits/archive` `{ id }`, `/habits/checkin` `{ habitId, day, status }` (preview) | `{ habits }` (live habits with `days`, `skipped`, `linkedToday`), `{ habit }`, `{ ok }`, `{ day, status }` |
 | `getDiary`, `getDiaryDay`, `saveSiteDiary`, `removeSiteDiary` | `GET /api/app/diary` (`?day=`), `POST /api/app/diary` `{ day, body, mood }`, `POST /api/app/diary/remove` `{ day }` (preview) | `{ entries }` (previews, newest first), `{ entry }` or `{ entry: null }`, `{ entry }`, `{ ok }` |
 | `submitContribution` | `POST /api/app/contributions` `{ url, notes?, email? }` (preview) | `{ ok, extracted }`; a 400 says why ("Please enter a valid link.", five an hour) |
+| `sendFeedback` | `POST /api/app/feedback` `{ kind: "bug" \| "idea" \| "other", message, screen?, appVersion?, device?, screenshot? }` (preview) | `{ ok, id, screenshotSaved }`; `screenshot` is a base64 JPEG of at most 1.5 MB; a 400 says why, a 429 means ten this hour |
 
 Notes:
 
@@ -117,6 +118,14 @@ Notes:
   daily log" only shows for the phone's copy, as the site has no route to wipe the log.
 - **Submit an opening.** A native form posts to `/api/app/contributions` and shows the
   site's 400 message as it is; while the route is missing it offers the site's form.
+- **Bug reports and feedback.** `/feedback` (More, and Account settings) posts to
+  `/api/app/feedback` with a kind, the message, the screen it was opened from (`?from=`),
+  `expo-constants`' app version and an `expo-device` line. A screenshot is picked with
+  `expo-image-picker` and re-encoded with `expo-image-manipulator` as a JPEG, longest edge
+  1600 then smaller passes until it fits under 1.5 MB (`src/lib/feedback.ts`). The site's
+  400 message is shown as it is; while the route is missing, or signed out, the same report
+  opens as an email to the contact address. The team reads reports in the site's admin page
+  under App feedback.
 - **Quest road.** `/quest` lists the eight universities of `kingdoms.ts` with the points each
   needs and the current one marked, from `getProgress`. A university reached since the road
   was last opened on this phone gets a short unlock card (`src/lib/dashboard/quest-road.ts`).

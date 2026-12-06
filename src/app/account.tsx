@@ -227,6 +227,13 @@ export default function AccountScreen() {
                 chevron
                 onPress={() => openWebPage('/dashboard/settings', 'Account settings')}
               />,
+              <Row
+                key="feedback"
+                icon={{ ios: 'ladybug', android: 'bug_report' }}
+                title="Report a bug or send feedback"
+                chevron
+                onPress={() => router.push({ pathname: '/feedback', params: { from: 'Account' } })}
+              />,
             ]}
           </Group>
 

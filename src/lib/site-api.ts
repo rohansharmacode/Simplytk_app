@@ -1,4 +1,5 @@
 import type { DrillScoreSaved, DrillSession, DrillSessionRequest } from '@/lib/drills/ranked';
+import type { FeedbackBody } from '@/lib/feedback';
 import { getSession } from '@/lib/session';
 import { API_ORIGIN } from '@/lib/site';
 import { supabase } from '@/lib/supabase';
@@ -1038,3 +1039,9 @@ export type ContributionExtract = {
 /** An opening the tracker is missing. `email` falls back to the account's on the site. */
 export const submitContribution = (input: { url: string; notes?: string; email?: string }) =>
   call<{ ok: true; extracted: ContributionExtract | null }>('POST', '/api/app/contributions', input);
+
+// ---- Feedback ----------------------------------------------------------------------------
+
+/** A bug report or feedback for the team (src/lib/feedback.ts builds the body). */
+export const sendFeedback = (input: FeedbackBody) =>
+  call<{ ok: true; id: string; screenshotSaved: boolean }>('POST', '/api/app/feedback', input);
