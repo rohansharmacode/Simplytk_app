@@ -4,6 +4,7 @@ import { Linking, Platform, Share, type ShareContent } from 'react-native';
 
 import { hapticCorrect } from './haptics';
 import type { LinkAction } from './site';
+import { iosInAppSitePath, openWebPage } from './web-pages';
 
 const BRAND_BLUE = '#2B54E8';
 
@@ -11,11 +12,21 @@ const BRAND_BLUE = '#2B54E8';
 // don't open the same link twice.
 let lastOpened = { url: '', at: 0 };
 
-/** Open a link that left simplytk.com: in the in-app browser sheet, or in its own app. */
+/**
+ * Open a link that left simplytk.com: in the in-app browser sheet, or in its own app.
+ * On iOS a simplytk.com link opens in the app's web view instead, never in Safari.
+ */
 export async function openOutside(url: string, action: Extract<LinkAction, 'browser' | 'system'>) {
   const now = Date.now();
   if (lastOpened.url === url && now - lastOpened.at < 1000) return;
   lastOpened = { url, at: now };
+
+  // A Safari sheet would show the site with checkout one tap away; see iosInAppSitePath.
+  const sitePath = iosInAppSitePath(url, Platform.OS);
+  if (sitePath) {
+    openWebPage(sitePath, '');
+    return;
+  }
 
   const isWeb = /^https?:/i.test(url);
   try {
