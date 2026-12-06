@@ -363,6 +363,9 @@ function Separator() {
   return <View style={{ height: Spacing.three }} />;
 }
 
+/** Matches Chip's vertical hitSlop in components/ui.tsx. */
+const CHIP_SLOP = 5;
+
 function ChipRow({ children }: { children: React.ReactNode }) {
   return (
     <ScrollView
@@ -417,12 +420,16 @@ const styles = StyleSheet.create({
   filters: {
     gap: Spacing.two,
   },
+  // The row is as tall as a chip's 44 pt touch area: Android drops touches outside a parent's
+  // bounds, so a 34 pt row would clip the chips' hitSlop. The negative margin keeps the spacing.
   chipScroll: {
     marginHorizontal: -Spacing.four,
+    marginVertical: -CHIP_SLOP,
   },
   chipRow: {
     gap: Spacing.two,
     paddingHorizontal: Spacing.four,
+    paddingVertical: CHIP_SLOP,
   },
   error: {
     fontSize: 14,

@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams, type Href } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { openDocLink } from '@/components/doc-view';
@@ -21,8 +21,7 @@ export default function CompanyScreen() {
   const palette = usePalette();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const load = useCallback(() => fetchCompanyPage(String(slug).toLowerCase()), [slug]);
-  const { data, error, missing, refreshing, refresh } = useLoad(load, String(slug));
-  const now = useMemo(() => new Date(), [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { data, error, missing, refreshing, refresh, loadedAt: now } = useLoad(load, String(slug));
   useFocusEffect(hideSplash);
 
   if (data === null) {

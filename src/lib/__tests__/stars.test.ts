@@ -1,8 +1,17 @@
-import { rollBack } from '../stars';
+import { Alert } from 'react-native';
+
+import { loadStars, rollBack, toggleStar } from '../stars';
 import type { Opening } from '../tracker/queries';
 
 jest.mock('../supabase', () => ({ supabase: {} }));
 jest.mock('../push', () => ({ syncPushToken: jest.fn() }));
+jest.mock('../applications/queries', () => ({ fetchApplicationForJob: jest.fn(async () => ({ id: 'row' })) }));
+jest.mock('../applications/stages', () => ({ stageOf: () => 'interview', untrackQuestion: () => 'Remove it?' }));
+jest.mock('../tracker/queries', () => ({
+  fetchStarred: jest.fn(async () => [{ id: 'a' }]),
+  star: jest.fn(async () => undefined),
+  unstar: jest.fn(async () => undefined),
+}));
 
 const opening = (id: string) => ({ id }) as Opening;
 
@@ -32,5 +41,17 @@ describe('rollBack', () => {
 
   it('leaves a signed-out list empty', () => {
     expect(rollBack(null, [a], [], a, false)).toBeNull();
+  });
+});
+
+describe('toggleStar', () => {
+  it('asks once when a filled star is tapped twice', async () => {
+    await loadStars();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    void toggleStar(opening('a'));
+    void toggleStar(opening('a'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(alert).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
   });
 });

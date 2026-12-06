@@ -63,9 +63,20 @@ async function confirmUntrack(opening: Opening): Promise<boolean> {
   );
 }
 
+// Openings whose unstar is still asking, so a double tap on a filled star shows one Alert.
+const confirming = new Set<string>();
+
 export async function toggleStar(opening: Opening) {
   const starredNow = (state.list ?? []).some((o) => o.id === opening.id);
-  if (starredNow && !(await confirmUntrack(opening))) return;
+  if (starredNow) {
+    if (confirming.has(opening.id)) return;
+    confirming.add(opening.id);
+    try {
+      if (!(await confirmUntrack(opening))) return;
+    } finally {
+      confirming.delete(opening.id);
+    }
+  }
   const before = state.list;
   const starred = (before ?? []).some((o) => o.id === opening.id);
   const optimistic = starred ? (before ?? []).filter((o) => o.id !== opening.id) : [opening, ...(before ?? [])];

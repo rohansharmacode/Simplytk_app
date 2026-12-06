@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { DocHeading, openDocLink } from '@/components/doc-view';
@@ -22,7 +22,7 @@ export default function GuideScreen() {
   const guide = guideBySlug(String(slug));
   const loadLive = useCallback(() => (guide ? fetchGuideLive(guide) : Promise.resolve(null)), [guide]);
   const live = useLoad(loadLive, guide?.slug ?? '');
-  const now = useMemo(() => new Date(), [live.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const now = live.loadedAt;
   useFocusEffect(hideSplash);
 
   if (!guide) {

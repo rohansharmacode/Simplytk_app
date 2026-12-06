@@ -226,19 +226,29 @@ function TopCard({
     scale.set(withTiming(1, { ...EASE_OUT, reduceMotion: ReduceMotion.System }));
   }, [scale]);
 
+  // Where the card was when the finger took it, so a grab during spring-back carries on
+  // from there instead of jumping to the finger's offset from the centre.
+  const startX = useSharedValue(0);
+  const startY = useSharedValue(0);
+
   const pan = usePanGesture({
+    onActivate: () => {
+      'worklet';
+      startX.set(x.get());
+      startY.set(y.get());
+    },
     onUpdate: (event) => {
       'worklet';
       if (busy.get()) return;
-      x.set(event.translationX);
-      y.set(Math.min(0, event.translationY));
+      x.set(startX.get() + event.translationX);
+      y.set(Math.min(0, startY.get() + event.translationY));
     },
     onDeactivate: (event) => {
       'worklet';
       if (busy.get()) return;
       const outcome = swipeOutcome({
-        dx: event.translationX,
-        dy: event.translationY,
+        dx: startX.get() + event.translationX,
+        dy: startY.get() + event.translationY,
         vx: event.velocityX / 1000,
         vy: event.velocityY / 1000,
         width,

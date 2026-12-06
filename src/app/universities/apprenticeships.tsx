@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY } from '@/components/load-state';
@@ -15,8 +15,7 @@ import { hideSplash } from '@/lib/splash';
 /** simplytk.com/pre-uni-tracker/degree-apprenticeships: every live UK degree apprenticeship. */
 export default function DegreeApprenticeshipsScreen() {
   useFocusEffect(hideSplash);
-  const { data, error, refreshing, refresh } = useLoad(fetchDegreeApprenticeships);
-  const now = useMemo(() => new Date(), []);
+  const { data, error, refreshing, refresh, loadedAt: now } = useLoad(fetchDegreeApprenticeships);
   const copy = degreeApprenticeshipsCopy(data ?? [], now);
   // Up to 200 cards in one scroll view is slow to mount, so the first ones show and the rest
   // wait for a tap, as the website's ShowMore holds back a very long list.
