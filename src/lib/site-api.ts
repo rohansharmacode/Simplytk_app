@@ -48,6 +48,8 @@ export async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, b
   const isJson = (response.headers.get('content-type') ?? '').includes('application/json');
   if (response.status === 404 && !isJson) throw new SiteApiMissing(path);
   const payload = isJson ? await response.json().catch(() => null) : null;
+  // Asked for JSON, the site's page router answers a path it doesn't serve with a 406.
+  if (response.status === 406) throw new SiteApiMissing(path);
   if (!response.ok) {
     const message = payload && typeof payload.error === 'string' ? payload.error : `Request failed (${response.status})`;
     throw new Error(message);
