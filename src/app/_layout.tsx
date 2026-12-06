@@ -138,6 +138,15 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen
+            name="home-widgets"
+            options={{
+              // A page sheet on iOS: the whole list scrolls, and a swipe down closes it.
+              presentation: 'modal',
+              title: 'Add widget',
+              contentStyle: { backgroundColor: palette.background },
+            }}
+          />
+          <Stack.Screen
             name="challenge"
             options={{
               headerShown: false,
