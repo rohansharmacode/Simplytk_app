@@ -9,7 +9,14 @@ import { hapticFinished } from '@/lib/haptics';
 
 type Phase = 'ready' | 'playing' | 'done';
 
-type Result = { seconds: number; score: number; best: number | null; newBest: boolean; summary?: string };
+type Result = {
+  seconds: number;
+  score: number;
+  best: number | null;
+  newBest: boolean;
+  summary?: string;
+  review?: ReactNode;
+};
 
 export type DrillRun = {
   /** Count one point towards this run's score. */
@@ -26,6 +33,8 @@ type Props = {
   defaultDuration: number;
   /** A line under the final score, from the run's right and wrong answers. */
   summary?: (right: number, wrong: number) => string;
+  /** Shown under the result card, like the questions skipped in the run. */
+  review?: () => ReactNode;
   /** The game board, shown while a run is playing. Remounted for every run. */
   children: (run: DrillRun) => ReactNode;
 };
@@ -39,7 +48,7 @@ function formatClock(seconds: number) {
  * The frame every native drill shares: pick a time, play against the clock, see the score
  * against your best. Runs are practice runs kept on the device (see src/lib/best-scores.ts).
  */
-export function DrillShell({ slug, intro, rules, durations, defaultDuration, summary, children }: Props) {
+export function DrillShell({ slug, intro, rules, durations, defaultDuration, summary, review, children }: Props) {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('ready');
   const [duration, setDuration] = useState(defaultDuration);
@@ -76,6 +85,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
       best: getBestScore(slug, variant),
       newBest,
       summary: summary?.(right, wrong),
+      review: review?.(),
     });
     hapticFinished();
     setPhase('done');
@@ -153,6 +163,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
           ))}
         </View>
       )}
+      {phase === 'done' && result?.review ? result.review : null}
 
       <View style={styles.section}>
         {durations.length > 1 ? (

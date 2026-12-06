@@ -29,10 +29,10 @@ export const DRILL_GROUPS: DrillGroup[] = [
   {
     title: 'Markets and estimation',
     drills: [
-      { slug: 'make-market', title: 'Make a Market', blurb: 'Quote a two sided market and let informed flow trade against you.' },
-      { slug: 'pot-odds', title: 'Pot Odds', blurb: 'Break-even equity and bluff frequencies, to the nearest percent.' },
-      { slug: 'dice-markets', title: 'Dice Markets', blurb: "Buy, sell or pass on a dealer's quote for the sum of five dice." },
-      { slug: 'card-markets', title: 'Card Markets', blurb: 'The same game with cards, where the deck itself carries information.' },
+      { slug: 'make-market', title: 'Make a Market', blurb: 'Quote a two sided market and let informed flow trade against you.', native: true },
+      { slug: 'pot-odds', title: 'Pot Odds', blurb: 'Break-even equity and bluff frequencies, to the nearest percent.', native: true },
+      { slug: 'dice-markets', title: 'Dice Markets', blurb: "Buy, sell or pass on a dealer's quote for the sum of five dice.", native: true },
+      { slug: 'card-markets', title: 'Card Markets', blurb: 'The same game with cards, where the deck itself carries information.', native: true },
       { slug: 'fermi', title: 'Fermi Estimation', blurb: 'Order-of-magnitude questions answered with a confidence interval.' },
       { slug: 'probability', title: 'Probability', blurb: 'Timed multiple choice probability, where wrong answers deduct.' },
       { slug: 'probability-hard', title: 'Probability (Hard)', blurb: '30 questions, 90 seconds each, pick the closest.' },
@@ -41,8 +41,8 @@ export const DRILL_GROUPS: DrillGroup[] = [
   {
     title: 'Cognitive and reaction',
     drills: [
-      { slug: 'switch', title: 'Switch', blurb: 'Name the four digit operator that rearranged one row into another.' },
-      { slug: 'operators', title: 'Operators', blurb: 'Run the shapes through the operators and fill the gap.' },
+      { slug: 'switch', title: 'Switch', blurb: 'Name the four digit operator that rearranged one row into another.', native: true },
+      { slug: 'operators', title: 'Operators', blurb: 'Run the shapes through the operators and fill the gap.', native: true },
       { slug: 'inductive-reasoning', title: 'Inductive Reasoning', blurb: 'Nine tiles, one breaks the hidden rule. Find it.' },
       { slug: 'motion', title: 'Motion', blurb: 'Slide the blocks and get the ball to the exit in the fewest moves.' },
       { slug: 'figure-series', title: 'Figure Series', blurb: 'Four figures in a row. Work out the rules and pick the fifth.' },
@@ -50,7 +50,7 @@ export const DRILL_GROUPS: DrillGroup[] = [
       { slug: 'verbal-statements', title: 'Verbal Statements', blurb: 'Six tabs of text about one company: true, false or cannot say.' },
       { slug: 'situational-strengths', title: 'Situational Strengths', blurb: 'Rank four responses to a spring week scenario.' },
       { slug: 'capp-style-assessment', title: 'Capp-Style Assessment', blurb: 'One sitting in the reported shape of the Rothschild & Co OA.' },
-      { slug: 'balloons', title: 'Balloons', blurb: 'Pump for five cents, collect before it bursts.' },
+      { slug: 'balloons', title: 'Balloons', blurb: 'Pump for five cents, collect before it bursts.', native: true },
       { slug: 'pymetrics-style-games', title: 'Pymetrics-Style Games', blurb: 'Nine short games in the pymetrics format.' },
       { slug: 'arctic-shores-style-tasks', title: 'Arctic Shores-Style Tasks', blurb: 'Twelve short behaviour tasks, back to back.' },
       { slug: 'wonderlic-style-test', title: 'Wonderlic-Style Test', blurb: 'Fifty mixed questions in twelve minutes.' },

@@ -166,6 +166,7 @@ src/components/
   streak-strip.tsx       The last seven days
   drills/                Native drills: drill-shell.tsx (against the clock) and
                          level-shell.tsx (memory and reaction games, until you miss)
+                         and round-shell.tsx (Balloons, the market games: rounds, then a result)
   site-webview.tsx       The WebView: link rules, bridge, errors, back button
   community.tsx          A post, a comment, a text field and a settings switch
 src/lib/

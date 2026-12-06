@@ -70,6 +70,13 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/sequences')).toBe(page('/sequences'));
   });
 
+  it('plays the market, ladder and balloon drills natively', () => {
+    for (const slug of ['make-market', 'pot-odds', 'dice-markets', 'card-markets', 'switch', 'operators', 'balloons']) {
+      expect(hrefForSitePath(`/${slug}`)).toBe(`/play/${slug}`);
+      expect(hrefForIncomingUrl(`https://simplytk.com/${slug}?ref=email`)).toBe(`/play/${slug}`);
+    }
+  });
+
   it('sends the bare domain to Home', () => {
     expect(hrefForSitePath('/')).toBe('/');
   });

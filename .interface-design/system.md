@@ -47,7 +47,9 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   `ReportForm`. Pushed screens' forms are a `Card` with a `Kicker`, `Field`s and a `Button`.
 - Icons: SF Symbols on iOS, Material Symbols on Android.
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
-  game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
+  game that runs until you miss, `RoundShell` for a game played in rounds
+  with its own result (Balloons, Dice and Card Markets, Make a Market), `AnswerTile` for the
+  ladder drills' options (right turns green, a wrong pick red), `TileGrid` for the memory games' squares (lit tiles blue
   and read as selected). Result card: caption, 64 pt tabular number, one detail line.
 
 ## Motion
