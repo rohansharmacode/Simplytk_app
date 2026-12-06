@@ -57,7 +57,8 @@ const SECTIONS: Section[] = [
       { label: 'Drills', onPress: () => router.push('/drills'), icon: { ios: 'stopwatch', android: 'timer' } },
       { label: '1v1 challenge', href: '/duels', icon: { ios: 'person.2.wave.2', android: 'sports_kabaddi' } },
       { label: 'Online assessment prep', href: '/oa-prep', icon: { ios: 'puzzlepiece', android: 'extension' } },
-      { label: 'Interview course', href: '/course', icon: { ios: 'list.bullet.rectangle', android: 'quiz' } },
+      // Cases, the interview course and university interviews (src/app/interviews).
+      { label: 'Interviews', href: '/interviews', icon: { ios: 'bubble.left.and.bubble.right', android: 'forum' } },
     ],
   },
   {

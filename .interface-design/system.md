@@ -45,6 +45,12 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   comments as small text `Action`s), `CommentItem` (replies indent under a hairline),
   `Field` (a text box on the `raised` fill), `ToggleRow` (a settings switch in a card) and
   `ReportForm`. Pushed screens' forms are a `Card` with a `Kicker`, `Field`s and a `Button`.
+- Interviews (`src/components/interviews.tsx`): `ExhibitTable` (a titled table on the
+  `raised` fill, numbers right-aligned), `OptionButton` (a multiple choice answer that turns
+  green or red once revealed), `SiteLink` (tint text that opens a site path natively where it
+  can), `WebNote` (a `tintSoft` note saying a part stays on the website, and why), and
+  `Para`, `Heading`, `Bullets`, `Fact`, `Faqs` for content pages. A per-question clock is
+  `useCountdown`.
 - Icons: SF Symbols on iOS, Material Symbols on Android.
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue

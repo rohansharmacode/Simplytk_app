@@ -39,6 +39,14 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/dashboard/friends', '/friends'],
   ['/dashboard/settings', '/account'],
   ['/delete-account', '/account'],
+  // Interviews: the hub's native pages (src/app/interviews).
+  ['/case-prep', '/interviews/case-prep'],
+  ['/case-maths', '/interviews/case-maths'],
+  ['/case-exhibits', '/interviews/case-exhibits'],
+  ['/case-structure', '/interviews/case-structure'],
+  ['/interview-method', '/interviews/method'],
+  ['/engineering-interview', '/interviews/engineering'],
+  ['/efds-interview', '/interviews/efds'],
 ];
 
 /**
@@ -81,7 +89,11 @@ const APP_ROUTES = [
   '/friends',
   '/account',
   '/new-post',
+  '/interviews',
 ];
+
+/** The Interviews hub's native screens. */
+const INTERVIEW_SCREENS = NATIVE_SECTIONS.map(([, href]) => href).filter((href) => href.startsWith('/interviews/'));
 
 /** A community post's id, as in simplytk.com/community/<id>. */
 const POST_ID = /^[0-9a-f-]{36}$/i;
@@ -95,6 +107,7 @@ function isAppRoute(pathname: string) {
   if (opening) return isOpeningId(opening[1]);
   if (/^\/duels\/[a-z0-9]{6,12}$/i.test(pathname)) return true;
   if (/^\/course\/[a-z0-9-]+$/i.test(pathname)) return true;
+  if (INTERVIEW_SCREENS.includes(pathname)) return true;
   const post = /^\/post\/([^/]+)$/.exec(pathname);
   if (post) return POST_ID.test(post[1]);
   const profile = /^\/profile\/([^/]+)$/.exec(pathname);
@@ -144,6 +157,9 @@ export function hrefForSitePath(path: string): string {
   // A clan invite link keeps its code.
   const join = pathname === '/clans' ? /[?&]join=([^&#]+)/.exec(sitePath) : null;
   if (join) return `/clans?join=${join[1]}`;
+  // A link to one course track keeps it, e.g. the consulting course from Case Prep.
+  const track = pathname === '/interview-course' ? /[?&]track=([a-z]+)/.exec(sitePath) : null;
+  if (track) return `/course?track=${track[1]}`;
   return nativeHrefFor(pathname) ?? `/page?path=${encodeURIComponent(sitePath)}`;
 }
 
