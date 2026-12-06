@@ -13,18 +13,14 @@ import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
 import {
   birthDateFrom,
-  DELETE_WORD,
-  deleteConfirmed,
   HEADLINE_MAX,
   headlineProblem,
   PROFILE_LINK_PLATFORMS,
   renameWait,
   usernameProblem,
 } from '@/lib/community/account';
-import { signOut } from '@/lib/session';
 import {
   confirmAge,
-  deleteAccount,
   deleteProfileLink,
   getAccount,
   getProfileSettings,
@@ -34,7 +30,6 @@ import {
   saveUsername,
   type ProfileVisibility,
 } from '@/lib/site-api';
-import { describeFailure } from '@/lib/failure';
 import { hideSplash } from '@/lib/splash';
 import { openWebPage } from '@/lib/web-pages';
 
@@ -53,7 +48,6 @@ export default function AccountScreen() {
   const [username, setUsername] = useState('');
   const [headline, setHeadline] = useState<string | null>(null);
   const [birth, setBirth] = useState<{ day: string; month: string; year: string } | null>(null);
-  const [confirmText, setConfirmText] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => hideSplash(), []));
@@ -114,31 +108,6 @@ export default function AccountScreen() {
       setBirth(null);
       setData((current) => (current ? { ...current, profile } : current));
     });
-  };
-
-  const remove = () => {
-    if (!deleteConfirmed(confirmText)) return;
-    setBusy('delete');
-    // Promise chains, not try/finally: the React Compiler skips any function with a finally.
-    void deleteAccount()
-      .then(
-        // The account is gone, so a sign-out that stumbles is never reported as a failed delete.
-        () => signOut().catch(() => Alert.alert('Your account is deleted', 'Close the app and open it again to finish.')),
-        (failure: unknown) => {
-          const { text, missing: notInApp } = describeFailure(failure);
-          if (notInApp) {
-            // The App Store asks for deletion in the app; until the site serves it to the app,
-            // the website's settings page (in the app's web view) does it.
-            Alert.alert('Delete it on simplytk.com', 'Deleting from the app needs a website update. Until then, delete your account at the bottom of Settings on simplytk.com.', [
-              { text: 'Not now', style: 'cancel' },
-              { text: 'Open Settings', onPress: () => openWebPage(WEB.path, WEB.title) },
-            ]);
-          } else {
-            Alert.alert('Couldn’t delete your account', text);
-          }
-        },
-      )
-      .finally(() => setBusy(null));
   };
 
   const profile = data?.profile;
@@ -262,20 +231,19 @@ export default function AccountScreen() {
           </Group>
 
           <SectionHeader title="Delete account" />
-          <Card style={styles.card}>
-            <Text style={[styles.body, { color: palette.text }]}>
-              This deletes your account and everything stored against it, on the app and on simplytk.com. It can’t be
-              undone.
-            </Text>
-            <Field
-              variant="bare"
-              label={`Type ${DELETE_WORD} to confirm`}
-              value={confirmText}
-              onChangeText={setConfirmText}
-              autoCapitalize="characters"
-            />
-            <Button label="Delete my account" busy={busy === 'delete'} disabled={!deleteConfirmed(confirmText)} onPress={remove} />
-          </Card>
+          <Group>
+            {[
+              <Row
+                key="delete"
+                icon={{ ios: 'trash', android: 'delete' }}
+                tone="red"
+                title="Delete account…"
+                subtitle="See what is deleted before you choose"
+                chevron
+                onPress={() => router.push('/delete-account')}
+              />,
+            ]}
+          </Group>
         </>
       ) : null}
     </Screen>

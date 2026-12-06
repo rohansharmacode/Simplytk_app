@@ -1969,42 +1969,73 @@ describe('Account settings', () => {
     expect(SiteApi.saveProfileLink).toHaveBeenCalledWith('github', 'rohan');
   });
 
-  it('deletes the account only after DELETE is typed, then signs out', async () => {
-    // signOut's dynamic import of the push module can't run under Jest.
-    const signingOut = jest.spyOn(Session, 'signOut').mockResolvedValue();
-    await launch('/account');
-    await press('Delete my account');
-    expect(SiteApi.deleteAccount).not.toHaveBeenCalled();
+  /** Account settings, then each step of deleting the account up to the final alert. */
+  async function startDelete() {
+    const launched = await launch('/account');
+    await press('Delete account…');
+    expect(launched.app.getPathname()).toBe('/delete-account');
+    await press('Continue');
     await type('Type DELETE to confirm', 'DELETE');
     await press('Delete my account');
-    expect(SiteApi.deleteAccount).toHaveBeenCalled();
+    return launched;
+  }
+
+  it('deletes the account only after all three steps, then signs out', async () => {
+    // signOut's dynamic import of the push module can't run under Jest.
+    const signingOut = jest.spyOn(Session, 'signOut').mockResolvedValue();
+    const { app } = await launch('/account');
+    expect(screen.queryByText('Delete my account')).toBeNull();
+    await press('Delete account…');
+    expect(app.getPathname()).toBe('/delete-account');
+    // Step 1: what is lost.
+    expect(screen.getByText('Your applications and their stages')).toBeTruthy();
+    expect(screen.getByText('It is deleted on simplytk.com too, and it can’t be undone.')).toBeTruthy();
+    await press('Continue');
+    // Step 2: the button does nothing until DELETE is typed.
+    await press('Delete my account');
+    expect(Alert.alert).not.toHaveBeenCalled();
+    await type('Type DELETE to confirm', 'DELETE');
+    await press('Delete my account');
+    expect(SiteApi.deleteAccount).not.toHaveBeenCalled();
+    // Step 3: a final alert, whose Cancel does nothing.
+    expect(Alert.alert).toHaveBeenCalledWith('Delete your account for good?', expect.any(String), [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: expect.any(Function) },
+    ]);
+    await answerAlert('Delete your account for good?', 'Delete');
+    expect(SiteApi.deleteAccount).toHaveBeenCalledTimes(1);
     expect(signingOut).toHaveBeenCalled();
+  });
+
+  it('goes back to Account settings from Keep my account', async () => {
+    const { app } = await launch('/account');
+    await press('Delete account…');
+    await press('Keep my account');
+    expect(app.getPathname()).toBe('/account');
+    expect(SiteApi.deleteAccount).not.toHaveBeenCalled();
   });
 
   it('keeps the account and says why when the plan cannot be cancelled', async () => {
     const refusal = 'Your plan could not be cancelled, so the account was kept. Email us and we will sort it out.';
     jest.mocked(SiteApi.deleteAccount).mockRejectedValue(new Error(refusal));
-    const { app } = await launch('/account');
-    await type('Type DELETE to confirm', 'DELETE');
-    await press('Delete my account');
+    const { app } = await startDelete();
+    await answerAlert('Delete your account for good?', 'Delete');
     expect(Alert.alert).toHaveBeenCalledWith('Couldn’t delete your account', refusal);
-    expect(app.getPathname()).toBe('/account');
+    expect(app.getPathname()).toBe('/delete-account');
   });
 
   it('hands deletion to the website while the app route is missing', async () => {
     jest.mocked(SiteApi.deleteAccount).mockRejectedValue(new SiteApi.SiteApiMissing('/api/app/account/delete'));
-    const { app } = await launch('/account');
-    await type('Type DELETE to confirm', 'DELETE');
-    await press('Delete my account');
+    const { app } = await startDelete();
+    await answerAlert('Delete your account for good?', 'Delete');
     await answerAlert('Delete it on simplytk.com', 'Open Settings');
     expect(app.getPathname()).toBe('/page');
   });
 
   it('never reports a delete as failed once it went through', async () => {
     jest.spyOn(Session, 'signOut').mockRejectedValue(new Error('push token'));
-    await launch('/account');
-    await type('Type DELETE to confirm', 'DELETE');
-    await press('Delete my account');
+    await startDelete();
+    await answerAlert('Delete your account for good?', 'Delete');
     expect(Alert.alert).not.toHaveBeenCalledWith('Couldn’t delete your account', expect.anything());
     expect(Alert.alert).toHaveBeenCalledWith('Your account is deleted', expect.any(String));
   });
@@ -2032,7 +2063,7 @@ describe('More tab', () => {
     const { app } = await launch('/more');
     await press('Account settings');
     expect(app.getPathname()).toBe('/account');
-    expect(screen.getByText('Delete my account')).toBeTruthy();
+    expect(screen.getByText('Delete account…')).toBeTruthy();
   });
 
   it('opens the drills', async () => {
