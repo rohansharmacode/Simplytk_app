@@ -16,8 +16,8 @@ the same in both places:
   Google, or Sign in with Apple. As on the website, a code to a new number or a first Google
   or Apple sign-in makes the account; email accounts can no longer be made. Google goes
   through the website's Lovable Cloud sign-in broker and comes back to
-  https://simplytk.com/auth, which an iOS 17.4+ auth session catches through the
-  `webcredentials:simplytk.com` associated domain (`src/lib/google.ts`), so it is iOS only.
+  `simplytk://auth-callback`, which the iOS auth session catches (`src/lib/google.ts`). That
+  address must be on Lovable Cloud's auth Redirect URLs list. Google is iOS only for now.
 - **Openings, stars and the application tracker** are read straight from the website's
   database (`jobs`, `companies`, `saved_jobs`, `applications`, `expected_openings`,
   `opportunities`) under its row-level security. See `src/lib/tracker/queries.ts`,

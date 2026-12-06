@@ -424,6 +424,7 @@ describe('signing in', () => {
   it('signs in with the website account', async () => {
     setSessionForTests(null);
     await launch();
+    await press('Use email or phone');
     await act(async () => {
       fireEvent.changeText(screen.getByLabelText('Email'), ' rohan@example.com ');
       fireEvent.changeText(screen.getByLabelText('Password'), 'hunter22');
@@ -435,6 +436,7 @@ describe('signing in', () => {
   it('signs in with a texted code', async () => {
     setSessionForTests(null);
     await launch();
+    await press('Use email or phone');
     await press('Phone');
     await act(async () => {
       fireEvent.changeText(screen.getByLabelText('Mobile number'), '07700 900123');
@@ -451,16 +453,16 @@ describe('signing in', () => {
 
   it('signs in with Google through the website’s sign-in', async () => {
     setSessionForTests(null);
-    jest.spyOn(Platform, 'Version', 'get').mockReturnValue('18.2');
+    // Any iOS version: the custom-scheme return needs no iOS 17.4 https callback.
+    jest.spyOn(Platform, 'Version', 'get').mockReturnValue('16.0');
     const openAuth = jest
       .spyOn(WebBrowser, 'openAuthSessionAsync')
-      .mockResolvedValue({ type: 'success', url: 'https://simplytk.com/auth#access_token=a&refresh_token=r&state=nonce' });
+      .mockResolvedValue({ type: 'success', url: 'simplytk://auth-callback#access_token=a&refresh_token=r&state=nonce' });
     await launch();
     await press('Continue with Google');
     expect(openAuth).toHaveBeenCalledWith(
-      expect.stringContaining('https://simplytk.com/~oauth/initiate?provider=google'),
-      'https://simplytk.com/auth',
-      { preferUniversalLinks: true },
+      expect.stringContaining('https://simplytk.com/~oauth/initiate?provider=google&redirect_uri=simplytk%3A%2F%2Fauth-callback'),
+      'simplytk://auth-callback',
     );
     expect(supabase.auth.setSession).toHaveBeenCalledWith({ access_token: 'a', refresh_token: 'r' });
   });
@@ -482,6 +484,7 @@ describe('signing in', () => {
       error: { code: 'email_provider_disabled', message: 'Email logins are disabled' },
     } as never);
     await launch();
+    await press('Use email or phone');
     await act(async () => {
       fireEvent.changeText(screen.getByLabelText('Email'), 'rohan@example.com');
       fireEvent.changeText(screen.getByLabelText('Password'), 'hunter22');
@@ -493,7 +496,7 @@ describe('signing in', () => {
   it('sends new students to the website to make an account', async () => {
     setSessionForTests(null);
     await launch();
-    await press('Create an account');
+    await press('New here? Create an account');
     expect(openOutside).toHaveBeenCalledWith('https://simplytk.com/auth', 'browser');
   });
 
