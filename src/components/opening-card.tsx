@@ -45,7 +45,9 @@ export function DeadlinePill({ deadline, now }: { deadline: string | null; now: 
   const label = deadlineLabel(deadline, now);
   const ink = label.tone === 'urgent' ? palette.danger : label.tone === 'soon' ? palette.warning : palette.textSecondary;
   return (
-    <Text style={[styles.pillLabel, Tabular, label.tone !== 'urgent' && label.tone !== 'soon' && styles.pillQuiet, { color: ink }]}>
+    <Text
+      numberOfLines={1}
+      style={[styles.pillLabel, styles.keep, Tabular, label.tone !== 'urgent' && label.tone !== 'soon' && styles.pillQuiet, { color: ink }]}>
       {label.text}
     </Text>
   );
@@ -159,13 +161,15 @@ export function OpeningCard({
         <StarButton opening={opening} />
       </View>
       <View style={styles.footer}>
-        <DeadlinePill deadline={opening.deadline} now={now} />
-        {type ? (
-          <Text style={[styles.pillLabel, styles.pillQuiet, styles.shrink, { color: palette.textSecondary }]} numberOfLines={1}>
-            {`· ${type}`}
-          </Text>
-        ) : null}
-        <View style={{ flex: 1 }} />
+        {/* One line: the deadline keeps its words, the programme type gives way. */}
+        <View style={styles.labels}>
+          <DeadlinePill deadline={opening.deadline} now={now} />
+          {type ? (
+            <Text style={[styles.pillLabel, styles.pillQuiet, styles.shrink, { color: palette.textSecondary }]} numberOfLines={1}>
+              {`· ${type}`}
+            </Text>
+          ) : null}
+        </View>
         <PressableScale
           accessibilityRole="link"
           accessibilityLabel={`Apply to ${firm}`}
@@ -281,6 +285,16 @@ const styles = StyleSheet.create({
   },
   pillQuiet: {
     fontWeight: '500',
+  },
+  keep: {
+    flexShrink: 0,
+  },
+  labels: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minWidth: 0,
   },
   apply: {
     flexDirection: 'row',

@@ -75,6 +75,8 @@ export default function ProgressScreen() {
           {streak ? streak.current : '–'}
           <Text style={[styles.heroUnit, { color: palette.textSecondary }]}> day streak</Text>
         </Text>
+        {/* The week sits in the streak's own card, as on the site's streak panel. */}
+        {streak ? <StreakStrip streak={streak} height={30} /> : null}
         <HeroStats
           stats={[
             { value: streak ? String(streak.best) : '–', label: 'Best streak' },
@@ -83,14 +85,6 @@ export default function ProgressScreen() {
           ]}
         />
       </Hero>
-
-      {streak ? (
-        <Card style={styles.card} onPress={() => router.push('/daily')}
-          accessibilityLabel={`This week, played ${streak.week.filter((d) => d.played).length} of 7 days`}>
-          <Kicker color={palette.tint}>This week</Kicker>
-          <StreakStrip streak={streak} />
-        </Card>
-      ) : null}
 
       {summary ? <ReadinessCard summary={summary} onPress={() => router.push('/rewards')} /> : null}
 

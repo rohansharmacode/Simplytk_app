@@ -1,11 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import { PostCard } from '@/components/community';
 import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
-import { Button, Chip, Empty, GlassButton, Group, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
+import { Button, Empty, GlassButton, Group, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -185,12 +185,12 @@ export default function CommunityScreen() {
 
       <View style={styles.filters}>
         <SectionHeader title="Posts" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipRow}>
-        <Chip label="All" selected={category === null} onPress={() => setCategory(null)} />
-        {COMMUNITY_CATEGORIES.map((c) => (
-          <Chip key={c.slug} label={c.name} selected={category === c.slug} onPress={() => setCategory(c.slug)} />
-        ))}
-      </ScrollView>
+        {/* One category at a time: the site's text tabs, as its other single-choice filters. */}
+        <Segmented
+          options={[['all', 'All'] as const, ...COMMUNITY_CATEGORIES.map((c) => [c.slug, c.name] as const)]}
+          value={category ?? 'all'}
+          onChange={(slug) => setCategory(slug === 'all' ? null : slug)}
+        />
       <Segmented
         options={[
           ['new', 'Newest'],
@@ -262,15 +262,7 @@ export default function CommunityScreen() {
 
 const styles = StyleSheet.create({
   filters: {
-    gap: Spacing.three,
-  },
-  chipRow: {
-    marginHorizontal: -Spacing.four,
-    flexGrow: 0,
-  },
-  chips: {
     gap: Spacing.two,
-    paddingHorizontal: Spacing.four,
   },
   posts: {
     gap: Spacing.three,

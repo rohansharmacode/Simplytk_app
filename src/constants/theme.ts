@@ -36,7 +36,7 @@ export const Colors = {
     glass: 'rgba(255,255,255,0.72)',
     heroFrom: '#2B54E8',
     heroTo: '#2848D2',
-    heroWash: 'rgba(43,84,232,0.16)',
+    heroWash: 'rgba(43,84,232,0.14)',
     heroWashEnd: 'rgba(43,84,232,0)',
   },
   dark: {
@@ -62,7 +62,7 @@ export const Colors = {
     glass: 'rgba(36,40,51,0.7)',
     heroFrom: '#2446C9',
     heroTo: '#2B54E8',
-    heroWash: 'rgba(116,146,255,0.16)',
+    heroWash: 'rgba(116,146,255,0.14)',
     heroWashEnd: 'rgba(116,146,255,0)',
   },
 } as const;
