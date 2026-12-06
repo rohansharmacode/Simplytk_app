@@ -67,6 +67,15 @@ describe('describeFailure', () => {
     expect(describeFailure('That is you.').text).toBe('That is you.');
   });
 
+  it('shows the site refusal in its own words, and maps its status otherwise', () => {
+    const site = (message: string, status: number) => Object.assign(new Error(message), { name: 'SiteApiError', status });
+    expect(describeFailure(site('Username taken', 400)).text).toBe('Username taken');
+    expect(describeFailure(site('Unauthorized', 401)).text).toBe(SIGNED_OUT_TEXT);
+    expect(describeFailure(site('Database said no', 500)).text).toBe(SERVER_TEXT);
+    expect(describeFailure(site('Request failed (400)', 400)).text).toBe(GENERIC_TEXT);
+    expect(describeFailure(site('/api/app/clans is busy', 409)).text).toBe(GENERIC_TEXT);
+  });
+
   it('writes no em dashes', () => {
     for (const text of [MISSING_TEXT, OFFLINE_TEXT, SERVER_TEXT, SIGNED_OUT_TEXT, GENERIC_TEXT]) {
       expect(text).not.toContain(String.fromCharCode(0x2014));

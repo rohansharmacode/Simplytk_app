@@ -105,8 +105,10 @@ export default function PostScreen() {
     setSending(true);
     // Promise chains, not try/finally: the React Compiler skips any function with a finally.
     await (async () => {
-      const { held } = await createComment(id, draft.trim(), replyTo?.id ?? null);
-      setDraft('');
+      const sent = draft;
+      const { held } = await createComment(id, sent.trim(), replyTo?.id ?? null);
+      // Keep anything typed while it was sending: the store holds the box's latest text.
+      if ((drafts.get(id) ?? '').trim() === sent.trim()) setDraft('');
       setReplyTo(null);
       const note = sentMessage(held, 'comment');
       if (note) Alert.alert('Comment sent', note);

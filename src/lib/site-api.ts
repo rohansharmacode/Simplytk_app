@@ -45,6 +45,17 @@ export async function accessToken(): Promise<string | undefined> {
   }
 }
 
+/** The site refused a request. `message` is the site's own words when it sent some. */
+export class SiteApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'SiteApiError';
+  }
+}
+
 export async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const token = await accessToken();
   const response = await fetch(`${SITE_ORIGIN}${path}`, {
@@ -63,14 +74,16 @@ export async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, b
   if (response.status === 405 && !isJson) throw new SiteApiMissing(path);
   // Asked for JSON, the site's page router answers a path it doesn't serve with a 406.
   if (response.status === 406) throw new SiteApiMissing(path);
-  if (response.ok && response.status !== 204 && !isJson) throw new SiteApiUnreadable(path);
+  // Only a read needs a body: an action that answered 2xx has already happened, and a retry would repeat it.
+  const read = method === 'GET';
+  if (read && response.ok && response.status !== 204 && !isJson) throw new SiteApiUnreadable(path);
   const unreadable = Symbol('unreadable');
   const parsed: unknown = isJson ? await response.json().catch(() => unreadable) : null;
-  if (response.ok && parsed === unreadable) throw new SiteApiUnreadable(path);
+  if (read && response.ok && parsed === unreadable) throw new SiteApiUnreadable(path);
   const payload = (parsed === unreadable ? null : parsed) as { error?: unknown } | null;
   if (!response.ok) {
     const message = payload && typeof payload.error === 'string' ? payload.error : `Request failed (${response.status})`;
-    throw new Error(message);
+    throw new SiteApiError(message, response.status);
   }
   return payload as T;
 }

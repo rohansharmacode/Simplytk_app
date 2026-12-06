@@ -56,6 +56,16 @@ export function describeFailure(failure: unknown): FailureText {
   if (name === 'SiteApiUnreadable') return { text: OFFLINE_TEXT, missing: false };
   if (name === 'TypeError' && OFFLINE.test(message)) return { text: OFFLINE_TEXT, missing: false };
   if (OFFLINE.test(message) && !readsAsSentence(message)) return { text: OFFLINE_TEXT, missing: false };
+  // The site's own refusal: its words are written for students ("Username taken"), so show
+  // them unless they are a status line or point at an API path.
+  if (name === 'SiteApiError') {
+    const code = failure instanceof Error && 'status' in failure ? Number(failure.status) : 0;
+    if (code === 401 || code === 403) return { text: SIGNED_OUT_TEXT, missing: false };
+    if (code >= 500 || STATUS_ONLY.test(message.trim()) || /\/api\//.test(message) || !message.trim()) {
+      return { text: fromStatus(code), missing: false };
+    }
+    return { text: message.trim(), missing: false };
+  }
   const status = STATUS_ONLY.exec(message.trim());
   if (status) return { text: fromStatus(Number(status[1])), missing: false };
   if (name !== 'TypeError' && readsAsSentence(message)) return { text: message.trim(), missing: false };
