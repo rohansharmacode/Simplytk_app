@@ -132,7 +132,7 @@ export function StageSheetScreen() {
         <View style={styles.kicker}>
           <Kicker>Stage</Kicker>
         </View>
-        <Group>
+        <Group inset={Spacing.four}>
           {STAGES.map((stage) => (
             <SheetRow
               key={stage}
@@ -146,7 +146,7 @@ export function StageSheetScreen() {
           ))}
         </Group>
         {request.actions?.length ? (
-          <Group>
+          <Group inset={Spacing.four}>
             {request.actions.map((action) => (
               <SheetRow
                 key={action.label}

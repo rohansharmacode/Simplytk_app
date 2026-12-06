@@ -201,7 +201,7 @@ export default function OpeningScreen() {
             icon={stage ? { ios: 'checklist.checked', android: 'checklist' } : { ios: 'plus', android: 'add' }}
             tone={stage ? STAGE_TONES[stage] : 'blue'}
             title={stage ? 'In your tracker' : 'Track application'}
-            subtitle={stage ? 'Tap to change the stage' : 'Follow it from applied to offer'}
+            subtitle={stage ? undefined : 'Follow it from applied to offer'}
             pill={stage ? { label: STAGE_LABELS[stage], tone: STAGE_TONES[stage] } : undefined}
             chevron
             actions={[]}

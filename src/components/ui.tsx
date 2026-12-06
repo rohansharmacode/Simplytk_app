@@ -467,7 +467,14 @@ export function Card({
 }
 
 /** An inset grouped list, like Settings: rows in one card with hairlines between them. */
-export function Group({ children }: { children: ReactNode }) {
+export function Group({
+  children,
+  inset = Spacing.four + 36 + Spacing.three,
+}: {
+  children: ReactNode;
+  /** Where the hairline between rows starts: past the icon tile by default, at the text for rows without one. */
+  inset?: number;
+}) {
   const palette = usePalette();
   const rows = Children.toArray(children).filter(Boolean);
   return (
@@ -479,7 +486,7 @@ export function Group({ children }: { children: ReactNode }) {
       ]}>
       {rows.map((row, index) => (
         <Fragment key={index}>
-          {index > 0 ? <View style={[styles.separator, { backgroundColor: palette.hair }]} /> : null}
+          {index > 0 ? <View style={[styles.separator, { marginLeft: inset, backgroundColor: palette.hair }]} /> : null}
           {row}
         </Fragment>
       ))}
@@ -1059,8 +1066,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   separator: {
-    height: 1,
-    marginLeft: Spacing.four + 36 + Spacing.three,
+    height: StyleSheet.hairlineWidth,
   },
   row: {
     flexDirection: 'row',
