@@ -2,7 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useState, type ReactNode } from
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Radius, Spacing } from '@/constants/theme';
+import { Radius, Spacing, Type } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
@@ -231,17 +231,15 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   body: {
-    fontSize: 16,
-    lineHeight: 22,
+    ...Type.callout,
   },
   caption: {
-    fontSize: 13,
+    ...Type.footnote,
     fontWeight: '600',
     letterSpacing: 0.4,
   },
   note: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Type.footnote,
   },
   centered: {
     textAlign: 'center',
@@ -265,7 +263,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   chipLabel: {
-    fontSize: 15,
+    ...Type.subhead,
     fontWeight: '600',
   },
   start: {
@@ -274,8 +272,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
   },
   startLabel: {
-    fontSize: 17,
-    fontWeight: '700',
+    ...Type.headline,
   },
   card: {
     borderRadius: Radius.card,
@@ -287,8 +284,7 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   bigScore: {
-    fontSize: 64,
-    fontWeight: '700',
+    ...Type.score,
     fontVariant: ['tabular-nums'],
   },
   statusBar: {
@@ -299,7 +295,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   status: {
-    fontSize: 20,
+    ...Type.title3,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },

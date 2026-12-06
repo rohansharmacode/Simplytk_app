@@ -22,7 +22,7 @@ import {
   Title,
   useLargeText,
 } from '@/components/ui';
-import { Spacing, Tabular } from '@/constants/theme';
+import { Spacing, Tabular, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { formatDuration } from '@/lib/daily/answers';
 import { refreshDaily, useDaily } from '@/lib/daily/store';
@@ -263,30 +263,22 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroNumber: {
-    color: onHero.secondary,
-    fontSize: 13,
+    ...Type.footnote,
     fontWeight: '600',
+    color: onHero.secondary,
   },
   heroTitle: {
+    ...Type.title1,
     color: onHero.text,
-    fontSize: 26,
-    lineHeight: 31,
-    fontWeight: '700',
-    letterSpacing: -0.6,
     marginBottom: -Spacing.two,
   },
   heroBody: {
+    ...Type.subhead,
     color: onHero.secondary,
-    fontSize: 15,
-    lineHeight: 21,
-    fontWeight: '400',
-    letterSpacing: 0,
   },
   heroScore: {
+    ...Type.display,
     color: onHero.text,
-    fontSize: 38,
-    fontWeight: '700',
-    letterSpacing: -1.2,
   },
   glance: {
     flexDirection: 'row',
@@ -303,18 +295,14 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   glanceValue: {
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: -0.8,
+    ...Type.title1,
   },
   glanceUnit: {
-    fontSize: 14,
+    ...Type.subhead,
     fontWeight: '500',
-    letterSpacing: 0,
   },
   glanceNote: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...Type.footnote,
   },
   list: {
     gap: Spacing.three,

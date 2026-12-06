@@ -20,7 +20,7 @@ import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
 import { Text, TextInput } from '@/components/text';
 import { Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Segmented, Title } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Spacing, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hideSplash } from '@/lib/splash';
 import { loadStars, useStars } from '@/lib/stars';
@@ -392,9 +392,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroNote: {
-    color: onHero.secondary,
-    fontSize: 13,
+    ...Type.footnote,
     fontWeight: '600',
+    color: onHero.secondary,
   },
   header: {
     gap: Spacing.four,
@@ -409,12 +409,13 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   searchInput: {
+    // Size only: a line height in a text field shifts its text on iOS.
+    fontSize: Type.callout.fontSize,
     flex: 1,
-    fontSize: 16,
     paddingVertical: 12,
   },
   clear: {
-    fontSize: 14,
+    ...Type.footnote,
     fontWeight: '600',
   },
   filters: {
@@ -432,6 +433,6 @@ const styles = StyleSheet.create({
     paddingVertical: CHIP_SLOP,
   },
   error: {
-    fontSize: 14,
+    ...Type.footnote,
   },
 });

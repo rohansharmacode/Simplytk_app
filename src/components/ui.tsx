@@ -1,10 +1,11 @@
+import NativeSegmented from '@expo/ui/community/segmented-control';
 import { BlurView } from 'expo-blur';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { useNavigation } from 'expo-router';
 import { HeaderHeightContext, HeaderShownContext } from 'expo-router/react-navigation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -17,13 +18,15 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import Reanimated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardRoom } from '@/components/keyboard-room';
-import { hapticSelection, PressableScale } from '@/components/pressable-scale';
+import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
-import { cardShadow, Press, Radius, Spacing, Tabular, toneColors, type Tone } from '@/constants/theme';
+import { cardShadow, Press, Radius, Spacing, Tabular, type Tone, toneColors, Type } from '@/constants/theme';
 import { usePalette, useScheme } from '@/hooks/use-palette';
+import { hapticSelect } from '@/lib/haptics';
 
 /**
  * The pieces every native screen is built from, in the style of Apple's own apps and the
@@ -641,7 +644,12 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
   );
 }
 
-/** The iOS segmented control: a grey track with the chosen option raised in white. */
+/**
+ * The segmented control. On iOS it is the system's own (SwiftUI's segmented `Picker` through
+ * @expo/ui), which slides its thumb and follows Liquid Glass. Elsewhere it is drawn here to the
+ * same look: a grey track with the chosen option raised in white, the thumb sliding to a new
+ * choice in 200 ms on the UI thread. Both tick as the choice changes.
+ */
 export function Segmented<T extends string>({
   options,
   value,
@@ -651,9 +659,69 @@ export function Segmented<T extends string>({
   value: T;
   onChange: (value: T) => void;
 }) {
+  const scheme = useScheme();
+  const change = (option: T) => {
+    if (option === value) return;
+    hapticSelect();
+    onChange(option);
+  };
+  if (Platform.OS === 'ios') {
+    return (
+      <NativeSegmented
+        values={options.map(([, label]) => label)}
+        selectedIndex={Math.max(0, options.findIndex(([option]) => option === value))}
+        appearance={scheme}
+        onChange={(event) => {
+          const picked = options[event.nativeEvent.selectedSegmentIndex];
+          if (picked) change(picked[0]);
+        }}
+      />
+    );
+  }
+  return <DrawnSegmented options={options} value={value} onChange={change} />;
+}
+
+const slide = { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
+
+function DrawnSegmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly (readonly [T, string])[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
   const palette = usePalette();
+  const index = Math.max(0, options.findIndex(([option]) => option === value));
+  const [width, setWidth] = useState(0);
+  const segment = width > 0 ? (width - SEGMENT_PAD * 2) / options.length : 0;
+  const offset = useSharedValue(0);
+  // The first layout places the thumb; later changes slide it.
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!segment) return;
+    if (placed.current) offset.set(withTiming(index * segment, slide));
+    else offset.set(index * segment);
+    placed.current = true;
+  }, [index, segment, offset]);
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: offset.get() }] }));
   return (
-    <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: palette.raised }]}>
+    <View
+      accessibilityRole="tablist"
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      style={[styles.segmented, { backgroundColor: palette.raised }]}>
+      {segment ? (
+        <Reanimated.View
+          pointerEvents="none"
+          style={[
+            styles.thumb,
+            { width: segment, backgroundColor: palette.surface },
+            cardShadow(palette.shadow),
+            thumb,
+          ]}
+        />
+      ) : null}
       {options.map(([option, label]) => {
         const selected = option === value;
         return (
@@ -661,16 +729,12 @@ export function Segmented<T extends string>({
             key={option}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            // The chosen segment does nothing on a tap, so it gives no feedback; the others
-            // dim like a native segment and tick as the selection moves.
-            onPress={() => {
-              if (selected) return;
-              hapticSelection();
-              onChange(option);
-            }}
+            // The chosen segment does nothing on a tap, so it gives no feedback; the others dim
+            // like a native segment.
+            onPress={() => onChange(option)}
             scaleTo={1}
             opacityTo={selected ? 1 : Press.dim}
-            style={[styles.segment, selected && [{ backgroundColor: palette.surface }, cardShadow(palette.shadow)]]}>
+            style={styles.segment}>
             <Text
               numberOfLines={1}
               style={[styles.segmentLabel, { color: selected ? palette.text : palette.textSecondary }]}>
@@ -782,6 +846,9 @@ export function IconTile({ icon, tone = 'blue', size = 36 }: { icon: Icon; tone?
   );
 }
 
+/** The track's inset around the thumb. */
+const SEGMENT_PAD = 3;
+
 const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
@@ -816,18 +883,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   topBarText: {
-    fontSize: 17,
-    fontWeight: '600',
+    ...Type.headline,
   },
   content: {
     paddingHorizontal: Spacing.four,
     gap: Spacing.five,
   },
   kicker: {
-    fontSize: 12,
+    ...Type.caption,
+    fontWeight: '600',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
-    fontWeight: '600',
   },
   titleRow: {
     flexDirection: 'row',
@@ -844,14 +910,10 @@ const styles = StyleSheet.create({
     paddingBottom: 2,
   },
   title: {
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: '700',
-    letterSpacing: -0.8,
+    ...Type.largeTitle,
   },
   subtitle: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Type.subhead,
   },
   eyebrowLine: {
     fontWeight: '600',
@@ -891,13 +953,10 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   heroStatValue: {
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '700',
-    letterSpacing: -0.5,
+    ...Type.title2,
   },
   heroStatLabel: {
-    fontSize: 12,
+    ...Type.caption,
   },
   heroStatsStacked: {
     flexDirection: 'column',
@@ -926,14 +985,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sectionTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    letterSpacing: -0.5,
+    ...Type.title2,
     flexShrink: 1,
   },
   sectionCount: {
-    fontSize: 17,
-    fontWeight: '600',
+    ...Type.headline,
   },
   carousel: {
     marginHorizontal: -Spacing.four,
@@ -951,11 +1007,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   countText: {
-    fontSize: 12,
+    ...Type.caption,
     fontWeight: '700',
   },
   sectionAction: {
-    fontSize: 15,
+    ...Type.subhead,
     fontWeight: '600',
   },
   card: {
@@ -986,12 +1042,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   rowTitle: {
-    fontSize: 16,
+    ...Type.callout,
     fontWeight: '600',
-    letterSpacing: -0.2,
   },
   rowSubtitle: {
-    fontSize: 13,
+    ...Type.footnote,
   },
   rowPill: {
     maxWidth: '45%',
@@ -1008,7 +1063,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pillLabel: {
-    fontSize: 14,
+    ...Type.footnote,
     fontWeight: '600',
   },
   button: {
@@ -1021,8 +1076,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   buttonLabel: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...Type.headline,
   },
   chip: {
     minHeight: 34,
@@ -1031,13 +1085,20 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipLabel: {
-    fontSize: 14,
+    ...Type.subhead,
     fontWeight: '500',
   },
   segmented: {
     flexDirection: 'row',
     borderRadius: 12,
-    padding: 3,
+    padding: SEGMENT_PAD,
+  },
+  thumb: {
+    position: 'absolute',
+    top: SEGMENT_PAD,
+    bottom: SEGMENT_PAD,
+    left: SEGMENT_PAD,
+    borderRadius: 9,
   },
   segment: {
     flex: 1,
@@ -1049,33 +1110,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
   },
   segmentLabel: {
-    fontSize: 14,
+    ...Type.footnote,
     fontWeight: '600',
   },
   stat: {
     gap: 2,
   },
   statValue: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '700',
-    letterSpacing: -0.8,
+    ...Type.title1,
   },
   statLabel: {
-    fontSize: 13,
+    ...Type.footnote,
   },
   empty: {
     alignItems: 'center',
     paddingVertical: Spacing.five,
   },
   emptyTitle: {
-    fontSize: 17,
-    fontWeight: '600',
+    ...Type.headline,
     textAlign: 'center',
   },
   body: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...Type.subhead,
     textAlign: 'center',
   },
   loading: {

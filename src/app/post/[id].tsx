@@ -7,7 +7,7 @@ import { Field } from '@/components/field';
 import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
 import { Button, Card, Empty, Kicker, Screen, SectionHeader, Title } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Spacing, Type } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
@@ -327,6 +327,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   note: {
-    fontSize: 14,
+    ...Type.footnote,
   },
 });

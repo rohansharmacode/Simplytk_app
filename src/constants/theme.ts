@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
 /**
  * simplytk.com's own palette in both schemes (its CSS tokens, converted from oklch to sRGB),
@@ -136,3 +136,35 @@ export const Press = {
   inMs: 120,
   outMs: 180,
 } as const;
+
+/**
+ * The type scale: Apple's text styles, set in Inter with simplytk.com's tight tracking on
+ * headings. Every screen picks a style by its role instead of writing its own size, so a hero
+ * title or a card number is the same size on every tab. `Text`'s `type` prop applies one;
+ * a style sheet can spread one (`...Type.headline`) and add only a colour.
+ *
+ * - `score`: a drill's result number. `display`: the hero's big number (the streak).
+ * - `largeTitle`: a title the app draws itself (sheets, screens without a bar).
+ * - `title1`: a detail page's headline. `title2`: a section header. `title3`: a card's title.
+ * - `headline`: a row's or a card's title, a button. `body`: reading text and fields.
+ * - `callout`: a list row's title. `subhead`: secondary lines and facts.
+ * - `footnote`: captions under rows, notes. `caption`: labels, pills and chips.
+ * - `caption2`: the smallest label (a badge's count).
+ */
+export const Type = {
+  score: { fontSize: 64, lineHeight: 70, fontWeight: '700', letterSpacing: -2 },
+  display: { fontSize: 40, lineHeight: 46, fontWeight: '700', letterSpacing: -1.2 },
+  largeTitle: { fontSize: 34, lineHeight: 41, fontWeight: '700', letterSpacing: -0.9 },
+  title1: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.7 },
+  title2: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.5 },
+  title3: { fontSize: 20, lineHeight: 25, fontWeight: '600', letterSpacing: -0.4 },
+  headline: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.3 },
+  body: { fontSize: 17, lineHeight: 24, fontWeight: '400', letterSpacing: -0.2 },
+  callout: { fontSize: 16, lineHeight: 21, fontWeight: '400', letterSpacing: -0.2 },
+  subhead: { fontSize: 15, lineHeight: 20, fontWeight: '400', letterSpacing: -0.1 },
+  footnote: { fontSize: 13, lineHeight: 18, fontWeight: '400', letterSpacing: 0 },
+  caption: { fontSize: 12, lineHeight: 16, fontWeight: '400', letterSpacing: 0 },
+  caption2: { fontSize: 11, lineHeight: 13, fontWeight: '400', letterSpacing: 0.1 },
+} as const satisfies Record<string, { fontSize: number; lineHeight: number; fontWeight: TextStyle['fontWeight']; letterSpacing: number }>;
+
+export type TypeStyle = keyof typeof Type;

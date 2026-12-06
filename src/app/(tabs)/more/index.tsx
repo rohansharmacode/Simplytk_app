@@ -5,7 +5,7 @@ import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Group, Hero, onHero, Row, Screen, Title, Wordmark } from '@/components/ui';
-import { Spacing, type Tone } from '@/constants/theme';
+import { Spacing, type Tone, Type } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { openOutside, shareLink } from '@/lib/open';
 import { signOut, useSession } from '@/lib/session';
@@ -263,36 +263,34 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: {
-    color: onHero.text,
-    fontSize: 19,
+    ...Type.title3,
     fontWeight: '700',
+    color: onHero.text,
   },
   profileText: {
     flex: 1,
     gap: 2,
   },
   profileName: {
-    color: onHero.text,
-    fontSize: 20,
+    ...Type.title3,
     fontWeight: '700',
-    letterSpacing: -0.4,
+    color: onHero.text,
   },
   profileContact: {
+    ...Type.subhead,
     color: onHero.secondary,
-    fontSize: 14,
   },
   profileNote: {
+    ...Type.footnote,
     color: onHero.secondary,
-    fontSize: 13,
-    lineHeight: 18,
   },
   section: {
     gap: Spacing.two,
   },
   sectionTitle: {
-    fontSize: 12,
+    ...Type.caption,
     fontWeight: '600',
-    letterSpacing: 0.6,
+    letterSpacing: 0.7,
     marginLeft: Spacing.four,
   },
   footer: {
@@ -301,6 +299,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.two,
   },
   footerText: {
-    fontSize: 12,
+    ...Type.caption,
   },
 });

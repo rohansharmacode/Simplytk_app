@@ -26,3 +26,54 @@ jest.mock('expo-router/build/link/preview/native', () => {
       ),
   };
 });
+// @expo/ui's segmented control and menu are SwiftUI and Compose views, which Jest can't draw.
+// Stand in plain views: each segment is a tab, and each menu action a button with its title.
+jest.mock('@expo/ui/community/segmented-control', () => {
+  const { createElement } = require('react');
+  const { Pressable, Text, View } = require('react-native');
+  function SegmentedControl({ values = [], selectedIndex, onChange }) {
+    return createElement(
+      View,
+      { accessibilityRole: 'tablist' },
+      values.map((value, index) =>
+        createElement(
+          Pressable,
+          {
+            key: value,
+            accessibilityRole: 'tab',
+            accessibilityState: { selected: index === selectedIndex },
+            onPress: () => onChange?.({ nativeEvent: { selectedSegmentIndex: index, value } }),
+          },
+          createElement(Text, null, value),
+        ),
+      ),
+    );
+  }
+  return { __esModule: true, default: SegmentedControl, SegmentedControl };
+});
+jest.mock('@expo/ui/community/menu', () => {
+  const { createElement } = require('react');
+  const { Pressable, Text, View } = require('react-native');
+  const flat = (actions) => actions.flatMap((action) => (action.subactions ? flat(action.subactions) : [action]));
+  function MenuView({ actions = [], onPressAction, children }) {
+    return createElement(
+      View,
+      null,
+      children,
+      flat(actions).map((action) =>
+        createElement(
+          Pressable,
+          {
+            key: action.id,
+            accessibilityRole: 'menuitem',
+            accessibilityLabel: `Menu: ${action.title}`,
+            accessibilityState: { checked: action.state === 'on' },
+            onPress: () => onPressAction?.({ nativeEvent: { event: action.id } }),
+          },
+          createElement(Text, null, action.title),
+        ),
+      ),
+    );
+  }
+  return { __esModule: true, MenuView };
+});
