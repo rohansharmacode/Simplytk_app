@@ -1,4 +1,5 @@
 import { SymbolView } from 'expo-symbols';
+import { useCallback, useEffect, useRef } from 'react';
 import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,6 +7,48 @@ import { Text } from '@/components/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { STAGE_LABELS, STAGES, type ApplicationStage } from '@/lib/applications/stages';
+
+/** Longest an iOS sheet takes to slide away; past it, waiting work runs even without onDismiss. */
+const DISMISS_LIMIT_MS = 700;
+
+/**
+ * Holds work (an Alert, a push) until the sheet has finished closing. On iOS a sheet still
+ * sliding away swallows an Alert or a push started under it, so call `closing()` when you
+ * hide the sheet, wrap that work in `after()`, and pass `onDismiss` to the sheet. Android's
+ * sheet is a plain overlay, so the work runs at once there.
+ */
+export function useSheetHandoff() {
+  const waiting = useRef<(() => void)[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const onDismiss = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const jobs = waiting.current;
+    waiting.current = [];
+    jobs.forEach((job) => job());
+  }, []);
+
+  const closing = useCallback(() => {
+    if (Platform.OS !== 'ios') return;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(onDismiss, DISMISS_LIMIT_MS);
+  }, [onDismiss]);
+
+  const after = useCallback((job: () => void) => {
+    if (timer.current) waiting.current.push(job);
+    else job();
+  }, []);
+
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+
+  return { closing, after, onDismiss };
+}
 
 /**
  * Pick an application's stage, like the stage dropdown on simplytk.com, with the row's
@@ -19,6 +62,7 @@ export function StageSheet({
   onPick,
   actions = [],
   onClose,
+  onDismiss,
 }: {
   visible: boolean;
   title: string;
@@ -28,6 +72,8 @@ export function StageSheet({
   onPick: (stage: ApplicationStage) => void;
   actions?: { label: string; destructive?: boolean; onPress: () => void }[];
   onClose: () => void;
+  /** iOS: the sheet has finished sliding away (see useSheetHandoff). */
+  onDismiss?: () => void;
 }) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
@@ -38,7 +84,8 @@ export function StageSheet({
       animationType="slide"
       presentationStyle={ios ? 'pageSheet' : 'overFullScreen'}
       transparent={!ios}
-      onRequestClose={onClose}>
+      onRequestClose={onClose}
+      onDismiss={onDismiss}>
       <View style={[styles.backdrop, !ios && { backgroundColor: 'rgba(0,0,0,0.35)' }]}>
         {!ios ? <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} /> : null}
         <View

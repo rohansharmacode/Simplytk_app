@@ -10,10 +10,11 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { headerOptions } from '@/components/header-options';
+import { Loading, Wordmark } from '@/components/ui';
 import { Colors, type Scheme } from '@/constants/theme';
 import { useNotificationRouting } from '@/hooks/use-notification-routing';
 import { useScheme } from '@/hooks/use-palette';
@@ -99,13 +100,15 @@ export default function RootLayout() {
   // the sign-in screen flash. The splash stays up meanwhile.
   // Inter is waited for too, so text never jumps from the system face.
   if (!ready) {
-    // Still reading the session after the splash went: a spinner, never a blank screen.
+    // Still reading the session after the splash went: the wordmark and a spinner on the
+    // splash's colour, never a blank screen.
     if (waited) {
       return (
         <View
           accessibilityLabel="Loading"
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.background }}>
-          <ActivityIndicator color={palette.textSecondary} />
+          <Wordmark size={28} />
+          <Loading />
         </View>
       );
     }

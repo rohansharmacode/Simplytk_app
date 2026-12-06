@@ -1,10 +1,10 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { StarButton } from '@/components/opening-card';
-import { StageSheet } from '@/components/stage-sheet';
+import { StageSheet, useSheetHandoff } from '@/components/stage-sheet';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Kicker, Loading, Screen } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
@@ -47,23 +47,45 @@ export default function OpeningScreen() {
 
   useEffect(hideSplash, []);
 
+  // Only the newest lookup may set the row, so a slow answer can't bring back a removed one.
+  const lookup = useRef(0);
   const loadApplication = useCallback(() => {
-    fetchApplicationForJob(id).then(setApplication, () => setApplication(null));
+    const mine = ++lookup.current;
+    fetchApplicationForJob(id).then(
+      (row) => mine === lookup.current && setApplication(row),
+      () => mine === lookup.current && setApplication(null),
+    );
   }, [id]);
   // A star or unstar elsewhere on this screen adds or removes the row, so look again.
+  // An unstar is saved after the star goes, so a lookup then could still find the row: treat
+  // it as gone. If the unstar fails, the star comes back and the row is looked up again.
   const starred = useIsStarred(id);
-  useEffect(loadApplication, [loadApplication, starred]);
+  const wasStarred = useRef(starred);
+  useEffect(() => {
+    const unstarred = wasStarred.current && !starred;
+    wasStarred.current = starred;
+    if (unstarred) {
+      lookup.current += 1;
+      setApplication(null);
+    } else {
+      loadApplication();
+    }
+  }, [loadApplication, starred]);
 
+  const sheet = useSheetHandoff();
   async function pick(stage: ApplicationStage) {
     setPicking(false);
+    sheet.closing();
     try {
-      // The star may have added a row since this screen loaded, so look again first.
-      const row = application ?? (await fetchApplicationForJob(id));
+      // The row on screen may be out of date (a star added one, an unstar removed it), so
+      // look it up again: a removed row is made again rather than a move saving nothing.
+      const row = await fetchApplicationForJob(id);
       if (row) await setStage(row, stage);
       else await trackOpening(id, stage);
       loadApplication();
     } catch (failure) {
-      Alert.alert('Couldn’t save that', failure instanceof Error ? failure.message : String(failure));
+      const message = failure instanceof Error ? failure.message : String(failure);
+      sheet.after(() => Alert.alert('Couldn’t save that', message));
     }
   }
 
@@ -190,6 +212,7 @@ export default function OpeningScreen() {
           current={application ? stageOf(application) : null}
           onPick={(stage) => void pick(stage)}
           onClose={() => setPicking(false)}
+          onDismiss={sheet.onDismiss}
         />
       </Screen>
     </>
