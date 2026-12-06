@@ -203,6 +203,15 @@ export default function DeckScreen() {
   );
 }
 
+/** A stamp's look: half strength on the way to the line, full and landing once armed. */
+function stampStyle(on: boolean, near: number, punch: number, rotate: string) {
+  'worklet';
+  return {
+    opacity: on ? 1 : interpolate(near, [0, 1], [0, 0.45], 'clamp'),
+    transform: [{ rotate }, { scale: on ? punch : 1 }],
+  };
+}
+
 type TopCardHandle = { flyOut: (outcome: SwipeOutcome) => void };
 
 /** The card on top: it follows the finger, stamps what a release would do, and flies off. */
@@ -335,19 +344,16 @@ function TopCard({
   }));
   // Each stamp fades in to half strength as the drag nears the threshold, then snaps fully
   // on and lands (1.15 to 1) once a release would file the card, so the line is felt, not guessed.
-  const stamp = (outcome: SwipeOutcome, rotate: string) => {
-    'worklet';
-    const on = armed.get() === outcome;
-    const toward = outcome === 'apply' ? -y.get() : outcome === 'saved' ? x.get() : -x.get();
-    const near = toward > 0 ? lift.get() : 0;
-    return {
-      opacity: on ? 1 : interpolate(near, [0, 1], [0, 0.45], 'clamp'),
-      transform: [{ rotate }, { scale: on ? punch.get() : 1 }],
-    };
-  };
-  const saveStyle = useAnimatedStyle(() => stamp('saved', '-12deg'));
-  const skipStyle = useAnimatedStyle(() => stamp('skipped', '12deg'));
-  const applyStyle = useAnimatedStyle(() => stamp('apply', '0deg'));
+  // The shared values are read here, not in the helper, so each style re-runs when they change.
+  const saveStyle = useAnimatedStyle(() =>
+    stampStyle(armed.get() === 'saved', x.get() > 0 ? lift.get() : 0, punch.get(), '-12deg'),
+  );
+  const skipStyle = useAnimatedStyle(() =>
+    stampStyle(armed.get() === 'skipped', x.get() < 0 ? lift.get() : 0, punch.get(), '12deg'),
+  );
+  const applyStyle = useAnimatedStyle(() =>
+    stampStyle(armed.get() === 'apply', y.get() < 0 ? lift.get() : 0, punch.get(), '0deg'),
+  );
 
   return (
     <GestureDetector gesture={pan}>
