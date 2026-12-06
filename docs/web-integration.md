@@ -104,7 +104,11 @@ A link the app has a native screen for opens that screen (`NATIVE_SECTIONS` and
 Among them: `/community` (the Community tab), `/community/<postId>` (the post; any other `/community/...` path stays a web page),
 `/clans` and `/clans?join=<code>` (Clans, with the invite looked up), `/dashboard/friends`
 (Friends), `/u/<username>` (the public profile), and `/dashboard/settings` and
-`/delete-account` (Account settings).
+`/delete-account` (Account settings), `/guides` and `/guides/<slug>` (Guides; a slug the
+app doesn't bundle stays a web page), `/spring-week-playbook/free` (the free playbook; the
+paid sales page stays on the web), `/resources`, `/submit-opening`, `/privacy` and `/terms`.
+Guide, playbook and legal text is bundled in the app (`src/lib/guides`, `src/lib/playbook`,
+`src/lib/legal`), so a copy change on the site needs the same change in the app.
 
 ## 4. App Store review
 

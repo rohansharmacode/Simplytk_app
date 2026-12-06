@@ -136,8 +136,14 @@ export default function RootLayout() {
           <Stack.Screen name="account" options={{ title: '' }} />
           <Stack.Screen name="resources" options={{ title: '' }} />
           <Stack.Screen name="submit-opening" options={{ title: '' }} />
+          <Stack.Screen name="guides/index" options={{ title: '' }} />
+          <Stack.Screen name="guides/[slug]" options={{ title: '' }} />
+          <Stack.Screen name="playbook" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
+        {/* Readable signed out too: the sign-in screen and App Review link to them. */}
+        <Stack.Screen name="privacy" options={{ title: '' }} />
+        <Stack.Screen name="terms" options={{ title: '' }} />
       </Stack>
     </ThemeProvider>
     </GestureHandlerRootView>

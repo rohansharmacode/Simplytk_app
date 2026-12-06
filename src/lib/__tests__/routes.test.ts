@@ -1,3 +1,4 @@
+import { GUIDES } from '../guides';
 import { hrefForIncomingUrl, hrefForNotificationData, hrefForSitePath } from '../routes';
 
 const page = (path: string) => `/page?path=${encodeURIComponent(path)}`;
@@ -23,6 +24,22 @@ describe('hrefForSitePath', () => {
   it('keeps dashboard pages the app has no screen for on the web', () => {
     expect(hrefForSitePath('/dashboard/alerts')).toBe(page('/dashboard/alerts'));
     expect(hrefForSitePath('/dashboard/documents')).toBe(page('/dashboard/documents'));
+  });
+
+  it('opens guides, the free playbook, resources and legal pages natively', () => {
+    const slug = GUIDES[0].slug;
+    expect(hrefForSitePath('/guides')).toBe('/guides');
+    expect(hrefForSitePath(`/guides/${slug}`)).toBe(`/guides/${slug}`);
+    expect(hrefForSitePath('/guides/not-a-guide')).toBe(page('/guides/not-a-guide'));
+    expect(hrefForSitePath('/spring-week-playbook/free')).toBe('/playbook');
+    // The paid playbook's sales page stays on the web.
+    expect(hrefForSitePath('/spring-week-playbook')).toBe(page('/spring-week-playbook'));
+    expect(hrefForSitePath('/resources')).toBe('/resources');
+    expect(hrefForSitePath('/submit-opening')).toBe('/submit-opening');
+    expect(hrefForSitePath('/privacy')).toBe('/privacy');
+    expect(hrefForSitePath('/terms')).toBe('/terms');
+    expect(hrefForIncomingUrl(`simplytk://guides/${slug}`)).toBe(`/guides/${slug}`);
+    expect(hrefForIncomingUrl('simplytk://playbook')).toBe('/playbook');
   });
 
   it('opens the community, clans, friends, profiles and settings natively', () => {
@@ -57,7 +74,7 @@ describe('hrefForSitePath', () => {
   });
 
   it('opens everything else as a page', () => {
-    expect(hrefForSitePath('/resources')).toBe(page('/resources'));
+    expect(hrefForSitePath('/mentoring')).toBe(page('/mentoring'));
     expect(hrefForSitePath('spring-week-playbook')).toBe(page('/spring-week-playbook'));
     expect(hrefForSitePath('/companies/optiver')).toBe(page('/companies/optiver'));
     expect(hrefForSitePath('/dailyish')).toBe(page('/dailyish'));
@@ -80,15 +97,15 @@ describe('hrefForIncomingUrl', () => {
     expect(hrefForIncomingUrl('https://simplytk.com/mental-maths')).toBe('/play/mental-maths');
     expect(hrefForIncomingUrl('https://simplytk.com/internship-tracker/spring-weeks')).toBe('/tracker');
     expect(hrefForIncomingUrl(`https://simplytk.com/openings/jane-street-trader-${ID}`)).toBe(`/opening/${ID}`);
-    expect(hrefForIncomingUrl('https://simplytk.com/resources?utm_source=email#top')).toBe(
-      page('/resources?utm_source=email#top'),
+    expect(hrefForIncomingUrl('https://simplytk.com/mentoring?utm_source=email#top')).toBe(
+      page('/mentoring?utm_source=email#top'),
     );
     expect(hrefForIncomingUrl('https://simplytk.com/')).toBe('/');
     expect(hrefForIncomingUrl('https://simplytk.com')).toBe('/');
   });
 
   it('maps custom-scheme links', () => {
-    expect(hrefForIncomingUrl('simplytk://resources')).toBe(page('/resources'));
+    expect(hrefForIncomingUrl('simplytk://mentoring')).toBe(page('/mentoring'));
     expect(hrefForIncomingUrl('simplytk://fast-fractions')).toBe('/play/fast-fractions');
     expect(hrefForIncomingUrl('simplytk://more')).toBe('/more');
     expect(hrefForIncomingUrl('simplytk://daily')).toBe('/daily');
@@ -110,7 +127,7 @@ describe('hrefForIncomingUrl', () => {
 
   it('maps bare site paths', () => {
     expect(hrefForIncomingUrl('/companies/optiver')).toBe(page('/companies/optiver'));
-    expect(hrefForIncomingUrl('/resources')).toBe(page('/resources'));
+    expect(hrefForIncomingUrl('/mentoring')).toBe(page('/mentoring'));
     expect(hrefForIncomingUrl('/live')).toBe('/live');
     expect(hrefForIncomingUrl('/duels/ab12cd34')).toBe('/duels/ab12cd34');
     expect(hrefForIncomingUrl('/course/accounting-linkage')).toBe('/course/accounting-linkage');

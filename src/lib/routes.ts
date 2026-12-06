@@ -1,4 +1,5 @@
 import { nativeDrillForPath } from './drills/catalogue';
+import { guideBySlug } from './guides';
 import { sitePathFromUrl } from './site';
 import { isOpeningId, openingIdFromSlug } from './tracker/openings';
 
@@ -39,6 +40,12 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/dashboard/friends', '/friends'],
   ['/dashboard/settings', '/account'],
   ['/delete-account', '/account'],
+  ['/guides', '/guides'],
+  ['/spring-week-playbook/free', '/playbook'],
+  ['/resources', '/resources'],
+  ['/submit-opening', '/submit-opening'],
+  ['/privacy', '/privacy'],
+  ['/terms', '/terms'],
 ];
 
 /**
@@ -81,6 +88,12 @@ const APP_ROUTES = [
   '/friends',
   '/account',
   '/new-post',
+  '/guides',
+  '/playbook',
+  '/resources',
+  '/submit-opening',
+  '/privacy',
+  '/terms',
 ];
 
 /** A community post's id, as in simplytk.com/community/<id>. */
@@ -95,6 +108,8 @@ function isAppRoute(pathname: string) {
   if (opening) return isOpeningId(opening[1]);
   if (/^\/duels\/[a-z0-9]{6,12}$/i.test(pathname)) return true;
   if (/^\/course\/[a-z0-9-]+$/i.test(pathname)) return true;
+  const guide = /^\/guides\/([^/]+)$/.exec(pathname);
+  if (guide) return !!guideBySlug(guide[1]);
   const post = /^\/post\/([^/]+)$/.exec(pathname);
   if (post) return POST_ID.test(post[1]);
   const profile = /^\/profile\/([^/]+)$/.exec(pathname);
@@ -120,6 +135,9 @@ function nativeHrefFor(pathname: string): string | null {
   if (post) return POST_ID.test(post[1]) ? `/post/${post[1].toLowerCase()}` : null;
   const profile = /^\/u\/([^/]+)$/.exec(pathname);
   if (profile) return USERNAME.test(profile[1]) ? `/profile/${profile[1]}` : null;
+  // A guide the app has opens natively; any other /guides/<x> stays on the web.
+  const guide = /^\/guides\/([^/]+)$/.exec(pathname);
+  if (guide) return guideBySlug(guide[1]) ? `/guides/${guide[1]}` : null;
   const native = NATIVE_UNDER_WEB.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (!native && WEB_UNDER_NATIVE.some((prefix) => pathname.startsWith(prefix))) return null;
   // Longest prefix wins, so /dashboard/applications beats /dashboard.

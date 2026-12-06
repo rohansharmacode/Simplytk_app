@@ -35,7 +35,7 @@ const SECTIONS: Section[] = [
       { label: 'Live feed', href: '/live', icon: { ios: 'dot.radiowaves.left.and.right', android: 'sensors' } },
       { label: 'Startup opportunities', href: '/opportunities', icon: { ios: 'lightbulb', android: 'lightbulb' } },
       { label: 'Pre-uni tracker', href: '/tracker?stage=preuni', icon: { ios: 'graduationcap', android: 'school' } },
-      { label: 'Submit an opening', path: '/submit-opening', icon: { ios: 'plus.circle', android: 'add_circle' } },
+      { label: 'Submit an opening', href: '/submit-opening', icon: { ios: 'plus.circle', android: 'add_circle' } },
     ],
   },
   {
@@ -71,7 +71,13 @@ const SECTIONS: Section[] = [
         sells: true,
         icon: { ios: 'book.closed', android: 'auto_stories' },
       },
-      { label: 'Resources', path: '/resources', icon: { ios: 'tray.and.arrow.down', android: 'download' } },
+      { label: 'Guides', href: '/guides', icon: { ios: 'signpost.right', android: 'signpost' } },
+      {
+        label: 'Spring Week Playbook, free edition',
+        href: '/playbook',
+        icon: { ios: 'book', android: 'menu_book' },
+      },
+      { label: 'Resources', href: '/resources', icon: { ios: 'tray.and.arrow.down', android: 'download' } },
       { label: 'Pricing', path: '/pricing', sells: true, icon: { ios: 'tag', android: 'sell' } },
     ],
   },
@@ -96,8 +102,8 @@ const SECTIONS: Section[] = [
         icon: { ios: 'safari', android: 'open_in_browser' },
       },
       { label: 'Leave a review', path: '/leave-a-review', icon: { ios: 'star', android: 'star' } },
-      { label: 'Privacy', path: '/privacy', icon: { ios: 'hand.raised', android: 'privacy_tip' } },
-      { label: 'Terms', path: '/terms', icon: { ios: 'doc.plaintext', android: 'gavel' } },
+      { label: 'Privacy', href: '/privacy', icon: { ios: 'hand.raised', android: 'privacy_tip' } },
+      { label: 'Terms', href: '/terms', icon: { ios: 'doc.plaintext', android: 'gavel' } },
       {
         label: 'Sign out',
         onPress: () =>

@@ -22,9 +22,6 @@ export const PLAYBOOK_TITLE = 'The Spring Week Playbook';
 /** The site page of the free edition. */
 export const PLAYBOOK_FREE_PATH = '/spring-week-playbook/free';
 
-/** The site page of the full playbook (Android only links to it; iOS never does). */
-export const PLAYBOOK_PATH = '/spring-week-playbook';
-
 /** One rule: its title in bold, then the body. */
 function rule(title: string, body: string): Span[] {
   return [{ text: title, bold: true }, ` ${body}`];

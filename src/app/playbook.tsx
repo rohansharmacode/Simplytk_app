@@ -7,13 +7,12 @@ import { Group, Kicker, Row, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import type { Block } from '@/lib/article';
-import { FREE_EDITION, PLAYBOOK_PATH, PLAYBOOK_TITLE, type PlaybookChapter } from '@/lib/playbook/free-edition';
-import { openWebPage } from '@/lib/web-pages';
+import { FREE_EDITION, PLAYBOOK_TITLE, type PlaybookChapter } from '@/lib/playbook/free-edition';
 
 /**
  * The free edition of the Spring Week Playbook as one scrolling page: a contents list that
- * jumps to each chapter, then every free chapter. The iOS app says nothing about the full
- * edition (App Store rules); Android has one plain row to the site page.
+ * jumps to each chapter, then every free chapter. Nothing points to the paid edition on any
+ * platform (App Store and Play billing rules).
  */
 export default function PlaybookScreen() {
   const palette = usePalette();
@@ -59,18 +58,6 @@ export default function PlaybookScreen() {
         />
       ))}
 
-      {Platform.OS === 'android' ? (
-        <Group>
-          {[
-            <Row
-              key="full"
-              title="The full playbook is on simplytk.com"
-              chevron
-              onPress={() => openWebPage(PLAYBOOK_PATH, PLAYBOOK_TITLE)}
-            />,
-          ]}
-        </Group>
-      ) : null}
     </ScrollView>
   );
 }
