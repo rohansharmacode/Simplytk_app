@@ -4,19 +4,22 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 
 import { Field } from '@/components/field';
-import { LoadState } from '@/components/load-state';
+import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
+import { alertFailure } from '@/hooks/use-run';
 import { clanNameProblem, clanPlaceLine, displayPoints, endsIn, inviteCodeFrom, inviteLink, tidyClanName } from '@/lib/community/clans';
 import { shareLink } from '@/lib/open';
 import { createClan, getClans, joinClan, leaveClan, previewClan } from '@/lib/site-api';
 import { SITE_ORIGIN } from '@/lib/site';
+import { describeFailure, MISSING_TEXT, OPEN_ON_SITE } from '@/lib/failure';
 import { hideSplash } from '@/lib/splash';
+import { openWebPage } from '@/lib/web-pages';
 
-const message = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
+const WEB = { path: '/clans', title: 'Clans' };
 
 /** The weekly clan tournament (simplytk.com/clans): your clan, the standings, start or join one. */
 export default function ClansScreen() {
@@ -59,7 +62,7 @@ export default function ClansScreen() {
     })()
       .catch((failure: unknown) => {
         setFound(null);
-        Alert.alert('Couldn’t find that clan', message(failure));
+        alertFailure('Couldn’t find that clan', failure, { path: `/clans?join=${encodeURIComponent(parsed)}`, title: 'Clans' });
       })
       .finally(() => setBusy(null));
   }
@@ -75,7 +78,7 @@ export default function ClansScreen() {
       await reload();
     })()
       .catch((failure: unknown) => {
-        Alert.alert('Couldn’t join the clan', message(failure));
+        alertFailure('Couldn’t join the clan', failure, { path: `/clans?join=${encodeURIComponent(found.code)}`, title: 'Clans' });
       })
       .finally(() => setBusy(null));
   }
@@ -93,7 +96,7 @@ export default function ClansScreen() {
       await reload();
     })()
       .catch((failure: unknown) => {
-        Alert.alert('Couldn’t start the clan', message(failure));
+        alertFailure('Couldn’t start the clan', failure, WEB);
       })
       .finally(() => setBusy(null));
   }
@@ -115,7 +118,7 @@ export default function ClansScreen() {
               await leaveClan();
               await reload();
             } catch (failure) {
-              Alert.alert('Couldn’t leave the clan', message(failure));
+              alertFailure('Couldn’t leave the clan', failure, WEB);
             }
           },
         },
@@ -126,6 +129,14 @@ export default function ClansScreen() {
   const clan = data?.clan ?? null;
   const yours = clan?.members.find((m) => m.isYou)?.points ?? 0;
   const rows = board === 'week' ? (data?.standings ?? []) : (data?.allTime ?? []);
+  // An invite link's clan couldn't be looked up: said plainly, with the site's page for it
+  // when the app can't look invites up yet.
+  const inviteFailure =
+    looked === undefined && invited && preview.error
+      ? preview.missing
+        ? { text: MISSING_TEXT, missing: true }
+        : describeFailure(new Error(preview.error))
+      : null;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -150,7 +161,9 @@ export default function ClansScreen() {
         ) : null}
       </Hero>
 
-      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: '/clans', title: 'Clans' }} />
+      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={WEB} />
+
+      {data && error && !missing ? <Text style={[styles.note, { color: palette.danger }]}>{REFRESH_ERROR_TEXT}</Text> : null}
 
       {data && !data.available ? <Empty title="Clans aren’t open yet" body="Check back soon." /> : null}
 
@@ -204,10 +217,17 @@ export default function ClansScreen() {
               autoCapitalize="none"
               onSubmitEditing={() => void find()}
             />
-            {looked === undefined && invited && preview.error ? (
-              <Text style={[styles.body, { color: palette.textSecondary }]}>
-                {`Couldn’t open that invite: ${preview.error}`}
-              </Text>
+            {inviteFailure && invited ? (
+              <>
+                <Text style={[styles.body, { color: palette.textSecondary }]}>{`Couldn’t open that invite. ${inviteFailure.text}`}</Text>
+                {inviteFailure.missing ? (
+                  <Button
+                    variant="secondary"
+                    label={OPEN_ON_SITE}
+                    onPress={() => openWebPage(`/clans?join=${encodeURIComponent(invited)}`, 'Clans')}
+                  />
+                ) : null}
+              </>
             ) : null}
             {found ? (
               <>
@@ -288,6 +308,10 @@ const styles = StyleSheet.create({
   },
   standings: {
     gap: Spacing.three,
+  },
+  note: {
+    fontSize: 14,
+    lineHeight: 20,
   },
   rank: {
     width: 28,

@@ -8,9 +8,16 @@ import { Text } from '@/components/text';
 import { Button, Card, Chip, Kicker, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { alertFailure } from '@/hooks/use-run';
 import { BODY_MAX, postableCategories, postProblem, sentMessage, TITLE_MAX } from '@/lib/community/feed';
 import { createPost } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
+
+/**
+ * The unsent post. A back swipe unmounts the screen, so a half-written post (up to 5,000
+ * characters) waits here and is back on the next "Write a post"; sending it clears it.
+ */
+let unsent: { title: string; body: string } = { title: '', body: '' };
 
 /** Write a community post: a category, a title and the rest. */
 export default function NewPostScreen() {
@@ -21,8 +28,16 @@ export default function NewPostScreen() {
   const [category, setCategory] = useState(
     categories.find((c) => c.slug === params.category)?.slug ?? categories.find((c) => c.slug === 'questions')?.slug ?? categories[0].slug,
   );
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  const [title, setTitleText] = useState(unsent.title);
+  const [body, setBodyText] = useState(unsent.body);
+  const setTitle = (text: string) => {
+    setTitleText(text);
+    unsent = { ...unsent, title: text };
+  };
+  const setBody = (text: string) => {
+    setBodyText(text);
+    unsent = { ...unsent, body: text };
+  };
   const [sending, setSending] = useState(false);
 
   useFocusEffect(useCallback(() => hideSplash(), []));
@@ -37,6 +52,7 @@ export default function NewPostScreen() {
     // A promise chain, not try/finally: the React Compiler skips any function with a finally.
     await (async () => {
       const { id, held } = await createPost({ category, title: title.trim(), body: body.trim() });
+      unsent = { title: '', body: '' };
       const note = sentMessage(held, 'post');
       if (note) {
         Alert.alert('Post sent', note);
@@ -46,7 +62,7 @@ export default function NewPostScreen() {
       }
     })()
       .catch((failure: unknown) => {
-        Alert.alert('Couldn’t post that', failure instanceof Error ? failure.message : String(failure));
+        alertFailure('Couldn’t post that', failure, { path: '/community', title: 'Community' });
       })
       .finally(() => setSending(false));
   }

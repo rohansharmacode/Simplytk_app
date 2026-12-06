@@ -8,6 +8,7 @@ import { Button, Card, Empty, Group, Kicker, Row, Screen, SectionHeader, Title }
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
+import { alertFailure } from '@/hooks/use-run';
 import { gamesLine, isEmptyProfile, isNoProfile, joinedLine } from '@/lib/community/account';
 import { requestSentMessage } from '@/lib/community/friends';
 import { openOutside } from '@/lib/open';
@@ -45,7 +46,7 @@ export default function ProfileScreen() {
       Alert.alert(requestSentMessage(username, status));
     })()
       .catch((failure: unknown) => {
-        Alert.alert('Couldn’t send the request', failure instanceof Error ? failure.message : String(failure));
+        alertFailure('Couldn’t send the request', failure, { path: `/u/${username}`, title: username });
       })
       .finally(() => setAdding(false));
   }

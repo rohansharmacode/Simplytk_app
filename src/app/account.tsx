@@ -10,6 +10,7 @@ import { Button, Card, Group, Kicker, Row, Screen, SectionHeader, Title } from '
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
+import { alertFailure } from '@/hooks/use-run';
 import {
   birthDateFrom,
   DELETE_WORD,
@@ -33,10 +34,11 @@ import {
   saveUsername,
   type ProfileVisibility,
 } from '@/lib/site-api';
+import { describeFailure } from '@/lib/failure';
 import { hideSplash } from '@/lib/splash';
 import { openWebPage } from '@/lib/web-pages';
 
-const message = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
+const WEB = { path: '/dashboard/settings', title: 'Account settings' };
 
 const loadSettings = () => Promise.all([getAccount(), getProfileSettings()]).then(([account, profile]) => ({ account, profile }));
 
@@ -61,7 +63,7 @@ export default function AccountScreen() {
     // Promise chains, not try/finally: the React Compiler skips any function with a finally.
     await (async () => work())()
       .catch((failure: unknown) => {
-        Alert.alert(title, message(failure));
+        alertFailure(title, failure, WEB);
       })
       .finally(() => setBusy(null));
   }
@@ -116,10 +118,27 @@ export default function AccountScreen() {
 
   const remove = () => {
     if (!deleteConfirmed(confirmText)) return;
-    void run('delete', 'Couldn’t delete your account', async () => {
-      await deleteAccount();
-      await signOut();
-    });
+    setBusy('delete');
+    // Promise chains, not try/finally: the React Compiler skips any function with a finally.
+    void deleteAccount()
+      .then(
+        // The account is gone, so a sign-out that stumbles is never reported as a failed delete.
+        () => signOut().catch(() => Alert.alert('Your account is deleted', 'Close the app and open it again to finish.')),
+        (failure: unknown) => {
+          const { text, missing: notInApp } = describeFailure(failure);
+          if (notInApp) {
+            // The App Store asks for deletion in the app; until the site serves it to the app,
+            // the website's settings page (in the app's web view) does it.
+            Alert.alert('Delete it on simplytk.com', 'Deleting from the app needs a website update. Until then, delete your account at the bottom of Settings on simplytk.com.', [
+              { text: 'Not now', style: 'cancel' },
+              { text: 'Open Settings', onPress: () => openWebPage(WEB.path, WEB.title) },
+            ]);
+          } else {
+            Alert.alert('Couldn’t delete your account', text);
+          }
+        },
+      )
+      .finally(() => setBusy(null));
   };
 
   const profile = data?.profile;
@@ -130,7 +149,7 @@ export default function AccountScreen() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Title eyebrow="Account" title="Account settings" />
 
-      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: '/dashboard/settings', title: 'Account settings' }} />
+      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={WEB} />
 
       {account && profile ? (
         <>
@@ -286,7 +305,7 @@ function LinkField({
       onChanged();
     })()
       .catch((failure: unknown) => {
-        Alert.alert(`Couldn’t save your ${platform.label} link`, message(failure));
+        alertFailure(`Couldn’t save your ${platform.label} link`, failure, WEB);
       })
       .finally(() => setBusy(false));
   }

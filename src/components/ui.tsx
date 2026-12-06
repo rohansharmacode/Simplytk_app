@@ -473,7 +473,12 @@ export function Group({ children }: { children: ReactNode[] }) {
   );
 }
 
-/** One row of a Group: a coloured tile, a title and subtitle, and a pill or a chevron. */
+/**
+ * One row of a Group: a coloured tile, a title and subtitle, and a pill or a chevron.
+ * A pill with its own `onPress` (Add, Accept, Withdraw) is also one of the row's
+ * accessibility actions: a screen reader reads the row as one element and can't reach the
+ * pill otherwise. `actions` replaces that list (pass [] when the pill does nothing).
+ */
 export function Row({
   icon,
   leading,
@@ -483,6 +488,7 @@ export function Row({
   pill,
   chevron,
   onPress,
+  actions,
 }: {
   icon?: Icon;
   /** Shown in place of the icon tile, e.g. a firm's logo. */
@@ -493,18 +499,23 @@ export function Row({
   pill?: { label: string; tone?: Tone; onPress?: () => void };
   chevron?: boolean;
   onPress?: () => void;
+  /** The row's buttons for VoiceOver and TalkBack. Defaults to the pill's, when it has its own. */
+  actions?: CardAction[];
 }) {
   const palette = usePalette();
   // At a large text size the title and subtitle wrap instead of cutting off, and the pill moves
   // under them so it can't squeeze them.
   const large = useLargeText();
   const pillView = pill ? <Pill label={pill.label} tone={pill.tone ?? tone} onPress={pill.onPress ?? onPress} /> : null;
+  const rowActions = actions ?? (pill?.onPress ? [{ name: 'pill', label: pill.label, onPress: pill.onPress }] : undefined);
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={!onPress}
+      accessibilityActions={rowActions?.length ? rowActions.map(({ name, label }) => ({ name, label })) : undefined}
+      onAccessibilityAction={(event) => rowActions?.find((action) => action.name === event.nativeEvent.actionName)?.onPress()}
+      disabled={!onPress && !rowActions?.length}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: palette.muted }]}>
+      style={({ pressed }) => [styles.row, pressed && !!onPress && { backgroundColor: palette.muted }]}>
       {leading ?? (icon ? <IconTile icon={icon} tone={tone} /> : null)}
       <View style={styles.rowText}>
         <Text style={[styles.rowTitle, { color: palette.text }]} numberOfLines={large ? undefined : 1}>

@@ -1264,7 +1264,7 @@ describe('Community tab', () => {
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Reply to amy_r'));
     });
-    await type('Your comment', 'Thank you!');
+    await type('Your reply to amy_r', 'Thank you!');
     await press('Send reply');
     expect(SiteApi.createComment).toHaveBeenCalledWith(POST_ID, 'Thank you!', 'c-1');
 
@@ -1295,12 +1295,71 @@ describe('Community tab', () => {
   });
 
   it('says plainly when the email needs confirming', async () => {
+    setSessionForTests({
+      ...(SESSION as object),
+      user: { id: 'user-1', email: 'rohan@example.com', user_metadata: { full_name: 'Rohan Sharma' } },
+    } as never);
     jest.mocked(SiteApi.getCommunity).mockRejectedValue(
       new Error('Confirm your email first. Check your inbox for the confirmation email.'),
     );
     await launch('/community');
     expect(screen.getByText('Confirm your email first')).toBeTruthy();
-    expect(screen.getByText('Confirm your email first. Check your inbox for the confirmation email.')).toBeTruthy();
+    expect(screen.getByText('Check your inbox for the confirmation email, then try again.')).toBeTruthy();
+    jest.mocked(SiteApi.getCommunity).mockResolvedValue(FEED);
+    await press('Try again');
+    expect(screen.getByText('Got the Goldman spring week')).toBeTruthy();
+  });
+
+  it('gives a phone-only account a next step instead of the email gate', async () => {
+    jest.mocked(SiteApi.getCommunity).mockRejectedValue(
+      new Error('Confirm your email first. Check your inbox for the confirmation email.'),
+    );
+    const { app } = await launch('/community');
+    expect(screen.getByText('Posting needs an email address')).toBeTruthy();
+    await press('Contact the simplytk team');
+    expect(app.getPathname()).toBe('/contact');
+  });
+
+  it('asks for a username on a post too', async () => {
+    jest.mocked(SiteApi.getPost).mockRejectedValue(new Error('Pick a username first.'));
+    const { app } = await launch(`/post/${POST_ID}`);
+    await press('Pick a username');
+    expect(app.getPathname()).toBe('/account');
+  });
+
+  it('says a failed like plainly and offers the website when the route is missing', async () => {
+    jest.mocked(SiteApi.vote).mockRejectedValue(new SiteApi.SiteApiMissing('/api/app/community/vote'));
+    await launch('/community');
+    await act(async () => {
+      fireEvent.press(screen.getAllByLabelText(/^Like/)[0]);
+    });
+    await flush();
+    const [, body, buttons] = jest.mocked(Alert.alert).mock.calls.find(([title]) => title === 'Couldn’t like that')!;
+    expect(body).not.toMatch(/api/);
+    expect((buttons ?? []).map((b) => b.text)).toContain('Open on simplytk.com');
+  });
+
+  it('sends one like for a double tap', async () => {
+    let answer: (value: { voted: boolean }) => void = () => {};
+    jest.mocked(SiteApi.vote).mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    await launch('/community');
+    const likeButton = screen.getAllByLabelText(/^Like/)[0];
+    await act(async () => {
+      fireEvent.press(likeButton);
+      fireEvent.press(likeButton);
+    });
+    expect(SiteApi.vote).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ voted: true }));
+  });
+
+  it('keeps a half-written comment when the post closes', async () => {
+    await launch(`/post/${POST_ID}`);
+    await type('Your comment', 'Half a thought');
+    await cleanup();
+    await launch(`/post/${POST_ID}`);
+    expect(screen.getByDisplayValue('Half a thought')).toBeTruthy();
+    // Emptied, the draft is forgotten, so later tests start clean.
+    await type('Your comment', '');
   });
 
   it('offers the web page while the website lacks the route', async () => {
@@ -1430,7 +1489,7 @@ describe('Clans', () => {
   it('says why an invite link didn’t open', async () => {
     jest.mocked(SiteApi.previewClan).mockRejectedValue(new Error('No clan has that invite code.'));
     await launch('/clans?join=ABCD2345');
-    expect(screen.getByText('Couldn’t open that invite: No clan has that invite code.')).toBeTruthy();
+    expect(screen.getByText('Couldn’t open that invite. No clan has that invite code.')).toBeTruthy();
   });
 
   it('starts a clan', async () => {
@@ -1501,6 +1560,15 @@ describe('Friends', () => {
     await answerAlert('amy_r', 'Remove friend');
     expect(SiteApi.removeFriend).toHaveBeenCalledWith('user-3');
   });
+
+  it('offers a row’s pill to screen readers as an action', async () => {
+    await launch('/friends');
+    await act(async () => {
+      fireEvent(screen.getByText('jo_b'), 'accessibilityAction', { nativeEvent: { actionName: 'pill' } });
+    });
+    await flush();
+    expect(SiteApi.respondFriend).toHaveBeenCalledWith('user-4', true);
+  });
 });
 
 describe('Account settings', () => {
@@ -1569,6 +1637,24 @@ describe('Account settings', () => {
     await press('Delete my account');
     expect(Alert.alert).toHaveBeenCalledWith('Couldn’t delete your account', refusal);
     expect(app.getPathname()).toBe('/account');
+  });
+
+  it('hands deletion to the website while the app route is missing', async () => {
+    jest.mocked(SiteApi.deleteAccount).mockRejectedValue(new SiteApi.SiteApiMissing('/api/app/account/delete'));
+    const { app } = await launch('/account');
+    await type('Type DELETE to confirm', 'DELETE');
+    await press('Delete my account');
+    await answerAlert('Delete it on simplytk.com', 'Open Settings');
+    expect(app.getPathname()).toBe('/page');
+  });
+
+  it('never reports a delete as failed once it went through', async () => {
+    jest.spyOn(Session, 'signOut').mockRejectedValue(new Error('push token'));
+    await launch('/account');
+    await type('Type DELETE to confirm', 'DELETE');
+    await press('Delete my account');
+    expect(Alert.alert).not.toHaveBeenCalledWith('Couldn’t delete your account', expect.anything());
+    expect(Alert.alert).toHaveBeenCalledWith('Your account is deleted', expect.any(String));
   });
 });
 

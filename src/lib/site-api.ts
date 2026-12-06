@@ -17,6 +17,18 @@ export class SiteApiMissing extends Error {
 }
 
 /**
+ * A success that isn't the site's JSON: a Wi-Fi login page, a bot check or a proxy's page
+ * stood in for the reply. Thrown rather than read as no data, so the screen offers Try again
+ * instead of waiting for data that never comes.
+ */
+export class SiteApiUnreadable extends Error {
+  constructor(path: string) {
+    super(`${path} answered with a page, not data`);
+    this.name = 'SiteApiUnreadable';
+  }
+}
+
+/**
  * A current access token. Coming back to the app after an hour, screens ask for data before
  * the auto-refresh has run, so an expired token is refreshed first rather than sent.
  */
@@ -47,9 +59,15 @@ export async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, b
   // A path the site doesn't serve renders its HTML 404 page rather than JSON.
   const isJson = (response.headers.get('content-type') ?? '').includes('application/json');
   if (response.status === 404 && !isJson) throw new SiteApiMissing(path);
-  const payload = isJson ? await response.json().catch(() => null) : null;
+  // A route that is live for GET but not yet for this method.
+  if (response.status === 405 && !isJson) throw new SiteApiMissing(path);
   // Asked for JSON, the site's page router answers a path it doesn't serve with a 406.
   if (response.status === 406) throw new SiteApiMissing(path);
+  if (response.ok && response.status !== 204 && !isJson) throw new SiteApiUnreadable(path);
+  const unreadable = Symbol('unreadable');
+  const parsed: unknown = isJson ? await response.json().catch(() => unreadable) : null;
+  if (response.ok && parsed === unreadable) throw new SiteApiUnreadable(path);
+  const payload = (parsed === unreadable ? null : parsed) as { error?: unknown } | null;
   if (!response.ok) {
     const message = payload && typeof payload.error === 'string' ? payload.error : `Request failed (${response.status})`;
     throw new Error(message);

@@ -1,20 +1,26 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 
 import { PostCard } from '@/components/community';
-import { LoadState } from '@/components/load-state';
+import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
+import { Text } from '@/components/text';
 import { Button, Chip, Empty, GlassButton, Group, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
+import { usePalette } from '@/hooks/use-palette';
+import { alertFailure } from '@/hooks/use-run';
 import { communityGate, COMMUNITY_CATEGORIES, withVote } from '@/lib/community/feed';
 import { openOutside } from '@/lib/open';
+import { useSession } from '@/lib/session';
 import { getCommunity, vote, type CommunityPost } from '@/lib/site-api';
 import { SITE_ORIGIN } from '@/lib/site';
 import { hideSplash } from '@/lib/splash';
 import { openWebPage } from '@/lib/web-pages';
 
 type Sort = 'new' | 'top';
+
+const WEB = { path: '/community', title: 'Community' };
 
 /**
  * The website's Community destination: the feed of posts (simplytk.com/community), the way
@@ -23,6 +29,8 @@ type Sort = 'new' | 'top';
  * Workshops are part of simplytk+, and the iOS app sells nothing, so iOS leaves them out.
  */
 export default function CommunityScreen() {
+  const palette = usePalette();
+  const session = useSession();
   const [category, setCategory] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>('new');
   const [loadingMore, setLoadingMore] = useState(false);
@@ -39,6 +47,8 @@ export default function CommunityScreen() {
     keyRef.current = key;
   }, [key]);
   const now = new Date();
+  // Posts whose like is on its way, so a double tap can't like and then unlike.
+  const liking = useRef(new Set<string>());
 
   // Tabs mount eagerly, so the splash waits for focus rather than mount.
   useFocusEffect(
@@ -70,20 +80,30 @@ export default function CommunityScreen() {
     })()
       .catch((failure: unknown) => {
         if (keyRef.current !== started) return;
-        Alert.alert('Couldn’t load more posts', failure instanceof Error ? failure.message : String(failure));
+        alertFailure('Couldn’t load more posts', failure, WEB);
       })
       .finally(() => setLoadingMore(false));
   }
 
-  async function like(post: CommunityPost) {
-    try {
-      const { voted } = await vote('post', post.id);
+  function like(post: CommunityPost) {
+    if (liking.current.has(post.id)) return;
+    liking.current.add(post.id);
+    const show = (voted: boolean) =>
       setData((current) =>
         current ? { ...current, posts: current.posts.map((p) => (p.id === post.id ? withVote(p, voted) : p)) } : current,
       );
-    } catch (failure) {
-      Alert.alert('Couldn’t like that', failure instanceof Error ? failure.message : String(failure));
-    }
+    // Shown at once; the server's answer settles it, and a failure puts it back.
+    const wanted = !post.voted;
+    show(wanted);
+    void vote('post', post.id)
+      .then(
+        ({ voted }) => show(voted),
+        (failure: unknown) => {
+          show(!wanted);
+          alertFailure('Couldn’t like that', failure, WEB);
+        },
+      )
+      .finally(() => liking.current.delete(post.id));
   }
 
   const write = () =>
@@ -161,7 +181,19 @@ export default function CommunityScreen() {
       </View>
 
       {gate === 'email' ? (
-        <Empty title="Confirm your email first" body={error ?? undefined} />
+        session && !session.user.email ? (
+          <Empty
+            title="Posting needs an email address"
+            body="You signed in with your phone number, and the community needs an account with a confirmed email. Sign in with your email instead, or ask the simplytk team to add one to your account."
+            action={<Button label="Contact the simplytk team" onPress={() => router.push('/contact')} />}
+          />
+        ) : (
+          <Empty
+            title="Confirm your email first"
+            body="Check your inbox for the confirmation email, then try again."
+            action={<Button variant="secondary" label="Try again" onPress={refresh} />}
+          />
+        )
       ) : gate === 'username' ? (
         <Empty
           title="Pick a username first"
@@ -169,8 +201,12 @@ export default function CommunityScreen() {
           action={<Button label="Pick a username" onPress={() => router.push('/account')} />}
         />
       ) : (
-        <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: '/community', title: 'Community' }} />
+        <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={WEB} />
       )}
+
+      {data && error && !missing && !gate ? (
+        <Text style={[styles.note, { color: palette.danger }]}>{REFRESH_ERROR_TEXT}</Text>
+      ) : null}
 
       {data && !gate ? (
         !data.available ? (
@@ -190,7 +226,7 @@ export default function CommunityScreen() {
                 now={now}
                 onOpen={() => router.push({ pathname: '/post/[id]', params: { id: post.id } })}
                 onAuthor={() => router.push({ pathname: '/profile/[username]', params: { username: post.author.username } })}
-                onLike={() => void like(post)}
+                onLike={() => like(post)}
               />
             ))}
             {data.hasMore ? (
@@ -217,5 +253,9 @@ const styles = StyleSheet.create({
   },
   posts: {
     gap: Spacing.three,
+  },
+  note: {
+    fontSize: 14,
+    lineHeight: 20,
   },
 });

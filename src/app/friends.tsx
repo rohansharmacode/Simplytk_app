@@ -1,15 +1,16 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Platform, StyleSheet, View, type AlertButton } from 'react-native';
 
 
 import { Field } from '@/components/field';
-import { LoadState } from '@/components/load-state';
+import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Kicker, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
+import { alertFailure } from '@/hooks/use-run';
 import { countsLine, MAX_PINS, pinnedCount, requestSentMessage, searchTerm, sortFriends } from '@/lib/community/friends';
 import {
   addFriend,
@@ -22,8 +23,20 @@ import {
 } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
 
-const message = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
 const PERSON = { ios: 'person.fill', android: 'person' } as const;
+const WEB = { path: '/dashboard/friends', title: 'Friends' };
+
+/**
+ * A choice of up to three actions. Android shows three buttons at most and drops the rest,
+ * so with three it has no Cancel button and closes on a tap outside or Back instead.
+ */
+function choose(title: string, body: string | undefined, options: AlertButton[]) {
+  if (Platform.OS === 'android' && options.length >= 3) {
+    Alert.alert(title, body, options.slice(0, 3), { cancelable: true });
+  } else {
+    Alert.alert(title, body, [...options, { text: 'Cancel', style: 'cancel' }], { cancelable: true });
+  }
+}
 
 /** Friends (simplytk.com/dashboard/friends): requests, search by username, pin and remove. */
 export default function FriendsScreen() {
@@ -52,7 +65,7 @@ export default function FriendsScreen() {
       await run();
       await reload();
     } catch (failure) {
-      Alert.alert(title, message(failure));
+      alertFailure(title, failure, WEB);
     }
   }
 
@@ -68,7 +81,7 @@ export default function FriendsScreen() {
       setResults((await searchUsers(term)).results);
     })()
       .catch((failure: unknown) => {
-        Alert.alert('Couldn’t search', message(failure));
+        alertFailure('Couldn’t search', failure, WEB);
       })
       .finally(() => setSearching(false));
   }
@@ -85,7 +98,7 @@ export default function FriendsScreen() {
       await reload();
     })()
       .catch((failure: unknown) => {
-        Alert.alert('Couldn’t send the request', message(failure));
+        alertFailure('Couldn’t send the request', failure, WEB);
       })
       .finally(() => {
         addingRef.current = null;
@@ -95,7 +108,7 @@ export default function FriendsScreen() {
 
   function manage(friend: FriendSummary, pins: number) {
     const canPin = friend.pinned || pins < MAX_PINS;
-    Alert.alert(friend.username, undefined, [
+    choose(friend.username, undefined, [
       { text: 'View profile', onPress: () => profile(friend.username) },
       ...(canPin
         ? [
@@ -110,7 +123,6 @@ export default function FriendsScreen() {
         style: 'destructive' as const,
         onPress: () => void act('Couldn’t remove them', () => removeFriend(friend.userId)),
       },
-      { text: 'Cancel', style: 'cancel' as const },
     ]);
   }
 
@@ -126,7 +138,9 @@ export default function FriendsScreen() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Title eyebrow="Community" title="Friends" />
 
-      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: '/dashboard/friends', title: 'Friends' }} />
+      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={WEB} />
+
+      {data && error && !missing ? <Text style={[styles.note, { color: palette.danger }]}>{REFRESH_ERROR_TEXT}</Text> : null}
 
       {data && !data.me.username ? (
         <Empty
@@ -157,6 +171,8 @@ export default function FriendsScreen() {
                             ? { label: 'Sending', onPress: () => {} }
                             : { label: 'Add', onPress: () => void add(result.username) }
                       }
+                      // "Sending" does nothing, so it isn't offered as an action.
+                      actions={adding === result.username ? [] : undefined}
                       onPress={() => profile(result.username)}
                     />
                   ))}
@@ -184,7 +200,7 @@ export default function FriendsScreen() {
                       onPress: () => void act('Couldn’t accept', () => respondFriend(request.userId, true)),
                     }}
                     onPress={() =>
-                      Alert.alert(request.username, 'Wants to be friends.', [
+                      choose(request.username, 'Wants to be friends.', [
                         { text: 'Accept', onPress: () => void act('Couldn’t accept', () => respondFriend(request.userId, true)) },
                         {
                           text: 'Decline',
@@ -192,7 +208,6 @@ export default function FriendsScreen() {
                           onPress: () => void act('Couldn’t decline', () => respondFriend(request.userId, false)),
                         },
                         { text: 'View profile', onPress: () => profile(request.username) },
-                        { text: 'Cancel', style: 'cancel' },
                       ])
                     }
                   />
@@ -236,7 +251,15 @@ export default function FriendsScreen() {
                     pill={{
                       label: 'Withdraw',
                       tone: 'red',
-                      onPress: () => void act('Couldn’t withdraw it', () => removeFriend(request.userId)),
+                      onPress: () =>
+                        Alert.alert(`Withdraw your request to ${request.username}?`, undefined, [
+                          { text: 'Cancel', style: 'cancel' },
+                          {
+                            text: 'Withdraw',
+                            style: 'destructive',
+                            onPress: () => void act('Couldn’t withdraw it', () => removeFriend(request.userId)),
+                          },
+                        ]),
                     }}
                     onPress={() => profile(request.username)}
                   />

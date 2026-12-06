@@ -1,15 +1,16 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { AccessibilityInfo, Alert, StyleSheet, View } from 'react-native';
 
 import { Action, CommentItem, PostCard, ReportForm } from '@/components/community';
 import { Field } from '@/components/field';
-import { LoadState } from '@/components/load-state';
+import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Kicker, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
+import { alertFailure } from '@/hooks/use-run';
 import { categoryName, commentProblem, communityGate, reportProblem, sentMessage, threadComments, withVote } from '@/lib/community/feed';
 import {
   createComment,
@@ -20,17 +21,31 @@ import {
   type CommunityAuthor,
   type CommunityTarget,
 } from '@/lib/site-api';
+import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
 
-const message = (failure: unknown) => (failure instanceof Error ? failure.message : String(failure));
+/**
+ * Unsent comments by post id. A back swipe unmounts the screen, so a half-written comment
+ * waits here and is back when the post opens again; sending it clears it.
+ */
+const drafts = new Map<string, string>();
 
 /** One community post with its comments: like, reply, report, and take down your own. */
 export default function PostScreen() {
   const palette = usePalette();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const session = useSession();
   const { data, error, missing, refreshing, refresh, reload, setData } = useLoad(() => getPost(id), id);
-  const [draft, setDraft] = useState('');
+  const web = { path: `/community/${id}`, title: 'Community' };
+  const [draft, setDraftText] = useState(() => drafts.get(id) ?? '');
+  const setDraft = (text: string) => {
+    setDraftText(text);
+    if (text.trim()) drafts.set(id, text);
+    else drafts.delete(id);
+  };
+  // Likes on their way, by "post:id" or "comment:id", so a double tap can't like then unlike.
+  const liking = useRef(new Set<string>());
   const [replyTo, setReplyTo] = useState<{ id: string; username: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [reporting, setReporting] = useState<{ target: CommunityTarget; id: string } | null>(null);
@@ -46,17 +61,33 @@ export default function PostScreen() {
   const profile = (author: CommunityAuthor) =>
     router.push({ pathname: '/profile/[username]', params: { username: author.username } });
 
-  async function like(target: CommunityTarget, itemId: string) {
-    try {
-      const { voted } = await vote(target, itemId);
+  function like(target: CommunityTarget, itemId: string, votedNow: boolean) {
+    const key = `${target}:${itemId}`;
+    if (liking.current.has(key)) return;
+    liking.current.add(key);
+    const show = (voted: boolean) =>
       setData((current) => {
         if (!current?.post) return current;
         if (target === 'post') return { ...current, post: withVote(current.post, voted) };
         return { ...current, comments: current.comments.map((c) => (c.id === itemId ? withVote(c, voted) : c)) };
       });
-    } catch (failure) {
-      Alert.alert('Couldn’t like that', message(failure));
-    }
+    // Shown at once; the server's answer settles it, and a failure puts it back.
+    const wanted = !votedNow;
+    show(wanted);
+    void vote(target, itemId)
+      .then(
+        ({ voted }) => show(voted),
+        (failure: unknown) => {
+          show(!wanted);
+          alertFailure('Couldn’t like that', failure, web);
+        },
+      )
+      .finally(() => liking.current.delete(key));
+  }
+
+  function reply(to: { id: string; username: string }) {
+    setReplyTo(to);
+    AccessibilityInfo.announceForAccessibility(`Replying to ${to.username}. The reply box is under their comment.`);
   }
 
   async function send() {
@@ -76,7 +107,7 @@ export default function PostScreen() {
       await reload();
     })()
       .catch((failure: unknown) => {
-        Alert.alert('Couldn’t post your comment', message(failure));
+        alertFailure('Couldn’t post your comment', failure, web);
       })
       .finally(() => setSending(false));
   }
@@ -96,7 +127,7 @@ export default function PostScreen() {
       Alert.alert('Thanks for reporting it', 'The simplytk team will take a look.');
     })()
       .catch((failure: unknown) => {
-        Alert.alert('Couldn’t send the report', message(failure));
+        alertFailure('Couldn’t send the report', failure, web);
       })
       .finally(() => setReportBusy(false));
   }
@@ -113,7 +144,7 @@ export default function PostScreen() {
             if (target === 'post') router.back();
             else await reload();
           } catch (failure) {
-            Alert.alert('Couldn’t delete it', message(failure));
+            alertFailure('Couldn’t delete it', failure, web);
           }
         },
       },
@@ -130,22 +161,67 @@ export default function PostScreen() {
     ) : null;
 
   const comments = threadComments(data?.comments ?? []);
+  // The reply box sits under the comment being answered, where the Reply was tapped.
+  const replyInline = !!replyTo && comments.some((c) => c.id === replyTo.id);
+  const composerFields = (
+    <>
+      {replyTo ? (
+        <View style={styles.replying}>
+          <Kicker>{`Replying to ${replyTo.username}`}</Kicker>
+          <Action label="Cancel" accessibilityLabel="Cancel the reply" onPress={() => setReplyTo(null)} />
+        </View>
+      ) : null}
+      <Field
+        variant="bare"
+        label={replyTo ? `Your reply to ${replyTo.username}` : 'Your comment'}
+        placeholder={replyTo ? 'Write a reply' : 'Add a comment'}
+        value={draft}
+        onChangeText={setDraft}
+        multiline
+        minHeight={replyTo ? 88 : undefined}
+        maxLength={2000}
+      />
+      <Button label={replyTo ? 'Send reply' : 'Comment'} busy={sending} disabled={!draft.trim()} onPress={() => void send()} />
+    </>
+  );
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Title eyebrow="Community" title={post ? categoryName(post.category) : 'Post'} />
 
-      {gate ? (
-        <Empty title={gate === 'email' ? 'Confirm your email first' : 'Pick a username first'} body={error ?? undefined} />
+      {gate === 'email' ? (
+        session && !session.user.email ? (
+          <Empty
+            title="Posting needs an email address"
+            body="You signed in with your phone number, and the community needs an account with a confirmed email. Sign in with your email instead, or ask the simplytk team to add one to your account."
+            action={<Button label="Contact the simplytk team" onPress={() => router.push('/contact')} />}
+          />
+        ) : (
+          <Empty
+            title="Confirm your email first"
+            body="Check your inbox for the confirmation email, then try again."
+            action={<Button variant="secondary" label="Try again" onPress={refresh} />}
+          />
+        )
+      ) : gate === 'username' ? (
+        <Empty
+          title="Pick a username first"
+          body="Your username is what other students see on your posts and comments."
+          action={<Button label="Pick a username" onPress={() => router.push('/account')} />}
+        />
       ) : (
-        <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: `/community/${id}`, title: 'Community' }} />
+        <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={web} />
       )}
+
+      {data && error && !missing && !gate ? (
+        <Text style={[styles.note, { color: palette.danger }]}>{REFRESH_ERROR_TEXT}</Text>
+      ) : null}
 
       {data && !post ? <Empty title="That post is gone" body="It may have been deleted." /> : null}
 
       {post ? (
         <>
-          <PostCard post={post} now={now} full onAuthor={() => profile(post.author)} onLike={() => void like('post', post.id)}>
+          <PostCard post={post} now={now} full onAuthor={() => profile(post.author)} onLike={() => like('post', post.id, post.voted)}>
             {viewer?.userId === post.author.userId ? (
               <Action label="Delete" onPress={() => remove('post', post.id)} accessibilityLabel="Delete your post" />
             ) : (
@@ -165,12 +241,12 @@ export default function PostScreen() {
                       count={comment.votes}
                       active={comment.voted}
                       accessibilityLabel={`${comment.voted ? 'Unlike' : 'Like'} ${comment.author.username}'s comment`}
-                      onPress={() => void like('comment', comment.id)}
+                      onPress={() => like('comment', comment.id, comment.voted)}
                     />
                     <Action
                       label="Reply"
                       accessibilityLabel={`Reply to ${comment.author.username}`}
-                      onPress={() => setReplyTo({ id: comment.id, username: comment.author.username })}
+                      onPress={() => reply({ id: comment.id, username: comment.author.username })}
                     />
                     {viewer?.userId === comment.author.userId ? (
                       <Action label="Delete" accessibilityLabel="Delete your comment" onPress={() => remove('comment', comment.id)} />
@@ -183,6 +259,7 @@ export default function PostScreen() {
                     )}
                   </CommentItem>
                   {reportForm('comment', comment.id)}
+                  {replyInline && replyTo?.id === comment.id ? <View style={styles.inlineReply}>{composerFields}</View> : null}
                 </View>
               ))}
             </Card>
@@ -190,16 +267,7 @@ export default function PostScreen() {
             <Text style={[styles.note, { color: palette.textSecondary }]}>No comments yet. Be the first.</Text>
           )}
 
-          <Card style={styles.composer}>
-            {replyTo ? (
-              <View style={styles.replying}>
-                <Kicker>{`Replying to ${replyTo.username}`}</Kicker>
-                <Action label="Cancel" accessibilityLabel="Cancel the reply" onPress={() => setReplyTo(null)} />
-              </View>
-            ) : null}
-            <Field variant="bare" label="Your comment" placeholder="Add a comment" value={draft} onChangeText={setDraft} multiline maxLength={2000} />
-            <Button label={replyTo ? 'Send reply' : 'Comment'} busy={sending} disabled={!draft.trim()} onPress={() => void send()} />
-          </Card>
+          {replyInline ? null : <Card style={styles.composer}>{composerFields}</Card>}
         </>
       ) : null}
     </Screen>
@@ -215,6 +283,10 @@ const styles = StyleSheet.create({
   },
   composer: {
     gap: Spacing.three,
+  },
+  inlineReply: {
+    gap: Spacing.three,
+    paddingTop: Spacing.two,
   },
   replying: {
     flexDirection: 'row',
