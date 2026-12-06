@@ -68,6 +68,10 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
   and read as selected). Result card: caption, 64 pt tabular number, one detail line.
+- Tools (calculators, logs, trackers): `src/components/tool-kit.tsx`. `StepCard` numbers
+  the inputs, `Field`/`Choice`/`Stepper`/`DayPicker` take them, `BigStat`, `Facts` and
+  `Table` give the answer, `Notice` holds a caution, `PrivacyLine` says where a log is kept,
+  `RelatedTools` ends the page. Hubs list their tools with `ToolList` (`src/components/hub.tsx`).
 
 ## Motion
 

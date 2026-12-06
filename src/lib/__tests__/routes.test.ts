@@ -256,3 +256,34 @@ describe('the Universities pages', () => {
     expect(hrefForIncomingUrl('https://simplytk.com/grades')).toBe('/universities/grades');
   });
 });
+
+describe('Health & Fitness and Self-improvement', () => {
+  const NATIVE = [
+    '/health-fitness',
+    '/body-fat-calculator',
+    '/tdee-calculator',
+    '/one-rep-max',
+    '/plate-calculator',
+    '/cut-or-bulk',
+    '/lift-log',
+    '/strength-score',
+    '/self-improvement',
+    '/habit-tracker',
+    '/diary',
+    '/stacks',
+    '/focus',
+  ];
+
+  it('opens each tool on its own native screen', () => {
+    for (const path of NATIVE) expect(hrefForSitePath(path)).toBe(path);
+    expect(hrefForSitePath('/one-rep-max?unit=lb')).toBe('/one-rep-max');
+    expect(hrefForIncomingUrl('https://simplytk.com/stacks')).toBe('/stacks');
+    for (const path of NATIVE) expect(hrefForIncomingUrl(path)).toBe(path);
+  });
+
+  it('keeps the strength board and the AI health coach on the web', () => {
+    expect(hrefForSitePath('/strength-board')).toBe(page('/strength-board'));
+    expect(hrefForSitePath('/health-coach')).toBe(page('/health-coach'));
+    expect(hrefForSitePath('/focused')).toBe(page('/focused'));
+  });
+});

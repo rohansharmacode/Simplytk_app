@@ -134,6 +134,31 @@ const SECTIONS: Section[] = [
       },
     ],
   },
+  // Health & Fitness and Self-improvement: native, except the strength board and the AI coach.
+  {
+    title: 'Health & Fitness',
+    tone: 'green',
+    items: [
+      { label: 'All health and fitness tools', href: '/health-fitness', icon: { ios: 'figure.run', android: 'directions_run' } },
+      { label: 'Calorie and TDEE calculator', href: '/tdee-calculator', icon: { ios: 'flame', android: 'local_fire_department' } },
+      { label: 'One rep max', href: '/one-rep-max', icon: { ios: 'dumbbell', android: 'fitness_center' } },
+      { label: 'Lift log', href: '/lift-log', icon: { ios: 'book.closed', android: 'edit_note' } },
+      { label: 'Strength score', href: '/strength-score', icon: { ios: 'medal', android: 'military_tech' } },
+      { label: 'Strength board', path: '/strength-board', icon: { ios: 'trophy', android: 'emoji_events' } },
+      { label: 'AI health coach', path: '/health-coach', icon: { ios: 'heart.text.square', android: 'monitor_heart' } },
+    ],
+  },
+  {
+    title: 'Self-improvement',
+    tone: 'amber',
+    items: [
+      { label: 'All self-improvement tools', href: '/self-improvement', icon: { ios: 'sparkles', android: 'auto_awesome' } },
+      { label: 'Habit tracker', href: '/habit-tracker', icon: { ios: 'checkmark.circle', android: 'task_alt' } },
+      { label: 'Daily diary', href: '/diary', icon: { ios: 'book', android: 'menu_book' } },
+      { label: 'Stacks', href: '/stacks', icon: { ios: 'square.stack.3d.up', android: 'layers' } },
+      { label: 'Focus timer', href: '/focus', icon: { ios: 'timer', android: 'timer' } },
+    ],
+  },
 ];
 
 function open(item: Item) {

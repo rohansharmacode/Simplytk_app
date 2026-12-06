@@ -2073,3 +2073,79 @@ describe('Academics', () => {
     expect(screen.getByText('Check')).toBeTruthy();
   });
 });
+
+describe('Health & Fitness and Self-improvement', () => {
+  const SCREENS: [path: string, line: string][] = [
+    ['/health-fitness', 'Training and nutrition calculators that explain their maths.'],
+    ['/one-rep-max', 'Your max from one set, by reps alone or by reps and RPE.'],
+    ['/tdee-calculator', 'Maintenance calories and macros from your real week.'],
+    ['/body-fat-calculator', 'How much muscle you carry for your height, from a tape measure.'],
+    ['/plate-calculator', 'What goes on each side, using only the plates your gym has.'],
+    ['/cut-or-bulk', 'How long it takes, what to eat each week, and the fat and muscle split.'],
+    ['/lift-log', 'Log the set that mattered and watch your estimated max move.'],
+    ['/strength-score', 'One total in, DOTS, IPF GL and Wilks out, and lifters ranked across bodyweights.'],
+    ['/self-improvement', 'Habits, a diary, a stack tracker and a focus timer, private to your account.'],
+    ['/habit-tracker', 'Up to 8 habits, scored on consistency rather than streaks.'],
+    ['/diary', 'One private entry a day, never read by anyone else.'],
+    ['/stacks', 'What you are trying, what you expect, and a verdict after a fair trial.'],
+    ['/focus', 'Set the dial, press play.'],
+  ];
+
+  it.each(SCREENS)('opens %s natively', async (path, line) => {
+    const { app } = await launch(path);
+    expect(app.getPathname()).toBe(path);
+    expect(screen.getByText(line)).toBeTruthy();
+    expect(mountedWebViews()).toHaveLength(0);
+  });
+
+  it('reaches both hubs from the More tab, with the coach and the board on the web', async () => {
+    const { app } = await launch('/more');
+    await press('All health and fitness tools');
+    expect(app.getPathname()).toBe('/health-fitness');
+    const more = await launch('/more');
+    await press('AI health coach');
+    expect(more.app.getPathname()).toBe('/page');
+    expect(more.app.getSearchParams()).toMatchObject({ path: '/health-coach' });
+  });
+
+  it('saves a diary entry on the phone', async () => {
+    await launch('/diary');
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText(/^Your entry for/), 'A good day of revision.');
+    });
+    await press('Save entry');
+    expect(screen.getByText('Save changes')).toBeTruthy();
+  });
+
+  it('starts a stack from a preset and adds an item to it', async () => {
+    await launch('/stacks');
+    await press('+ Sleep');
+    expect(screen.getAllByText('Sleep').length).toBeGreaterThan(0);
+    await press('Add to Sleep');
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('What is it?'), 'Phone out of the room');
+    });
+    await press('Add it');
+    expect(screen.getByLabelText(/^Phone out of the room, /)).toBeTruthy();
+    expect(screen.getByText('On, and not yet judged.')).toBeTruthy();
+  });
+
+  it('runs the focus timer and logs nothing under a minute', async () => {
+    await launch('/focus');
+    await press('Start');
+    expect(screen.getByText('Finish now')).toBeTruthy();
+    await flush(30_000);
+    await press('Finish now');
+    expect(screen.getByText('Under a minute, not logged')).toBeTruthy();
+  });
+
+  it('logs a focus session by itself when the time is up', async () => {
+    await launch('/focus');
+    await press('10 min');
+    await press('Start');
+    jest.setSystemTime(Date.now() + 10 * 60_000 + 500);
+    await flush(300);
+    expect(screen.getByText('10 min logged')).toBeTruthy();
+    expect(screen.getByText('RECENT SESSIONS')).toBeTruthy();
+  });
+});
