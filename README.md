@@ -157,7 +157,8 @@ src/components/
   opening-card.tsx       An opening in a list, with its star
   number-pad.tsx         The daily challenge's keypad
   streak-strip.tsx       The last seven days
-  drills/                Native drills on top of drill-shell.tsx
+  drills/                Native drills: drill-shell.tsx (against the clock) and
+                         level-shell.tsx (memory and reaction games, until you miss)
   site-webview.tsx       The WebView: link rules, bridge, errors, back button
 src/lib/
   supabase.ts, session.ts  The website's Supabase project and the signed-in student
@@ -178,9 +179,11 @@ Common changes:
 - **Which site links open a native screen:** `NATIVE_SECTIONS` in `src/lib/routes.ts`.
 - **Which links open in the app:** `src/lib/site.ts`.
 - **The More menu:** `SECTIONS` in `src/app/(tabs)/more/index.tsx`.
-- **Porting a drill:** write the game in `src/components/drills/` on top of `DrillShell`,
-  add it to `registry.ts`, and set `native: true` on it in `src/lib/drills/catalogue.ts`.
-  Links to its simplytk.com page then open it in the app. The question ranges and clocks
-  of the two native drills are guesses until they're aligned with the site's code.
+- **Porting a drill:** put its rules in `src/lib/drills/<slug>.ts` with tests, write the
+  game in `src/components/drills/` on top of `DrillShell` (a score against the clock) or
+  `LevelShell` (a level game that runs until you miss), add it to `registry.ts`, and set
+  `native: true` on it in `src/lib/drills/catalogue.ts`. Links to its simplytk.com page
+  then open it in the app. The arrows, reaction time and memory games follow the site's
+  code; Mental Maths' and Fast Fractions' ranges and clocks are guesses until aligned.
 - **Colours:** `src/constants/theme.ts`. Light is the site's own palette; dark follows
   Orbit's midnight ground.

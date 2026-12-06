@@ -9,11 +9,13 @@ import { hapticFinished } from '@/lib/haptics';
 
 type Phase = 'ready' | 'playing' | 'done';
 
-type Result = { seconds: number; score: number; best: number | null; newBest: boolean };
+type Result = { seconds: number; score: number; best: number | null; newBest: boolean; summary?: string };
 
 export type DrillRun = {
   /** Count one point towards this run's score. */
   addPoint: () => void;
+  /** Take a point off, for drills where a wrong answer costs one. A run never ends below 0. */
+  losePoint: () => void;
 };
 
 type Props = {
@@ -22,6 +24,8 @@ type Props = {
   rules: string[];
   durations: readonly number[];
   defaultDuration: number;
+  /** A line under the final score, from the run's right and wrong answers. */
+  summary?: (right: number, wrong: number) => string;
   /** The game board, shown while a run is playing. Remounted for every run. */
   children: (run: DrillRun) => ReactNode;
 };
@@ -35,11 +39,13 @@ function formatClock(seconds: number) {
  * The frame every native drill shares: pick a time, play against the clock, see the score
  * against your best. Runs are practice runs kept on the device (see src/lib/best-scores.ts).
  */
-export function DrillShell({ slug, intro, rules, durations, defaultDuration, children }: Props) {
+export function DrillShell({ slug, intro, rules, durations, defaultDuration, summary, children }: Props) {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('ready');
   const [duration, setDuration] = useState(defaultDuration);
-  const [score, setScore] = useState(0);
+  const [right, setRight] = useState(0);
+  const [wrong, setWrong] = useState(0);
+  const score = right - wrong;
   const [remaining, setRemaining] = useState(defaultDuration);
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<Result | null>(null);
@@ -49,19 +55,28 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, chi
   const best = getBestScore(slug, variant);
 
   const start = () => {
-    setScore(0);
+    setRight(0);
+    setWrong(0);
     setRemaining(duration);
     endsAt.current = Date.now() + duration * 1000;
     setRun((n) => n + 1);
     setPhase('playing');
   };
 
-  const addPoint = useCallback(() => setScore((s) => s + 1), []);
+  const addPoint = useCallback(() => setRight((n) => n + 1), []);
+  const losePoint = useCallback(() => setWrong((n) => n + 1), []);
 
   // An effect event, so the timer sees the latest score without restarting on every point.
   const finish = useEffectEvent(() => {
-    const newBest = recordScore(slug, variant, score);
-    setResult({ seconds: duration, score, best: getBestScore(slug, variant), newBest });
+    const final = Math.max(0, score);
+    const newBest = recordScore(slug, variant, final);
+    setResult({
+      seconds: duration,
+      score: final,
+      best: getBestScore(slug, variant),
+      newBest,
+      summary: summary?.(right, wrong),
+    });
     hapticFinished();
     setPhase('done');
   });
@@ -97,7 +112,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, chi
           />
         </View>
         <View key={run} style={styles.flex}>
-          {children({ addPoint })}
+          {children({ addPoint, losePoint })}
         </View>
       </View>
     );
@@ -116,6 +131,9 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, chi
           <Text style={[styles.bigScore, { color: palette.text }]} accessibilityLabel="Final score">
             {result.score}
           </Text>
+          {result.summary ? (
+            <Text style={[styles.note, styles.centered, { color: palette.textSecondary }]}>{result.summary}</Text>
+          ) : null}
           <Text style={[styles.body, { color: result.newBest ? palette.success : palette.textSecondary }]}>
             {result.newBest
               ? 'New personal best'
@@ -137,28 +155,32 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, chi
       )}
 
       <View style={styles.section}>
-        <Text style={[styles.caption, { color: palette.textSecondary }]}>TIME</Text>
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          {durations.map((seconds) => {
-            const selected = seconds === duration;
-            return (
-              <Pressable
-                key={seconds}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => setDuration(seconds)}
-                style={[
-                  styles.chip,
-                  { borderColor: selected ? palette.tint : palette.border },
-                  selected && { backgroundColor: palette.tint },
-                ]}>
-                <Text style={[styles.chipLabel, { color: selected ? palette.onTint : palette.text }]}>
-                  {seconds < 60 ? `${seconds}s` : `${seconds / 60} min`}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {durations.length > 1 ? (
+          <>
+            <Text style={[styles.caption, { color: palette.textSecondary }]}>TIME</Text>
+            <View style={styles.chips} accessibilityRole="radiogroup">
+              {durations.map((seconds) => {
+                const selected = seconds === duration;
+                return (
+                  <Pressable
+                    key={seconds}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    onPress={() => setDuration(seconds)}
+                    style={[
+                      styles.chip,
+                      { borderColor: selected ? palette.tint : palette.border },
+                      selected && { backgroundColor: palette.tint },
+                    ]}>
+                    <Text style={[styles.chipLabel, { color: selected ? palette.onTint : palette.text }]}>
+                      {seconds < 60 ? `${seconds}s` : `${seconds / 60} min`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </>
+        ) : null}
         <Text style={[styles.note, { color: palette.textSecondary }]}>
           {best !== null ? `Your best at this length: ${best}` : 'No score at this length yet'}
         </Text>
@@ -210,6 +232,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
+  centered: {
+    textAlign: 'center',
+  },
   section: {
     gap: Spacing.two,
   },
@@ -220,7 +245,9 @@ const styles = StyleSheet.create({
   },
   chip: {
     minWidth: 72,
+    minHeight: 44,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
     borderRadius: Radius.pill,

@@ -30,6 +30,7 @@ describe('catalogue', () => {
     expect(nativeDrillForPath('/mental-maths')?.title).toBe('Mental Maths');
     expect(nativeDrillForPath('fast-fractions/')?.title).toBe('Fast Fractions');
     expect(nativeDrillForPath('/sequences')).toBeUndefined();
+    expect(nativeDrillForPath('/chimp-test')?.title).toBe('Chimp Test');
     expect(nativeDrillForPath('/nonsense')).toBeUndefined();
     expect(drillBySlug('sequences')?.native).toBeUndefined();
   });

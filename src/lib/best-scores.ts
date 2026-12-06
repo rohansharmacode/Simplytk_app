@@ -16,10 +16,13 @@ export function getBestScore(drill: string, variant: string): number | null {
   }
 }
 
-/** Saves `score` if it beats the stored best. Returns whether it did. */
-export function recordScore(drill: string, variant: string, score: number): boolean {
+/**
+ * Saves `score` if it beats the stored best (a lower one when `lowerIsBetter`, as for a
+ * reaction time). Returns whether it did.
+ */
+export function recordScore(drill: string, variant: string, score: number, lowerIsBetter = false): boolean {
   const best = getBestScore(drill, variant);
-  if (score <= 0 || (best !== null && score <= best)) return false;
+  if (score <= 0 || (best !== null && (lowerIsBetter ? score >= best : score <= best))) return false;
   try {
     Storage.setItemSync(key(drill, variant), String(score));
   } catch {

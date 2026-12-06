@@ -42,6 +42,9 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   chevron when it pushes or opens a page. No chevron when it leaves the app.
 - `Card`, `Button`, `Chip`, `Segmented`, `Pill`, `Stat`, `Empty`, `Loading`.
 - Icons: SF Symbols on iOS, Material Symbols on Android.
+- Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
+  game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
+  and read as selected). Result card: caption, 64 pt tabular number, one detail line.
 
 ## Motion
 

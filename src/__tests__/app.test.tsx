@@ -6,6 +6,7 @@ import { AppState, BackHandler, Platform, type AppStateStatus } from 'react-nati
 
 import { NATIVE_DRILLS } from '@/components/drills/registry';
 import { DRILL_GROUPS } from '@/lib/drills/catalogue';
+import { placeNumbers } from '@/lib/drills/chimp-test';
 import { shareFile } from '@/lib/files';
 import { openOutside } from '@/lib/open';
 import { syncPushToken } from '@/lib/push';
@@ -1111,6 +1112,204 @@ describe('Mental Maths', () => {
     expect(screen.getByLabelText('Final score').props.children).toBe(2);
     expect(screen.getByText('New personal best')).toBeTruthy();
     expect(screen.getByText('Your best at this length: 2')).toBeTruthy();
+  });
+});
+
+/** The level games and the Arrow Game run on timers: drive them with the fake clock. */
+function useDrillClock() {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(async () => {
+    await cleanup();
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+}
+
+async function tap(element: Parameters<typeof fireEvent.press>[0]) {
+  await act(async () => {
+    fireEvent.press(element);
+  });
+}
+
+/** The tiles lit right now, by their accessibility label. */
+function litTiles(pattern: RegExp) {
+  return screen
+    .getAllByLabelText(pattern)
+    .filter((tile) => tile.props.accessibilityState?.selected)
+    .map((tile) => tile.props.accessibilityLabel as string);
+}
+
+describe('Arrow Game', () => {
+  useDrillClock();
+
+  it('scores +1 right and -1 wrong over 60 seconds', async () => {
+    await launch('/play/arrows');
+    expect(screen.queryByText('TIME')).toBeNull();
+    await press('Start');
+
+    const answer = () => {
+      const label = screen.getByLabelText(/Centre arrow points/).props.accessibilityLabel as string;
+      const centre = label.endsWith('left') ? 'Left' : 'Right';
+      const reversed = label.startsWith('Red round');
+      return { right: reversed ? (centre === 'Left' ? 'Right' : 'Left') : centre, wrong: reversed ? centre : centre === 'Left' ? 'Right' : 'Left' };
+    };
+    await tap(screen.getByLabelText(answer().right));
+    await tap(screen.getByLabelText(answer().right));
+    expect(screen.getByLabelText('Score').props.children).toBe(2);
+    await tap(screen.getByLabelText(answer().wrong));
+    expect(screen.getByLabelText('Score').props.children).toBe(1);
+
+    await flush(61_000);
+    expect(screen.getByLabelText('Final score').props.children).toBe(1);
+    expect(screen.getByText('3 answers, 67% correct. Strong is 60+ at 95%.')).toBeTruthy();
+  });
+});
+
+describe('Reaction Time', () => {
+  useDrillClock();
+
+  it('restarts a round tapped too soon and averages five', async () => {
+    await launch('/play/reaction-time');
+    // Green after the shortest wait, 1.5 seconds.
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+    await press('Start');
+    await tap(screen.getByLabelText('Wait for green'));
+    expect(screen.getByLabelText('Too soon. Tap to retry.')).toBeTruthy();
+    await tap(screen.getByLabelText('Too soon. Tap to retry.'));
+
+    for (let round = 1; round <= 5; round++) {
+      await flush(1_500);
+      await flush(250);
+      await tap(screen.getByLabelText('Tap!'));
+      if (round < 5) {
+        expect(screen.getByText(`${round} of 5. Tap to continue`)).toBeTruthy();
+        await tap(screen.getByLabelText(/Tap to continue$/));
+      }
+    }
+    expect(screen.getByLabelText('Final score').props.children).toBe(250);
+    expect(screen.getByText('250 · 250 · 250 · 250 · 250 ms. Median is about 270.')).toBeTruthy();
+    expect(screen.getByText('New personal best')).toBeTruthy();
+  });
+});
+
+describe('Memory Digits', () => {
+  useDrillClock();
+
+  /** Watches a sequence of `length` digits flash, then returns it. */
+  async function watch(length: number) {
+    let digits = '';
+    await flush(200);
+    for (let i = 0; i < length; i++) {
+      digits += screen.getByLabelText('Digit').props.children;
+      await flush(750);
+    }
+    return digits;
+  }
+
+  async function type(text: string) {
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('The digit sequence you memorised'), text);
+    });
+  }
+
+  it('adds a digit for each sequence typed back and ends on a mistake', async () => {
+    await launch('/play/memory-digits');
+    await press('Start');
+    expect(screen.getByText('3 DIGITS')).toBeTruthy();
+    const first = await watch(3);
+    expect(first).toMatch(/^\d{3}$/);
+    await type(first.slice(0, 2));
+    await type(first);
+    expect(screen.getByText('4 DIGITS')).toBeTruthy();
+
+    const second = await watch(4);
+    await type(second.slice(0, 3) + String((Number(second[3]) + 1) % 10));
+    expect(screen.getByLabelText('Final score').props.children).toBe(3);
+    expect(screen.getByText('Average is 7.')).toBeTruthy();
+  });
+});
+
+describe('Sequence Memory', () => {
+  useDrillClock();
+
+  it('adds a square each level and ends on a wrong one', async () => {
+    await launch('/play/sequence-memory');
+    await press('Start');
+    await flush(180);
+    const [first] = litTiles(/^Square \d$/);
+    expect(first).toBeDefined();
+    await flush(680);
+    expect(screen.getByText('Repeat 0/1')).toBeTruthy();
+    await tap(screen.getByLabelText(first));
+    expect(screen.getByLabelText('Level').props.children).toBe(2);
+    expect(screen.getByText('Watch')).toBeTruthy();
+
+    await flush(180);
+    const [a] = litTiles(/^Square \d$/);
+    await flush(680);
+    const [b] = litTiles(/^Square \d$/);
+    await flush(680);
+    expect(a).toBe(first);
+    await tap(screen.getByLabelText(a));
+    expect(screen.getByText('Repeat 1/2')).toBeTruthy();
+    const wrong = b === 'Square 1' ? 'Square 2' : 'Square 1';
+    await tap(screen.getByLabelText(wrong));
+    expect(screen.getByLabelText('Final score').props.children).toBe(1);
+    expect(screen.getByText(`Next was square ${b.split(' ')[1]}. Average is about 8.`)).toBeTruthy();
+  });
+});
+
+describe('Visual Memory', () => {
+  useDrillClock();
+
+  it('levels up when every flashed tile is found and costs a life for three wrong ones', async () => {
+    await launch('/play/visual-memory');
+    await press('Start');
+    const targets = litTiles(/^Tile \d+$/);
+    expect(targets).toHaveLength(3);
+    expect(screen.getByText('Memorise')).toBeTruthy();
+    await flush(1_200);
+    expect(litTiles(/^Tile \d+$/)).toEqual([]);
+    for (const target of targets) await tap(screen.getByLabelText(target));
+    await flush(350);
+    expect(screen.getByLabelText('Level').props.children).toBe(2);
+    expect(screen.getAllByLabelText(/^Tile \d+$/)).toHaveLength(16);
+
+    const level2 = litTiles(/^Tile \d+$/);
+    await flush(1_200);
+    const misses = screen
+      .getAllByLabelText(/^Tile \d+$/)
+      .map((tile) => tile.props.accessibilityLabel as string)
+      .filter((label) => !level2.includes(label))
+      .slice(0, 3);
+    for (const miss of misses) await tap(screen.getByLabelText(miss));
+    expect(screen.getByLabelText('2 of 3 lives left')).toBeTruthy();
+  });
+});
+
+describe('Chimp Test', () => {
+  useDrillClock();
+
+  it('hides the numbers after 1, adds one a round and counts strikes', async () => {
+    await launch('/play/chimp-test');
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0);
+    await press('Start');
+    random.mockRestore();
+    const cells = placeNumbers(4, () => 0);
+    expect(screen.getByText('Tap 1')).toBeTruthy();
+
+    await tap(screen.getByLabelText('Number 1'));
+    expect(screen.queryByText('Tap 1')).toBeNull();
+    for (const number of [2, 3, 4]) {
+      // Hidden squares are in board order, and cleared ones leave the board.
+      const left = cells.filter((cell) => cell.number >= number).sort((x, y) => x.position - y.position);
+      const index = left.findIndex((cell) => cell.number === number);
+      await tap(screen.getAllByLabelText('Hidden number')[index]);
+    }
+    expect(screen.getByLabelText('Numbers').props.children).toBe(5);
+
+    await tap(screen.getByLabelText('Number 3'));
+    expect(screen.getByText('Strikes 1/3')).toBeTruthy();
   });
 });
 
