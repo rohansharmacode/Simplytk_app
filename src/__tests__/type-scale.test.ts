@@ -28,7 +28,7 @@ const ON_THE_SCALE = [
   'src/components/home-widgets/widgets.tsx',
   'src/components/home-widgets/edit-grid.tsx',
   'src/app/quest.tsx',
-  'src/components/kingdoms/kingdom-world.tsx',
+  'src/components/kingdoms/quest-islands.tsx',
   'src/components/kingdoms/kingdom-unlock.tsx',
   'src/components/uni-badge.tsx',
   'src/components/avatar.tsx',

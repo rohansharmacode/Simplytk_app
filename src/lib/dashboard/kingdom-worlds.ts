@@ -104,6 +104,14 @@ function nebula(colour: string, scheme: SkyScheme): Glow[] {
 }
 
 /**
+ * The site's QuestSky behind the islands: the quest sky's base and its nebula, lit by the
+ * colour of the university you have reached (stars only at night).
+ */
+export function questSky(colour: string, scheme: SkyScheme): WorldSky {
+  return { base: BASE[scheme], glows: nebula(colour, scheme), stars: scheme === 'dark' };
+}
+
+/**
  * A world's sky. The kingdom's glows use the site's strength (1.8 times, at most 70%), at
  * full strength at night and 40% by day, as the site's backdrop layer. A world still ahead
  * keeps its shape in cool grey, dimmer, as the site's islands ahead are stone and dark.
