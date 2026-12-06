@@ -51,6 +51,10 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   can), `WebNote` (a `tintSoft` note saying a part stays on the website, and why), and
   `Para`, `Heading`, `Bullets`, `Fact`, `Faqs` for content pages. A per-question clock is
   `useCountdown`.
+- Universities (`src/components/universities.tsx`): `ToolCard` (a tool's name in blue with a
+  chevron and a line on what it does, for links to tools), `Article` (heading and paragraphs
+  for guides), `OfficialLink` (an outside source, opened in the browser sheet, with an
+  arrow), and the ESAT and TMUA `OptionList` (lettered tiles; green and red only once marked).
 - Icons: SF Symbols on iOS, Material Symbols on Android.
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue

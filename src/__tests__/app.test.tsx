@@ -2008,3 +2008,11 @@ describe('Interviews', () => {
     expect(screen.getByText('1 of 10 answered')).toBeTruthy();
   });
 });
+
+describe('universities', () => {
+  it('opens the Universities hub from More', async () => {
+    await launch('/more');
+    await press('University applications');
+    expect(screen.getByText('Applying to Imperial')).toBeTruthy();
+  });
+});

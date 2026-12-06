@@ -60,6 +60,11 @@ The notification payload's `data`:
   `/case-exhibits`, `/case-structure`, `/interview-method`, `/engineering-interview` and
   `/efds-interview` open under the app's Interviews hub (`/interviews/...`), and
   `/interview-course?track=<id>` opens the course on that track. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
+  `/study-coach` their own screens. The university pages (`/universities`, `/admissions-tests`,
+  `/admissions-questions`, `/admissions-timed`, `/admissions-plan`, `/grades`,
+  `/personal-statement-guide`, `/personal-statement-review`, `/programme-builder`, `/parents`
+  and `/pre-uni-tracker/degree-apprenticeships`) open their screens under the Universities hub,
+  and the question bank and timed sets keep the `module`, `topic` and `set` in the link. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
 
 Pages in web views can still ask for a token with
 `window.SimplytkNative.requestPushToken()`, which resolves to
