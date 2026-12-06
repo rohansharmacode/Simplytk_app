@@ -161,6 +161,42 @@ export const TierColors = {
 } as const;
 
 /**
+ * Rep, the mascot (`src/components/mascot/rep.tsx`): the logo's blue and its shades, the
+ * medal gold of the sweatband, ink for the face. The same drawing on both grounds; the dark
+ * one drops the soft floor shadow, which would read as a smudge on the dark page.
+ */
+export const MascotColors = {
+  light: {
+    body: '#2B54E8',
+    shade: '#1C3AB0',
+    highlight: '#6F8DF7',
+    ink: '#16181D',
+    white: '#FFFFFF',
+    gold: '#F5B323',
+    goldShade: '#D18A0B',
+    cheek: '#9DB2FF',
+    tear: '#8FD3FF',
+    tongue: '#FF8FA0',
+    floor: 'rgba(18,32,92,0.16)',
+  },
+  dark: {
+    body: '#2B54E8',
+    shade: '#1C3AB0',
+    highlight: '#6F8DF7',
+    ink: '#16181D',
+    white: '#FFFFFF',
+    gold: '#F5B323',
+    goldShade: '#D18A0B',
+    cheek: '#9DB2FF',
+    tear: '#8FD3FF',
+    tongue: '#FF8FA0',
+    floor: 'rgba(0,0,0,0)',
+  },
+} as const;
+
+export type MascotPalette = (typeof MascotColors)[Scheme];
+
+/**
  * Game moments (`src/components/motion.tsx`): a pop on a star or like (to 1.2 and back), a
  * result's count-up, the new-best badge, the Daily Challenge's progress fill. Each is under
  * 300 ms and ease-out; Reduce Motion shows the end state.

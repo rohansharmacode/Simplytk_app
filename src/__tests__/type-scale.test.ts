@@ -36,6 +36,8 @@ const ON_THE_SCALE = [
   'src/app/oa-leaderboard.tsx',
   'src/components/home-widgets/card.tsx',
   'src/components/home-widgets/live.tsx',
+  'src/components/mascot/rep.tsx',
+  'src/components/onboarding.tsx',
 ];
 
 describe('type scale', () => {
