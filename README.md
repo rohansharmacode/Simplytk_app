@@ -195,6 +195,10 @@ src/lib/
   home-widgets/          The feature catalogue shared by More and Home (catalogue.ts),
                          Home's layout ops (layout.ts, pure, tested) and the saved copy
                          (store.ts, expo-sqlite kv-store, versioned)
+  widgets/               The iPhone home screen widgets' lines and timelines
+                         (snapshot.ts, pure, tested) and sync.ts, which writes them
+src/widgets/             The iPhone home screen widgets (expo-widgets, SwiftUI through
+                         @expo/ui): next deadline, streak, league
 src/__tests__/, src/lib/__tests__/   Tests (src/test/ holds the WebView stand-in)
 ```
 
@@ -212,5 +216,10 @@ Common changes:
   `native: true` on it in `src/lib/drills/catalogue.ts`. Links to its simplytk.com page
   then open it in the app. The arrows, reaction time and memory games follow the site's
   code; Mental Maths' and Fast Fractions' ranges and clocks are guesses until aligned.
+- **iPhone home screen widgets:** each is a `widgets[]` entry of the `expo-widgets` plugin
+  in app.json and a file in `src/widgets/` with the same name. A widget's function runs in
+  its own runtime: it can only use `@expo/ui/swift-ui` and what is declared inside it, so
+  its lines are worked out in `src/lib/widgets/snapshot.ts`. Widgets need a native build;
+  Expo Go, Android and older builds skip them (`src/lib/widgets/sync.ts`).
 - **Colours:** `src/constants/theme.ts`. Light is the site's own palette; dark follows
   Orbit's midnight ground.
