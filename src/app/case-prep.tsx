@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Note } from '@/components/ai-tool';
 import { Text } from '@/components/text';
 import { Bullets, Labelled, openCaseLink, STAGE_ICONS, TextLink } from '@/components/tools/case-ui';
-import { Button, Card, Hero, HeroStats, IconTile, Kicker, onHero, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Hero, HeroStats, IconTile, Kicker, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import {
@@ -40,13 +40,13 @@ export default function CasePrepScreen() {
       />
 
       <Hero>
-        <Kicker color={onHero.secondary}>A full case with an AI interviewer</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>A full case with an AI interviewer</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           Clarify, structure, read the exhibit, do the maths, brainstorm and recommend. Each stage is marked 1 to 5, with the
           model answer afterwards and a debrief on what to fix first.
         </Text>
         <Button
-          variant="onHero"
+         
           label="Run a full case"
           icon={{ ios: 'play.fill', android: 'play_arrow' }}
           onPress={() => openCaseLink({ label: 'Case Interview', path: '/case-interview' })}
@@ -142,7 +142,6 @@ function StageItem({ stage, number }: { stage: HubStage; number: number }) {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

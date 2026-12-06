@@ -5,7 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text } from '@/components/text';
-import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Pill, Screen, Title } from '@/components/ui';
+import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, Pill, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -54,8 +54,8 @@ export default function OpportunitiesScreen() {
       <Title eyebrow="Founders" title="Startup opportunities" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>For student founders</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>For student founders</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           Accelerators, fellowships, VC programmes, hackathons and events. Saved ones go to My applications.
         </Text>
         <HeroStats
@@ -151,7 +151,6 @@ export default function OpportunitiesScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

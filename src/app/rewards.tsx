@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { LoadState } from '@/components/load-state';
 import { Bar, ReadinessCard } from '@/components/progress-panels';
 import { Text } from '@/components/text';
-import { Button, Card, Hero, Kicker, onHero, Screen, Title } from '@/components/ui';
+import { Button, Card, Hero, Kicker, Screen, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -46,17 +46,17 @@ export default function RewardsScreen() {
 
       {summary ? (
         <Hero>
-          <Kicker color={onHero.secondary}>Your stage</Kicker>
-          <Text style={[styles.stage, Tabular]}>
+          <Kicker color={palette.tint}>Your stage</Kicker>
+          <Text style={[styles.stage, { color: palette.text }, Tabular]}>
             {summary.stage.label}
-            <Text style={styles.stageScore}>{`  ${summary.readiness.score}/100`}</Text>
+            <Text style={[styles.stageScore, { color: palette.textSecondary }]}>{`  ${summary.readiness.score}/100`}</Text>
           </Text>
           <Bar
             value={summary.stageProgress}
-            color={onHero.text}
+            color={palette.text}
             label={summary.nextStage ? `Progress to ${summary.nextStage.stage.label}` : 'Progress through Goat'}
           />
-          <Text style={styles.heroBody}>
+          <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
             {summary.nextStage
               ? `${summary.nextStage.points} ${summary.nextStage.points === 1 ? 'point' : 'points'} to ${summary.nextStage.stage.label}.`
               : 'The top stage. Keep your tracks topped up to stay here.'}
@@ -119,19 +119,16 @@ export default function RewardsScreen() {
 
 const styles = StyleSheet.create({
   stage: {
-    color: onHero.text,
     fontSize: 34,
     fontWeight: '700',
     letterSpacing: -1,
   },
   stageScore: {
-    color: onHero.secondary,
     fontSize: 17,
     fontWeight: '500',
     letterSpacing: 0,
   },
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

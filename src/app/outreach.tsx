@@ -11,7 +11,7 @@ import { ActionLink, ActionRow, EMAIL_INPUT, TextField } from '@/components/tool
 import { EmailFinder } from '@/components/tools/outreach-finder';
 import { OutreachGuide } from '@/components/tools/outreach-guide';
 import { OutreachLeads } from '@/components/tools/outreach-leads';
-import { Button, Card, Chip, Group, Hero, Kicker, onHero, Row, Screen, Segmented, Title } from '@/components/ui';
+import { Button, Card, Chip, Group, Hero, Kicker, Row, Screen, Segmented, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -237,8 +237,8 @@ export default function OutreachScreen() {
       {data && view === 'write' && !draftOpen ? (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>Written for one person</Kicker>
-            <Text style={styles.heroBody}>
+            <Kicker color={palette.tint}>Written for one person</Kicker>
+            <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
               Tell it who you’re writing to and what you found out about them. You get a first email from your own CV, both
               follow-ups and their likely address. Nothing is invented: gaps stay in brackets.
             </Text>
@@ -512,7 +512,6 @@ function Step({ n, title }: { n: number; title: string }) {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

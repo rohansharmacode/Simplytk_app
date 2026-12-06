@@ -5,7 +5,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { DocHeading, RichText } from '@/components/doc-view';
 import { Text } from '@/components/text';
-import { Button, Card, Hero, Kicker, onHero, Screen, Title } from '@/components/ui';
+import { Button, Card, Hero, Kicker, Screen, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import {
@@ -78,19 +78,19 @@ export default function PlaybookFreeScreen() {
       <Title eyebrow={`${PLAYBOOK_TITLE} · Free edition`} title="The whole system, compressed" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>simplytk · Free edition</Kicker>
-        <Text style={styles.heroTitle}>{PLAYBOOK_TITLE}</Text>
-        <Text style={styles.heroSub}>6 offers. One system.</Text>
-        <Text style={styles.heroSmall}>One first year’s cycle</Text>
+        <Kicker color={palette.tint}>simplytk · Free edition</Kicker>
+        <Text style={[styles.heroTitle, { color: palette.text }]}>{PLAYBOOK_TITLE}</Text>
+        <Text style={[styles.heroSub, { color: palette.textSecondary }]}>6 offers. One system.</Text>
+        <Text style={[styles.heroSmall, { color: palette.textSecondary }]}>One first year’s cycle</Text>
         <View style={styles.funnel}>
           {FUNNEL.map((step) => (
             <View key={step.label} style={styles.funnelStep}>
-              <Text style={[styles.funnelValue, Tabular]}>{step.value}</Text>
-              <Text style={styles.heroSmall}>{step.label}</Text>
+              <Text style={[styles.funnelValue, { color: palette.text }, Tabular]}>{step.value}</Text>
+              <Text style={[styles.heroSmall, { color: palette.textSecondary }]}>{step.label}</Text>
             </View>
           ))}
         </View>
-        <Text style={styles.heroSmall}>{PLAYBOOK_AUTHOR}</Text>
+        <Text style={[styles.heroSmall, { color: palette.textSecondary }]}>{PLAYBOOK_AUTHOR}</Text>
       </Hero>
 
       <Part kicker="Contents" title="In this free edition">
@@ -277,18 +277,15 @@ export default function PlaybookFreeScreen() {
 
 const styles = StyleSheet.create({
   heroTitle: {
-    color: onHero.text,
     fontSize: 26,
     lineHeight: 31,
     fontWeight: '800',
     letterSpacing: -0.6,
   },
   heroSub: {
-    color: onHero.secondary,
     fontSize: 17,
   },
   heroSmall: {
-    color: onHero.secondary,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -302,7 +299,6 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   funnelValue: {
-    color: onHero.text,
     fontSize: 28,
     lineHeight: 32,
     fontWeight: '700',

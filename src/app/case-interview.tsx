@@ -18,7 +18,7 @@ import {
   openCaseLink,
   TextLink,
 } from '@/components/tools/case-ui';
-import { Button, Card, Hero, HeroStats, Kicker, onHero, Screen, SectionHeader, Title, type Icon } from '@/components/ui';
+import { Button, Card, Hero, HeroStats, Kicker, Screen, SectionHeader, Title, type Icon } from '@/components/ui';
 import { Radius, Spacing, Tabular, toneColors } from '@/constants/theme';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useLoad } from '@/hooks/use-load';
@@ -367,8 +367,8 @@ function Catalogue({
   return (
     <>
       <Hero>
-        <Kicker color={onHero.secondary}>Typed, or spoken with the keyboard’s mic</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>Typed, or spoken with the keyboard’s mic</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           Answer each stage as you would say it to the interviewer. The clock is a guide: nothing is cut off, but the
           interviewer sees how long you took.
         </Text>
@@ -542,7 +542,6 @@ function TurnCard({ turn, label, bands }: { turn: Turn; label: string; bands: st
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

@@ -8,7 +8,7 @@ import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { DocumentsCard } from '@/components/tools/likely-questions-documents';
 import { HowItWorks, RunProgress, SavedLists } from '@/components/tools/likely-questions-parts';
-import { Button, Card, Hero, Kicker, onHero, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Hero, Kicker, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -214,8 +214,8 @@ export default function LikelyQuestionsScreen() {
       {data ? (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>From what you sent and the web</Kicker>
-            <Text style={styles.heroBody}>
+            <Kicker color={palette.tint}>From what you sent and the web</Kicker>
+            <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
               Say what the interview is for and add what you applied with. It searches the web for what this interview
               asks, then writes the questions you are most likely to face, with the sources and how to answer each.
             </Text>
@@ -310,7 +310,6 @@ export default function LikelyQuestionsScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

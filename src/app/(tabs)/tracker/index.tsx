@@ -19,7 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
 import { Text, TextInput } from '@/components/text';
-import { Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Segmented, Title } from '@/components/ui';
+import { Chip, Empty, Hero, HeroStats, Kicker, Loading, Segmented, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hideSplash } from '@/lib/splash';
@@ -193,8 +193,8 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
 
       <Hero style={styles.hero}>
         <View style={styles.heroHead}>
-          <Kicker color={onHero.secondary}>Your tracker</Kicker>
-          <Text style={styles.heroNote}>
+          <Kicker color={palette.tint}>Your tracker</Kicker>
+          <Text style={[styles.heroNote, { color: palette.textSecondary }]}>
             {stage === 'preuni' ? `Pre-uni · ${REGION_LABELS[filters.region]}` : REGION_LABELS[filters.region]}
           </Text>
         </View>
@@ -392,7 +392,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroNote: {
-    color: onHero.secondary,
     fontSize: 13,
     fontWeight: '600',
   },

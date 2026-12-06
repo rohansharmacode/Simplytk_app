@@ -7,7 +7,7 @@ import { Note } from '@/components/ai-tool';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Cited, QuestionCard } from '@/components/tools/likely-questions-question';
-import { Button, Card, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Group, Hero, HeroStats, Kicker, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -108,8 +108,8 @@ export default function LikelyListScreen() {
       {result ? (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>{INTERVIEW_KINDS[result.kind]?.label ?? 'Likely questions'}</Kicker>
-            <Text accessibilityRole="header" style={styles.heroTitle}>
+            <Kicker color={palette.tint}>{INTERVIEW_KINDS[result.kind]?.label ?? 'Likely questions'}</Kicker>
+            <Text accessibilityRole="header" style={[styles.heroTitle, { color: palette.text }]}>
               {result.title}
             </Text>
             <HeroStats
@@ -281,7 +281,6 @@ function CitedList({ title, items, result }: { title: string; items: string[]; r
 
 const styles = StyleSheet.create({
   heroTitle: {
-    color: onHero.text,
     fontSize: 24,
     lineHeight: 30,
     fontWeight: '700',

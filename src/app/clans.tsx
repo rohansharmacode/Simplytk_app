@@ -6,7 +6,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { Field } from '@/components/field';
 import { LoadState, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
-import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
+import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Row, Screen, SectionHeader, Segmented, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -143,9 +143,9 @@ export default function ClansScreen() {
       <Title eyebrow="Community" title="Clans" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>{data ? endsIn(data.endsAt, now) : 'The weekly tournament'}</Kicker>
-        <Text style={styles.heroTitle}>{clan ? clan.name : 'Team up with up to twenty people'}</Text>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>{data ? endsIn(data.endsAt, now) : 'The weekly tournament'}</Kicker>
+        <Text style={[styles.heroTitle, { color: palette.text }]}>{clan ? clan.name : 'Team up with up to twenty people'}</Text>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           {clan
             ? clanPlaceLine(clan.rank)
             : 'Ranked runs, daily challenges and 1v1 wins score for your clan. Each Monday the top three clans win quest points.'}
@@ -284,13 +284,11 @@ export default function ClansScreen() {
 
 const styles = StyleSheet.create({
   heroTitle: {
-    color: onHero.text,
     fontSize: 24,
     fontWeight: '800',
     letterSpacing: -0.5,
   },
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

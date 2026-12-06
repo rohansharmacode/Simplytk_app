@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
-import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Pill, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, Pill, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -59,8 +59,8 @@ export default function OpeningSoonScreen() {
       <Title eyebrow={`${currentCycle(now)} cycle`} title="Opening soon" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>{school ? 'School-age programmes' : 'Before they open'}</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>{school ? 'School-age programmes' : 'Before they open'}</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           When each programme is expected to open, from when it opened last time. Get your CV ready before the window.
         </Text>
         <HeroStats
@@ -166,7 +166,6 @@ function Prediction({ row, now }: { row: ExpectedRow; now: Date }) {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

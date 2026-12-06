@@ -19,7 +19,6 @@ import {
   Group,
   Hero,
   Kicker,
-  onHero,
   Row,
   Screen,
   SectionHeader,
@@ -701,8 +700,8 @@ export default function QuantInterviewScreen() {
           {data ? (
             <>
               <Hero>
-                <Kicker color={onHero.secondary}>A first round, rehearsed</Kicker>
-                <Text style={styles.heroBody}>
+                <Kicker color={palette.tint}>A first round, rehearsed</Kicker>
+                <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
                   A spoken first-round quant interview, marked round by round: arithmetic, probability, a market, an estimate
                   and the behavioural round. Type your answers, or dictate them with the keyboard’s mic.
                 </Text>
@@ -1043,7 +1042,6 @@ function MarketStat({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

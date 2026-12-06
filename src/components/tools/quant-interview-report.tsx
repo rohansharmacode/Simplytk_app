@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Note } from '@/components/ai-tool';
 import { Text } from '@/components/text';
 import { BandMeter, Dice } from '@/components/tools/quant-interview-parts';
-import { Button, Card, Hero, Kicker, onHero, Pill, SectionHeader } from '@/components/ui';
+import { Button, Card, Hero, Kicker, Pill, SectionHeader } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { tierNote } from '@/lib/ai-tools';
@@ -82,18 +82,18 @@ export function QuantReportView({
   return (
     <>
       <Hero>
-        <Kicker color={onHero.secondary}>{heading}</Kicker>
+        <Kicker color={palette.tint}>{heading}</Kicker>
         <View
           accessible
           accessibilityLabel={`${formatBand(report.overall)} out of 5. ${QUANT_READINESS_LABELS[report.readiness]}`}
           style={styles.overall}>
-          <Text style={[styles.overallValue, Tabular]}>
+          <Text style={[styles.overallValue, { color: palette.text }, Tabular]}>
             {formatBand(report.overall)}
-            <Text style={styles.overallOutOf}>/5</Text>
+            <Text style={[styles.overallOutOf, { color: palette.textSecondary }]}>/5</Text>
           </Text>
-          <Text style={styles.readiness}>{QUANT_READINESS_LABELS[report.readiness]}</Text>
+          <Text style={[styles.readiness, { color: palette.text }]}>{QUANT_READINESS_LABELS[report.readiness]}</Text>
         </View>
-        <Text style={styles.heroBody}>{QUANT_READINESS_LINES[report.readiness]}</Text>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>{QUANT_READINESS_LINES[report.readiness]}</Text>
       </Hero>
       <Note text="Bands 1 to 5 against the offer standard. Practice, not a prediction." />
 
@@ -256,25 +256,21 @@ const styles = StyleSheet.create({
     columnGap: Spacing.three,
   },
   overallValue: {
-    color: onHero.text,
     fontSize: 56,
     lineHeight: 64,
     fontWeight: '700',
     letterSpacing: -2,
   },
   overallOutOf: {
-    color: onHero.secondary,
     fontSize: 22,
     fontWeight: '600',
     letterSpacing: 0,
   },
   readiness: {
-    color: onHero.text,
     fontSize: 17,
     fontWeight: '700',
   },
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

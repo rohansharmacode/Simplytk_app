@@ -4,7 +4,7 @@ import { SymbolView } from 'expo-symbols';
 
 import { Points, ScoreBadge } from '@/components/ai-tool';
 import { Text } from '@/components/text';
-import { Card, Hero, HeroStats, Kicker, onHero, Pill, Stat } from '@/components/ui';
+import { Card, Hero, HeroStats, Kicker, Pill, Stat } from '@/components/ui';
 import { MonoFont, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { formatClock, scoreTone } from '@/lib/ai-tools';
@@ -107,7 +107,7 @@ export function MockSummaryView({ rounds, company, extended }: { rounds: MockRou
   return (
     <>
       <Hero>
-        <Kicker color={onHero.secondary}>{['Your interview', company || 'Sector bank', extended ? 'Extended time' : null].filter(Boolean).join(' · ')}</Kicker>
+        <Kicker color={palette.tint}>{['Your interview', company || 'Sector bank', extended ? 'Extended time' : null].filter(Boolean).join(' · ')}</Kicker>
         <HeroStats stats={stats} />
       </Hero>
       {summary.strongest && summary.weakest ? (

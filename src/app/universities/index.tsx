@@ -2,7 +2,7 @@ import { router, type Href, useFocusEffect } from 'expo-router';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Group, Hero, Kicker, onHero, Row, Screen, Title, type Icon } from '@/components/ui';
+import { Group, Hero, Kicker, Row, Screen, Title, type Icon } from '@/components/ui';
 import { Spacing, type Tone } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { ENTRY_YEAR } from '@/lib/universities/imperial';
@@ -113,8 +113,8 @@ export default function UniversitiesScreen() {
       <Title eyebrow="simplytk" title="Universities" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>{`${ENTRY_YEAR} entry`}</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>{`${ENTRY_YEAR} entry`}</Kicker>
+        <Text style={[styles.heroBody, { color: palette.text }]}>
           Admissions tests, the personal statement and interviews, with free practice for each stage. Your practice
           record stays on this phone.
         </Text>
@@ -147,7 +147,6 @@ export default function UniversitiesScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.text,
     fontSize: 15,
     lineHeight: 21,
   },

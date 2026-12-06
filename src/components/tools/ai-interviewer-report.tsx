@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Note, Points } from '@/components/ai-tool';
 import { Text } from '@/components/text';
-import { Button, Card, Hero, Kicker, onHero, SectionHeader } from '@/components/ui';
+import { Button, Card, Hero, Kicker, SectionHeader } from '@/components/ui';
 import { Radius, Spacing, Tabular, toneColors } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import type { AiInterviewerSetup, AnswerReview, Interview, InterviewReport } from '@/lib/ai-interviewer-api';
@@ -176,20 +176,20 @@ export function InterviewReportView({
   return (
     <>
       <Hero>
-        <Kicker color={onHero.secondary}>{interview.title}</Kicker>
+        <Kicker color={palette.tint}>{interview.title}</Kicker>
         <View
           accessible
           accessibilityLabel={`Overall band ${formatBand(report.overall)} out of 5. ${readiness.label}`}
           style={styles.overall}>
-          <Text style={[styles.overallBand, Tabular]}>
+          <Text style={[styles.overallBand, { color: palette.text }, Tabular]}>
             {formatBand(report.overall)}
-            <Text style={styles.overallOutOf}>/5</Text>
+            <Text style={[styles.overallOutOf, { color: palette.textSecondary }]}>/5</Text>
           </Text>
-          <Text style={styles.readiness}>{readiness.label}</Text>
+          <Text style={[styles.readiness, { color: palette.text }]}>{readiness.label}</Text>
         </View>
-        {readiness.line ? <Text style={styles.heroBody}>{readiness.line}</Text> : null}
-        {coverage ? <Text style={styles.heroNote}>{coverage}</Text> : null}
-        <Button variant="onHero" label="Run another" icon={{ ios: 'arrow.clockwise', android: 'refresh' }} onPress={onAgain} />
+        {readiness.line ? <Text style={[styles.heroBody, { color: palette.textSecondary }]}>{readiness.line}</Text> : null}
+        {coverage ? <Text style={[styles.heroNote, { color: palette.textSecondary }]}>{coverage}</Text> : null}
+        <Button label="Run another" icon={{ ios: 'arrow.clockwise', android: 'refresh' }} onPress={onAgain} />
       </Hero>
       <Note text="Bands 1 to 5 against what a strong answer to each question contains. Practice, not a prediction." />
       <Note text={tierNote(interview.tier)} />
@@ -326,29 +326,24 @@ const styles = StyleSheet.create({
     columnGap: Spacing.three,
   },
   overallBand: {
-    color: onHero.text,
     fontSize: 56,
     fontWeight: '800',
     letterSpacing: -1.5,
   },
   overallOutOf: {
-    color: onHero.secondary,
     fontSize: 22,
     fontWeight: '700',
     letterSpacing: 0,
   },
   readiness: {
-    color: onHero.text,
     fontSize: 18,
     fontWeight: '700',
   },
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },
   heroNote: {
-    color: onHero.secondary,
     fontSize: 13,
     lineHeight: 18,
   },

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LoadState } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
-import { Card, Hero, HeroStats, Kicker, onHero, Pill, Screen, Segmented, Title } from '@/components/ui';
+import { Card, Hero, HeroStats, Kicker, Pill, Screen, Segmented, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -52,8 +52,8 @@ export default function OaPrepScreen() {
       <Title eyebrow="Online assessment prep" title="OA prep" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>What the firms send</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>What the firms send</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           Pick your firm to see the test it sends, who builds it, and the drills that train it, in the order to play them.
         </Text>
         <HeroStats
@@ -207,7 +207,6 @@ function Games({ games }: { games: GameLink[] }) {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

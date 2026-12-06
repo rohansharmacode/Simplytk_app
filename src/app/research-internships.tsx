@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { DocHeading, openDocLink } from '@/components/doc-view';
 import { Text, TextInput } from '@/components/text';
-import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, onHero, Pill, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Pill, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -158,7 +158,7 @@ export default function ResearchInternshipsScreen() {
       <Title eyebrow="STEM research internships" title="Summer research studentships" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>Most close January to March</Kicker>
+        <Kicker color={palette.tint}>Most close January to March</Kicker>
         <HeroStats
           stats={[
             { value: String(rows.length), label: 'Schemes' },

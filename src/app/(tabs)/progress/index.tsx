@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { BadgeWall, CvScoreCard, QuestCard, ReadinessCard } from '@/components/progress-panels';
 import { StreakStrip } from '@/components/streak-strip';
 import { Text } from '@/components/text';
-import { Card, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title, useLargeText } from '@/components/ui';
+import { Card, Group, Hero, HeroStats, Kicker, Row, Screen, SectionHeader, Title, useLargeText } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -70,10 +70,10 @@ export default function ProgressScreen() {
       <Title eyebrow="You" title="Progress" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>Daily challenge</Kicker>
-        <Text style={[styles.heroBig, Tabular]}>
+        <Kicker color={palette.tint}>Daily challenge</Kicker>
+        <Text style={[styles.heroBig, { color: palette.text }, Tabular]}>
           {streak ? streak.current : '–'}
-          <Text style={styles.heroUnit}> day streak</Text>
+          <Text style={[styles.heroUnit, { color: palette.textSecondary }]}> day streak</Text>
         </Text>
         <HeroStats
           stats={[
@@ -246,13 +246,11 @@ export default function ProgressScreen() {
 
 const styles = StyleSheet.create({
   heroBig: {
-    color: onHero.text,
     fontSize: 40,
     fontWeight: '700',
     letterSpacing: -1.2,
   },
   heroUnit: {
-    color: onHero.secondary,
     fontSize: 17,
     fontWeight: '500',
     letterSpacing: 0,

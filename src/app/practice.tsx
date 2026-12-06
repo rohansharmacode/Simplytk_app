@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Bar } from '@/components/progress-panels';
 import { Text } from '@/components/text';
-import { Button, Card, Group, Hero, IconTile, Kicker, onHero, Row, Screen, Title, type Icon } from '@/components/ui';
+import { Button, Card, Group, Hero, IconTile, Kicker, Row, Screen, Title, type Icon } from '@/components/ui';
 import { Radius, Spacing, Tabular, type Tone } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
@@ -90,9 +90,9 @@ function Menu({ stats, onStart }: { stats: ReturnType<typeof getPracticeStats>; 
   return (
     <>
       <Hero>
-        <Kicker color={onHero.secondary}>Diagnostic</Kicker>
-        <Text style={styles.heroBody}>{TOPICS.length * 2} questions, every topic. Start here to see where you stand.</Text>
-        <Button variant="onHero" label="Start the diagnostic" onPress={() => onStart('diagnostic')} />
+        <Kicker color={palette.tint}>Diagnostic</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>{TOPICS.length * 2} questions, every topic. Start here to see where you stand.</Text>
+        <Button label="Start the diagnostic" onPress={() => onStart('diagnostic')} />
       </Hero>
 
       {hasStats ? (
@@ -267,7 +267,6 @@ function Results({ answers, onRestart }: { answers: PracticeAnswer[]; onRestart:
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

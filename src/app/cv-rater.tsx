@@ -8,7 +8,7 @@ import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { ScoreBoards, type ScoreBoardData } from '@/components/tools/cv-rater-board';
 import { CvProgressCard } from '@/components/tools/cv-rater-progress';
-import { Button, Card, Empty, Hero, Kicker, onHero, Pill, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Empty, Hero, Kicker, Pill, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular, toneColors } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -158,8 +158,8 @@ export default function CvRaterScreen() {
       {data ? (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>Marked like a recruiter would</Kicker>
-            <Text style={styles.heroBody}>
+            <Kicker color={palette.tint}>Marked like a recruiter would</Kicker>
+            <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
               Upload your CV and say what you’re applying for. You get a mark out of 100, recruiter checks, what’s
               working, what to fix first and stronger versions of your weakest bullets.
             </Text>
@@ -307,7 +307,6 @@ function LockerCard({
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

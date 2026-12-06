@@ -13,7 +13,6 @@ import {
   Group,
   Hero,
   Kicker,
-  onHero,
   Row,
   Screen,
   SectionHeader,
@@ -99,12 +98,12 @@ export default function InterviewPrepScreen() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Title eyebrow="AI tool" title="Firm Prep" subtitle="A firm's fit and behavioural questions, with your answers marked." />
       <Hero>
-        <Kicker color={onHero.secondary}>The rehearsal room</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>The rehearsal room</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           Pick the firm you applied to and practise the fit, behavioural and HireVue-style questions it asks. Each answer
           is marked out of 10 with what to fix.
         </Text>
-        <Button variant="onHero" label="Rehearse a timed round" onPress={() => openSitePath('/mock-interview', 'HireVue Prep')} />
+        <Button label="Rehearse a timed round" onPress={() => openSitePath('/mock-interview', 'HireVue Prep')} />
       </Hero>
 
       <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: '/interview-prep', title: 'Firm Prep' }} />
@@ -198,7 +197,6 @@ export default function InterviewPrepScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

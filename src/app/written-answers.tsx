@@ -10,7 +10,7 @@ import { AnswerActions, AnswerBox, LiveWarnings, TextAction } from '@/components
 import { QuestionFields, Step } from '@/components/tools/written-answers-question';
 import { DraftDisclaimer, ScoreResultView } from '@/components/tools/written-answers-result';
 import { RunSheet } from '@/components/tools/written-answers-run';
-import { Button, Card, Group, Hero, Kicker, onHero, Row, Screen, Segmented, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Group, Hero, Kicker, Row, Screen, Segmented, SectionHeader, Title } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -281,8 +281,8 @@ export default function WrittenAnswersScreen() {
       {data ? (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>Application form questions</Kicker>
-            <Text style={styles.heroBody}>
+            <Kicker color={palette.tint}>Application form questions</Kicker>
+            <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
               Score your answers to the questions on an application form, or draft one from your CV. Saved, so they are ready
               the day the form opens.
             </Text>
@@ -540,7 +540,6 @@ export default function WrittenAnswersScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

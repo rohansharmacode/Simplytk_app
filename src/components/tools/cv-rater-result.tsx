@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Note, Points } from '@/components/ai-tool';
 import { Text } from '@/components/text';
 import { CvRatingFeedbackCard } from '@/components/tools/cv-rater-feedback';
-import { Button, Card, Hero, Kicker, onHero, SectionHeader } from '@/components/ui';
+import { Button, Card, Hero, Kicker, SectionHeader } from '@/components/ui';
 import { Radius, Spacing, Tabular, type Tone, toneColors } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { tierNote } from '@/lib/ai-tools';
@@ -78,21 +78,21 @@ export function CvRatingView({
     <>
       <Note text={tierNote(rating.tier)} />
       <Hero>
-        <Kicker color={onHero.secondary}>{target || 'Your CV'}</Kicker>
-        <Text accessibilityLabel={`${rating.score} out of 100`} style={[styles.heroScore, Tabular]}>
+        <Kicker color={palette.tint}>{target || 'Your CV'}</Kicker>
+        <Text accessibilityLabel={`${rating.score} out of 100`} style={[styles.heroScore, { color: palette.text }, Tabular]}>
           {rating.score}
-          <Text style={styles.heroOutOf}>/100</Text>
+          <Text style={[styles.heroOutOf, { color: palette.textSecondary }]}>/100</Text>
         </Text>
-        {delta ? <Text style={[styles.heroLine, styles.strong]}>{delta.text}</Text> : null}
+        {delta ? <Text style={[styles.heroLine, { color: palette.textSecondary }, styles.strong]}>{delta.text}</Text> : null}
         {rating.earlierScale ? (
-          <Text style={styles.heroLine}>Rated on the earlier, easier scale, so it is off the leaderboard. Rate it again to rank.</Text>
+          <Text style={[styles.heroLine, { color: palette.textSecondary }]}>Rated on the earlier, easier scale, so it is off the leaderboard. Rate it again to rank.</Text>
         ) : (
           <>
-            <Text style={styles.heroLine}>{standingLine(rating)}</Text>
-            {rescored ? <Text style={[styles.heroLine, styles.heroSmall]}>{rescored}</Text> : null}
+            <Text style={[styles.heroLine, { color: palette.textSecondary }]}>{standingLine(rating)}</Text>
+            {rescored ? <Text style={[styles.heroLine, { color: palette.textSecondary }, styles.heroSmall]}>{rescored}</Text> : null}
             <View style={styles.heroAction}>
               <Button
-                variant="onHero"
+               
                 label="Share my score"
                 icon={{ ios: 'square.and.arrow.up', android: 'share' }}
                 onPress={() =>
@@ -273,19 +273,16 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   heroScore: {
-    color: onHero.text,
     fontSize: 64,
     fontWeight: '800',
     letterSpacing: -2,
   },
   heroOutOf: {
-    color: onHero.secondary,
     fontSize: 24,
     fontWeight: '700',
     letterSpacing: 0,
   },
   heroLine: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
     marginTop: Spacing.one,
