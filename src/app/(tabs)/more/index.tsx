@@ -58,6 +58,7 @@ const SECTIONS: Section[] = [
       { label: '1v1 challenge', href: '/duels', icon: { ios: 'person.2.wave.2', android: 'sports_kabaddi' } },
       { label: 'Online assessment prep', href: '/oa-prep', icon: { ios: 'puzzlepiece', android: 'extension' } },
       { label: 'Interview course', href: '/course', icon: { ios: 'list.bullet.rectangle', android: 'quiz' } },
+      { label: 'Academics', href: '/academics', icon: { ios: 'graduationcap', android: 'school' } },
     ],
   },
   {

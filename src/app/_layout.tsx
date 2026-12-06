@@ -134,6 +134,22 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          {/* Academics: the technicals path and the revision tools. */}
+          <Stack.Screen name="academics" options={{ title: '' }} />
+          <Stack.Screen name="learn/index" options={{ title: '' }} />
+          <Stack.Screen
+            name="learn/lesson/[lessonId]"
+            options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }}
+          />
+          <Stack.Screen
+            name="learn/review/[trackId]"
+            options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }}
+          />
+          <Stack.Screen name="flashcards/index" options={{ title: '' }} />
+          <Stack.Screen name="flashcards/[deckId]" options={{ title: '' }} />
+          <Stack.Screen name="a-level-computer-science-flashcards" options={{ title: '' }} />
+          <Stack.Screen name="periodic-table" options={{ title: '' }} />
+          <Stack.Screen name="physics-equations" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>
