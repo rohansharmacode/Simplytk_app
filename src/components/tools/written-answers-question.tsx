@@ -96,6 +96,7 @@ export function QuestionFields({
           </View>
           <View style={styles.limitUnit}>
             <Segmented<LimitUnit>
+              bleed={false}
               options={LIMIT_UNITS.map((unit) => [unit, unit === 'words' ? 'Words' : 'Characters'] as const)}
               value={state.limitUnit}
               onChange={(limitUnit) => onChange({ limitUnit })}

@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { BadgeWall, CvScoreCard, QuestCard, ReadinessCard } from '@/components/progress-panels';
 import { StreakStrip } from '@/components/streak-strip';
 import { Text } from '@/components/text';
-import { Card, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title, useLargeText } from '@/components/ui';
+import { Card, Group, Hero, HeroStats, Kicker, Row, Screen, SectionHeader, Title, useLargeText } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -25,7 +25,7 @@ function percent(part: number, whole: number) {
 }
 
 /**
- * The Progress tab, as on the website: the daily streak, the league, the leaderboards and
+ * The Progress tab, as on the website ("Where you are"): the daily streak, the league, the leaderboards and
  * the student's applications. The daily challenge and the boards open from here.
  */
 export default function ProgressScreen() {
@@ -67,14 +67,16 @@ export default function ProgressScreen() {
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
-      <Title eyebrow="You" title="Progress" />
+      <Title title="Progress" subtitle="Applications, drills, CV score and streak." />
 
       <Hero>
-        <Kicker color={onHero.secondary}>Daily challenge</Kicker>
-        <Text style={[styles.heroBig, Tabular]}>
+        <Kicker color={palette.tint}>Daily challenge</Kicker>
+        <Text style={[styles.heroBig, { color: palette.text }, Tabular]}>
           {streak ? streak.current : '–'}
-          <Text style={styles.heroUnit}> day streak</Text>
+          <Text style={[styles.heroUnit, { color: palette.textSecondary }]}> day streak</Text>
         </Text>
+        {/* The week sits in the streak's own card, as on the site's streak panel. */}
+        {streak ? <StreakStrip streak={streak} height={30} /> : null}
         <HeroStats
           stats={[
             { value: streak ? String(streak.best) : '–', label: 'Best streak' },
@@ -83,14 +85,6 @@ export default function ProgressScreen() {
           ]}
         />
       </Hero>
-
-      {streak ? (
-        <Card style={styles.card} onPress={() => router.push('/daily')}
-          accessibilityLabel={`This week, played ${streak.week.filter((d) => d.played).length} of 7 days`}>
-          <Kicker color={palette.tint}>This week</Kicker>
-          <StreakStrip streak={streak} />
-        </Card>
-      ) : null}
 
       {summary ? <ReadinessCard summary={summary} onPress={() => router.push('/rewards')} /> : null}
 
@@ -145,7 +139,7 @@ export default function ProgressScreen() {
           <Row
             key="league"
             icon={{ ios: 'trophy.fill', android: 'emoji_events' }}
-            tone="amber"
+            tone="blue"
             title={league ? `#${league.you.rank} in the ${TIER_LABELS[league.tier]} league` : 'Weekly league'}
             subtitle={league ? `${zoneLabel(league.you.zone, league.tier)} · ${timeLeft(league.endsAt, now)}` : 'Play the daily challenge to join'}
             chevron
@@ -172,7 +166,7 @@ export default function ProgressScreen() {
           <Row
             key="drills"
             icon={{ ios: 'stopwatch.fill', android: 'timer' }}
-            tone="green"
+            tone="blue"
             title="Online tests"
             subtitle="The tests firms set, on repeat"
             chevron
@@ -181,7 +175,7 @@ export default function ProgressScreen() {
           <Row
             key="duels"
             icon={{ ios: 'person.2.wave.2', android: 'sports_kabaddi' }}
-            tone="green"
+            tone="blue"
             title="1v1 challenge"
             subtitle="Same questions as a friend, head to head"
             chevron
@@ -205,7 +199,7 @@ export default function ProgressScreen() {
           <Row
             key="deadlines"
             icon={{ ios: 'calendar.badge.clock', android: 'event_upcoming' }}
-            tone="red"
+            tone="blue"
             title="Deadlines"
             subtitle="Every deadline, test and interview, most urgent first"
             chevron
@@ -223,7 +217,7 @@ export default function ProgressScreen() {
           <Row
             key="rewards"
             icon={{ ios: 'rosette', android: 'military_tech' }}
-            tone="amber"
+            tone="blue"
             title="Rewards"
             subtitle={summary ? `${summary.stage.label} · ${summary.readiness.score}/100` : 'From Cooked to Goat'}
             chevron
@@ -232,7 +226,7 @@ export default function ProgressScreen() {
           <Row
             key="practice"
             icon={{ ios: 'text.bubble', android: 'quiz' }}
-            tone="green"
+            tone="blue"
             title="Practice questions"
             subtitle="Finance technicals and brainteasers"
             chevron
@@ -246,13 +240,11 @@ export default function ProgressScreen() {
 
 const styles = StyleSheet.create({
   heroBig: {
-    color: onHero.text,
     fontSize: 40,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -1.2,
   },
   heroUnit: {
-    color: onHero.secondary,
     fontSize: 17,
     fontWeight: '500',
     letterSpacing: 0,
@@ -269,7 +261,7 @@ const styles = StyleSheet.create({
   },
   funnelValue: {
     fontSize: 26,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.6,
   },
   funnelLabel: {

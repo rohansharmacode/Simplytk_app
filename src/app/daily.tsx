@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { StreakStrip } from '@/components/streak-strip';
 import { Text } from '@/components/text';
-import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Loading, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Loading, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { formatDuration } from '@/lib/daily/answers';
@@ -54,23 +54,23 @@ export default function DailyScreen() {
 
       {loaded && !missing ? (
         <Hero>
-          <Kicker color={onHero.secondary}>{result ? 'Done for today' : 'Today’s set'}</Kicker>
+          <Kicker color={palette.tint}>{result ? 'Done for today' : 'Today’s set'}</Kicker>
           {result ? (
             <>
-              <Text style={[styles.heroScore, Tabular]}>
+              <Text style={[styles.heroScore, { color: palette.text }, Tabular]}>
                 {result.score}/{result.total}
-                <Text style={styles.heroBody}>{`  in ${formatDuration(result.durationMs)}`}</Text>
+                <Text style={[styles.heroBody, { color: palette.textSecondary }]}>{`  in ${formatDuration(result.durationMs)}`}</Text>
               </Text>
-              <Text style={styles.heroBody}>A new set lands at midnight.</Text>
-              <Button variant="onHero" label="Review my answers" onPress={() => router.push('/challenge')} />
+              <Text style={[styles.heroBody, { color: palette.textSecondary }]}>A new set lands at midnight.</Text>
+              <Button label="Review my answers" onPress={() => router.push('/challenge')} />
             </>
           ) : (
             <>
-              <Text style={styles.heroTitle}>{daily?.total ?? 20} questions</Text>
-              <Text style={styles.heroBody}>
+              <Text style={[styles.heroTitle, { color: palette.text }]}>{daily?.total ?? 20} questions</Text>
+              <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
                 The same set for everyone. Answer on the keypad; the clock runs until the last question.
               </Text>
-              <Button variant="onHero" label="Start today’s challenge" onPress={() => router.push('/challenge')} />
+              <Button label="Start today’s challenge" onPress={() => router.push('/challenge')} />
             </>
           )}
           {streak ? (
@@ -123,7 +123,6 @@ export default function DailyScreen() {
 
 const styles = StyleSheet.create({
   heroTitle: {
-    color: onHero.text,
     fontSize: 28,
     lineHeight: 33,
     fontWeight: '700',
@@ -131,14 +130,12 @@ const styles = StyleSheet.create({
     marginBottom: -Spacing.two,
   },
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
     fontWeight: '400',
     letterSpacing: 0,
   },
   heroScore: {
-    color: onHero.text,
     fontSize: 44,
     lineHeight: 50,
     fontWeight: '700',

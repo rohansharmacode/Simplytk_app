@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Bullets, Fact, Faqs, Heading, Para, PracticeModules, SiteLink, SourceLink } from '@/components/interviews';
 import { Text } from '@/components/text';
-import { Card, Hero, HeroStats, Kicker, onHero, Screen, Title } from '@/components/ui';
+import { Card, Hero, HeroStats, Kicker, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -43,8 +43,8 @@ export default function EfdsInterviewScreen() {
     <Screen>
       <Title eyebrow="Universities" title="EFDS practice" />
       <Hero>
-        <Kicker color={onHero.secondary}>Imperial Economics, Finance and Data Science</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>Imperial Economics, Finance and Data Science</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           {`${EFDS_PRACTICE_QUESTION_COUNT} original questions for Imperial's EFDS interview, each marked on your reasoning by the AI tutor.`}
         </Text>
         <HeroStats
@@ -127,7 +127,7 @@ export default function EfdsInterviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  heroBody: { color: onHero.secondary, fontSize: 15, lineHeight: 21 },
+  heroBody: { fontSize: 15, lineHeight: 21 },
   card: { gap: Spacing.three },
   small: { fontSize: 12, lineHeight: 17 },
 });

@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
   },
   postTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.2,
     lineHeight: 22,
   },

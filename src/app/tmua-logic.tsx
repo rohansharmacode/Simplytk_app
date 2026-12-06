@@ -363,7 +363,7 @@ function Lobby({
         />
         <View style={styles.gapSmall}>
           <Text style={[styles.label, { color: palette.text }]}>Extra time</Text>
-          <Segmented options={EXTRA_TIME_SEGMENTS} value={String(extra)} onChange={onExtra} />
+          <Segmented bleed={false} options={EXTRA_TIME_SEGMENTS} value={String(extra)} onChange={onExtra} />
           <Text style={[styles.note, { color: palette.textSecondary }]}>{`Clock: ${clockLabel(extra)}`}</Text>
         </View>
         <Text style={[styles.note, Tabular, { color: palette.textSecondary }]}>

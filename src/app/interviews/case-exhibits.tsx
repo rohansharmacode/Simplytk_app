@@ -93,6 +93,7 @@ export default function CaseExhibitsScreen() {
           </Text>
           <Kicker>Time per exhibit</Kicker>
           <Segmented
+            bleed={false}
             options={CASE_EXHIBIT_SECOND_CHOICES.map((n) => [String(n), n === CASE_EXHIBIT_SECONDS ? `${n}s · ranked` : `${n}s`] as const)}
             value={String(seconds)}
             onChange={(value) => setSeconds(Number(value))}

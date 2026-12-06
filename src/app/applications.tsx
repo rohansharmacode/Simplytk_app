@@ -6,7 +6,7 @@ import { LOAD_ERROR_BODY, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { FirmLogo } from '@/components/opening-card';
 import { StageSheet, useSheetHandoff } from '@/components/stage-sheet';
 import { Text } from '@/components/text';
-import { Button, Empty, Group, Hero, HeroStats, Kicker, Loading, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Empty, Group, Hero, HeroStats, Kicker, Loading, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { usePalette } from '@/hooks/use-palette';
 import { useLoad } from '@/hooks/use-load';
 import { describe, fetchApplications, removeApplication, setStage, type Application } from '@/lib/applications/queries';
@@ -101,8 +101,8 @@ export default function ApplicationsScreen() {
       <Title eyebrow="Applications" title={events ? 'Startups & events' : 'My applications'} />
 
       <Hero>
-        <Kicker color={onHero.secondary}>This cycle</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>This cycle</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           {events
             ? 'Accelerators, hackathons, insight days and events you’re applying to.'
             : 'Everything you’re applying to, in one place. It’s the same list as on simplytk.com.'}
@@ -208,7 +208,6 @@ export default function ApplicationsScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

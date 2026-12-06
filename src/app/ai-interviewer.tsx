@@ -10,7 +10,7 @@ import { Text } from '@/components/text';
 import { InterviewReportView } from '@/components/tools/ai-interviewer-report';
 import { InterviewRun, useReadAloud } from '@/components/tools/ai-interviewer-run';
 import { ChoiceTiles, CvChoiceField, FocusExamples, type CvChoice } from '@/components/tools/ai-interviewer-setup';
-import { Button, Card, Empty, Group, Hero, Kicker, Loading, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Empty, Group, Hero, Kicker, Loading, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -175,8 +175,8 @@ export default function AiInterviewerScreen() {
       {data && stage === 'setup' ? (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>A mock interview on anything</Kicker>
-            <Text style={styles.heroBody}>
+            <Kicker color={palette.tint}>A mock interview on anything</Kicker>
+            <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
               Tell it what the interview is for. It plans the questions, asks them one at a time, follows up and marks every
               answer.
             </Text>
@@ -350,7 +350,6 @@ export default function AiInterviewerScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

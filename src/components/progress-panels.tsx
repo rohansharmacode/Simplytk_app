@@ -194,12 +194,25 @@ export function CvScoreCard({ scores, onPress }: { scores: CvScore[]; onPress?: 
 }
 
 /** Numbers in a two-column grid of small cards: a label, the figure and an optional line. */
-export function StatTiles({ items }: { items: { label: string; value: string; sub?: string | null; tone?: 'good' | 'bad' }[] }) {
+/**
+ * Numbers in small flat cards, as the stat row on simplytk.com's tracker: a label, then the
+ * figure. `good` and `bad` colour the figure; `tint` is the site's highlighted card, a blue
+ * wash with the figure in blue. Two to a row by default, or three.
+ */
+export function StatTiles({
+  items,
+  columns = 2,
+}: {
+  items: { label: string; value: string; sub?: string | null; tone?: 'good' | 'bad' | 'tint' }[];
+  columns?: 2 | 3;
+}) {
   const palette = usePalette();
   return (
     <View style={styles.tiles}>
       {items.map((item) => (
-        <Card key={item.label} style={styles.tile}>
+        <Card
+          key={item.label}
+          style={[columns === 3 ? styles.tileThird : styles.tile, item.tone === 'tint' && { backgroundColor: palette.tintSoft }]}>
           <Text style={[styles.tileLabel, { color: palette.textSecondary }]} numberOfLines={2}>
             {item.label}
           </Text>
@@ -207,7 +220,16 @@ export function StatTiles({ items }: { items: { label: string; value: string; su
             style={[
               styles.tileValue,
               Tabular,
-              { color: item.tone === 'good' ? palette.success : item.tone === 'bad' ? palette.danger : palette.text },
+              {
+                color:
+                  item.tone === 'good'
+                    ? palette.success
+                    : item.tone === 'bad'
+                      ? palette.danger
+                      : item.tone === 'tint'
+                        ? palette.tint
+                        : palette.text,
+              },
             ]}
             numberOfLines={1}
             adjustsFontSizeToFit>
@@ -231,13 +253,18 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: 4,
   },
+  tileThird: {
+    width: '30%',
+    flexGrow: 1,
+    gap: 4,
+  },
   tileLabel: {
     fontSize: 13,
     fontWeight: '500',
   },
   tileValue: {
     fontSize: 26,
-    fontWeight: '700',
+    fontWeight: '600',
     letterSpacing: -0.6,
   },
   card: {

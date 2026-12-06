@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Bar } from '@/components/progress-panels';
 import { Text } from '@/components/text';
-import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Pill, Screen, Title } from '@/components/ui';
+import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, Pill, Screen, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -104,7 +104,7 @@ export default function MyStatsScreen() {
       ) : (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>{`Season ${current}`}</Kicker>
+            <Kicker color={palette.tint}>{`Season ${current}`}</Kicker>
             <HeroStats
               stats={[
                 { value: String(totals.applications), label: 'Applications' },
@@ -120,7 +120,7 @@ export default function MyStatsScreen() {
               ]}
             />
             {avg ? (
-              <Text style={styles.heroNote}>
+              <Text style={[styles.heroNote, { color: palette.textSecondary }]}>
                 {`simplytk average per student, over ${avg.students} students: ${avg.applications} applications, ${avg.interviews} interviews, ${avg.offers} offers.`}
               </Text>
             ) : null}
@@ -292,7 +292,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   heroNote: {
-    color: onHero.secondary,
     fontSize: 13,
     lineHeight: 18,
   },

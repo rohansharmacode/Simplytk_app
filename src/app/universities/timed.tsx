@@ -17,7 +17,7 @@ import {
   SmallPrint,
   WorkedSolution,
 } from '@/components/universities';
-import { Button, Card, Chip, Hero, Kicker, onHero, Screen, Title } from '@/components/ui';
+import { Button, Card, Chip, Hero, Kicker, Screen, Title } from '@/components/ui';
 import { MonoFont, Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import {
@@ -380,10 +380,10 @@ function Review({ sitting, result, onAgain }: { sitting: Sitting; result: TimedS
       <Stack.Screen options={{ headerShown: true, gestureEnabled: true }} />
       <Title eyebrow={`${module.fullName} · ${ADMISSIONS_SET_LABELS[kind]}`} title="Your set" />
       <Hero>
-        <Kicker color={onHero.secondary}>Marked</Kicker>
-        <Text style={styles.heroScore}>{`${mark.correct} of ${mark.total} correct`}</Text>
-        <Text style={styles.heroLine}>{resultLine(result, minutes, mark)}</Text>
-        <Button variant="onHero" label="Sit another set" onPress={onAgain} />
+        <Kicker color={palette.tint}>Marked</Kicker>
+        <Text style={[styles.heroScore, { color: palette.text }]}>{`${mark.correct} of ${mark.total} correct`}</Text>
+        <Text style={[styles.heroLine, { color: palette.textSecondary }]}>{resultLine(result, minutes, mark)}</Text>
+        <Button label="Sit another set" onPress={onAgain} />
       </Hero>
       <Text style={[styles.body, { color: palette.textSecondary }]}>
         This is a count of marks on our questions, not a test score. UAT-UK converts raw marks to its 1.0 to 9.0 scale by a
@@ -620,14 +620,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   heroScore: {
-    color: onHero.text,
     fontSize: 32,
     lineHeight: 38,
     fontWeight: '700',
     letterSpacing: -0.8,
   },
   heroLine: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

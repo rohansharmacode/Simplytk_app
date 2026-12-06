@@ -112,12 +112,14 @@ export default function CaseMathsScreen() {
           </Text>
           <Kicker>Questions</Kicker>
           <Segmented
+            bleed={false}
             options={CASE_MATHS_QUESTION_CHOICES.map((n) => [String(n), n === CASE_MATHS_QUESTIONS ? `${n} · ranked` : String(n)] as const)}
             value={String(count)}
             onChange={(value) => setCount(Number(value))}
           />
           <Kicker>Time per question</Kicker>
           <Segmented
+            bleed={false}
             options={CASE_MATHS_SECOND_CHOICES.map((n) => [String(n), n === CASE_MATHS_SECONDS ? `${n}s · ranked` : `${n}s`] as const)}
             value={String(seconds)}
             onChange={(value) => setSeconds(Number(value))}

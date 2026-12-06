@@ -100,6 +100,7 @@ export function CvRatingFeedbackCard({ ratingId }: { ratingId: string }) {
         Your score stays as it is. Tanuj checks flagged ratings against the rubric.
       </Text>
       <Segmented
+        bleed={false}
         options={VERDICTS.map((option) => [option, labels[option]] as const)}
         value={verdict ?? ('' as FeedbackVerdict)}
         onChange={setVerdict}

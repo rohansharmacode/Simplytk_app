@@ -18,8 +18,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
+import { StatTiles } from '@/components/progress-panels';
 import { Text, TextInput } from '@/components/text';
-import { Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Segmented, Title } from '@/components/ui';
+import { Chip, Empty, Loading, Segmented, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hideSplash } from '@/lib/splash';
@@ -189,32 +190,23 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
 
   const header = (
     <View style={[styles.header, { paddingTop: topInset + Spacing.four }]}>
-      <Title eyebrow="Openings" title={startStage === 'preuni' ? 'Pre-uni tracker' : 'Tracker'} />
+      <Title title={startStage === 'preuni' ? 'Pre-uni tracker' : 'Tracker'} />
 
-      <Hero style={styles.hero}>
-        <View style={styles.heroHead}>
-          <Kicker color={onHero.secondary}>Your tracker</Kicker>
-          <Text style={styles.heroNote}>
-            {stage === 'preuni' ? `Pre-uni · ${REGION_LABELS[filters.region]}` : REGION_LABELS[filters.region]}
-          </Text>
-        </View>
-        <HeroStats
-          stats={[
-            {
-              value: stars.list ? String(starred.length) : '–',
-              label: 'Starred',
-            },
-            {
-              value: stars.list ? String(closingThisWeek) : '–',
-              label: 'Closing in 7d',
-            },
-            {
-              value: openings ? (openings.length >= PAGE_SIZE ? `${openings.length}+` : String(openings.length)) : '–',
-              label: 'Shown',
-            },
-          ]}
-        />
-      </Hero>
+      <StatTiles
+        columns={3}
+        items={[
+          { label: 'Starred', value: stars.list ? String(starred.length) : '–', tone: 'tint' },
+          {
+            label: 'Closing in 7 days',
+            value: stars.list ? String(closingThisWeek) : '–',
+            tone: closingThisWeek > 0 ? 'bad' : undefined,
+          },
+          {
+            label: 'Shown',
+            value: openings ? (openings.length >= PAGE_SIZE ? `${openings.length}+` : String(openings.length)) : '–',
+          },
+        ]}
+      />
 
       <View style={[styles.search, { backgroundColor: palette.raised }]}>
         <SymbolView
@@ -247,26 +239,17 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
 
       {view === 'all' ? (
         <View style={styles.filters}>
-          <ChipRow>
-            {REGIONS.map((region) => (
-              <Chip
-                key={region}
-                label={REGION_LABELS[region]}
-                selected={filters.region === region}
-                onPress={() => setFilters((f) => ({ ...f, region }))}
-              />
-            ))}
-          </ChipRow>
-          <ChipRow>
-            {(['uni', 'preuni'] as const).map((option) => (
-              <Chip
-                key={option}
-                label={STAGE_LABELS[option]}
-                selected={stage === option}
-                onPress={() => setFilters((f) => ({ ...f, stage: option, types: [] }))}
-              />
-            ))}
-          </ChipRow>
+          {/* Single-choice filters are the site's text tabs; the multi-choice types stay chips. */}
+          <Segmented
+            options={REGIONS.map((region) => [region, REGION_LABELS[region]] as const)}
+            value={filters.region}
+            onChange={(region) => setFilters((f) => ({ ...f, region }))}
+          />
+          <Segmented
+            options={(['uni', 'preuni'] as const).map((option) => [option, STAGE_LABELS[option]] as const)}
+            value={stage}
+            onChange={(option) => setFilters((f) => ({ ...f, stage: option, types: [] }))}
+          />
           <ChipRow>
             {typesFor(stage).map((type) => (
               <Chip
@@ -286,16 +269,11 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
               />
             </ChipRow>
           ) : null}
-          <ChipRow>
-            {DEADLINE_FILTERS.map((deadline) => (
-              <Chip
-                key={deadline}
-                label={DEADLINE_LABELS[deadline]}
-                selected={filters.deadline === deadline}
-                onPress={() => setFilters((f) => ({ ...f, deadline }))}
-              />
-            ))}
-          </ChipRow>
+          <Segmented
+            options={DEADLINE_FILTERS.map((deadline) => [deadline, DEADLINE_LABELS[deadline]] as const)}
+            value={filters.deadline}
+            onChange={(deadline) => setFilters((f) => ({ ...f, deadline }))}
+          />
           <Pressable
             accessibilityRole="button"
             hitSlop={8}
@@ -383,19 +361,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: Platform.OS === 'web' ? 112 : Spacing.six,
   },
-  hero: {
-    gap: Spacing.three,
-  },
-  heroHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  heroNote: {
-    color: onHero.secondary,
-    fontSize: 13,
-    fontWeight: '600',
-  },
   header: {
     gap: Spacing.four,
     paddingBottom: Spacing.four,
@@ -418,7 +383,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   filters: {
-    gap: Spacing.two,
+    gap: Spacing.one,
   },
   // The row is as tall as a chip's 44 pt touch area: Android drops touches outside a parent's
   // bounds, so a 34 pt row would clip the chips' hitSlop. The negative margin keeps the spacing.

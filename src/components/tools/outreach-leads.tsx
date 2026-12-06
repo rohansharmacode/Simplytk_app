@@ -4,7 +4,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { ComposeActions } from '@/components/tools/outreach-compose';
 import { ActionLink, ActionRow, EMAIL_INPUT, TextField } from '@/components/tools/outreach-field';
-import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, onHero, SectionHeader } from '@/components/ui';
+import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, SectionHeader } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { hapticCorrect } from '@/lib/haptics';
@@ -109,7 +109,7 @@ export function OutreachLeads({
   return (
     <>
       <Hero>
-        <Kicker color={onHero.secondary}>Your outreach</Kicker>
+        <Kicker color={palette.tint}>Your outreach</Kicker>
         <HeroStats
           stats={[
             { value: `${queue.stats.writtenTo}`, label: 'Written to' },

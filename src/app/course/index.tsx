@@ -6,7 +6,7 @@ import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { CourseDrillLink } from '@/components/tools/course-drill-link';
 import { courseModuleIcon } from '@/components/tools/course-icons';
-import { Card, Chip, Hero, HeroStats, IconTile, Kicker, onHero, Screen, SectionHeader, Title } from '@/components/ui';
+import { Card, Chip, Hero, HeroStats, IconTile, Kicker, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -41,8 +41,8 @@ export default function CourseScreen() {
       <Title eyebrow="Course" title="Interview Course" subtitle="Quant, finance and consulting, marked by an AI tutor." />
 
       <Hero>
-        <Kicker color={onHero.secondary}>Answer, get marked, try again</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>Answer, get marked, try again</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           Each module explains what interviewers test, then gives you real questions. The AI tutor marks your answer
           from 1 to 5 and nudges you without giving it away.
         </Text>
@@ -152,7 +152,6 @@ function ModuleTile({
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

@@ -5,7 +5,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { ToggleRow } from '@/components/community';
 import { LOAD_ERROR_BODY, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
-import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Loading, onHero, Row, Screen, Segmented, Title, type Icon } from '@/components/ui';
+import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Loading, Row, Screen, Segmented, Title, type Icon } from '@/components/ui';
 import { Spacing, type Tone } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -97,7 +97,7 @@ export default function DeadlinesScreen() {
 
       {rows.length > 0 ? (
         <Hero>
-          <Kicker color={onHero.secondary}>What’s due</Kicker>
+          <Kicker color={palette.tint}>What’s due</Kicker>
           <HeroStats
             stats={[
               { value: String(open.filter((item) => urgency(item.days) === 'red').length), label: 'In two days' },

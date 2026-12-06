@@ -17,6 +17,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import Reanimated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardRoom } from '@/components/keyboard-room';
@@ -26,10 +27,11 @@ import { cardShadow, Press, Radius, Spacing, Tabular, toneColors, type Tone } fr
 import { usePalette, useScheme } from '@/hooks/use-palette';
 
 /**
- * The pieces every native screen is built from, in the style of Apple's own apps and the
- * Orbit app: iOS large titles with round Liquid Glass buttons, white cards with a soft
- * shadow, a blue hero card, coloured icon tiles and tinted action pills. Numbers are
- * tabular so counters don't jitter.
+ * The pieces every native screen is built from: Apple's navigation (native tabs, large titles,
+ * round Liquid Glass buttons) around simplytk.com's own look, so the app and the site read as
+ * one product. Flat white cards with the site's 14 pt corner and no outline or shadow, buttons
+ * with its 10 pt corner, text tabs with a blue line, labels as plain coloured text, and one
+ * blue (the logo's) that means "act here". Numbers are tabular so counters don't jitter.
  */
 
 export type Icon = { ios: SFSymbol; android: AndroidSymbol };
@@ -185,7 +187,11 @@ function TopBar({
   );
 }
 
-/** A small uppercase label: the date over a title, or a label on a card. */
+/**
+ * A short label over a figure or a group of things, as the site's `type-label` and
+ * `type-eyebrow`: sentence case, medium weight, secondary grey by default or blue for an
+ * eyebrow. The site dropped small caps, so this did too.
+ */
 export function Kicker({ children, color }: { children: ReactNode; color?: string }) {
   const palette = usePalette();
   return <Text style={[styles.kicker, { color: color ?? palette.textSecondary }]}>{children}</Text>;
@@ -303,7 +309,10 @@ export function GlassButton({ icon, label, onPress }: { icon: Icon; label: strin
   );
 }
 
-/** Colours for text on the blue hero card. `secondary` is 92% white, which keeps 4.5:1 across the gradient and its glow. */
+/**
+ * Colours for text on the blue hero card (`<Hero blue>`). `secondary` is 92% white, which keeps
+ * 4.5:1 across the gradient and its glow. A plain hero is a card: use the palette there.
+ */
 export const onHero = {
   text: '#FFFFFF',
   secondary: 'rgba(255,255,255,0.92)',
@@ -311,34 +320,62 @@ export const onHero = {
   fill: 'rgba(255,255,255,0.12)',
 };
 
-/** The blue card at the top of a tab, in the logo's colour. */
-export function Hero({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+/** Whether the pieces inside a Hero sit on the blue card or on the plain one. */
+const HeroBlueContext = createContext(false);
+
+/**
+ * The card at the top of a screen. By default it is simplytk.com's "next step" card: a plain
+ * card with a wash of blue in its top corner that fades out by the middle, the page's own text
+ * colours on it. `blue` is the solid card in the logo's colour, kept for one place in the app
+ * (Home's daily challenge) so it still means something; every other screen uses the plain one.
+ */
+export function Hero({ children, style, blue }: { children: ReactNode; style?: StyleProp<ViewStyle>; blue?: boolean }) {
   const palette = usePalette();
+  if (blue) {
+    return (
+      <HeroBlueContext.Provider value>
+        <LinearGradient
+          colors={[palette.heroFrom, palette.heroTo]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.hero, style]}>
+          <View pointerEvents="none" style={styles.heroGlow} />
+          {children}
+        </LinearGradient>
+      </HeroBlueContext.Provider>
+    );
+  }
   return (
-    <LinearGradient
-      colors={[palette.heroFrom, palette.heroTo]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[styles.hero, style]}>
-      <View pointerEvents="none" style={styles.heroGlow} />
+    <View style={[styles.hero, { backgroundColor: palette.surface }, style]}>
+      <LinearGradient
+        pointerEvents="none"
+        colors={[palette.heroWash, palette.heroWashEnd]}
+        locations={[0, 0.55]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
       {children}
-    </LinearGradient>
+    </View>
   );
 }
 
 /** A row of numbers along the bottom of the hero card. */
 export function HeroStats({ stats }: { stats: { value: string; label: string; color?: string }[] }) {
+  const palette = usePalette();
+  const blue = useContext(HeroBlueContext);
   // At a large text size the columns can't hold their labels, so each number takes a line of
   // its own with its label beside it, wrapping if it must.
   const large = useLargeText();
+  const ink = blue ? onHero.text : palette.text;
+  const label = blue ? onHero.secondary : palette.textSecondary;
   return (
-    <View style={[styles.heroStats, large && styles.heroStatsStacked, { borderTopColor: onHero.line }]}>
+    // The site separates by space, not rules: only the blue card keeps its faint line.
+    <View style={[styles.heroStats, blue && [styles.heroStatsRule, { borderTopColor: onHero.line }], large && styles.heroStatsStacked]}>
       {stats.map((stat) => (
         <View key={stat.label} style={large ? styles.heroStatStacked : styles.heroStat}>
-          <Text style={[styles.heroStatValue, Tabular, { color: stat.color ?? onHero.text }]}>{stat.value}</Text>
-          <Text
-            style={[styles.heroStatLabel, large && styles.stackedLabel, { color: onHero.secondary }]}
-            numberOfLines={large ? undefined : 1}>
+          <Text style={[styles.heroStatValue, Tabular, { color: stat.color ?? ink }]}>{stat.value}</Text>
+          <Text style={[styles.heroStatLabel, large && styles.stackedLabel, { color: label }]} numberOfLines={large ? undefined : 1}>
             {stat.label}
           </Text>
         </View>
@@ -430,13 +467,11 @@ export function Card({
   actions?: CardAction[];
 }) {
   const palette = usePalette();
-  const base = [
-    styles.card,
-    { backgroundColor: palette.surface, borderColor: palette.hair },
-    cardShadow(palette.shadow),
-    style,
-  ];
+  // The site's card: its own fill on the page, no outline and no shadow.
+  const base = [styles.card, { backgroundColor: palette.surface }, style];
   if (!onPress) return <View style={base}>{children}</View>;
+  // A phone has no hover, so a card you can tap also gets the site's 1 px border-border edge,
+  // the one its standalone tappable cards wear, to show where the target ends.
   return (
     <PressableScale
       accessibilityRole="button"
@@ -445,26 +480,24 @@ export function Card({
       onAccessibilityAction={(event) => actions?.find((action) => action.name === event.nativeEvent.actionName)?.onPress()}
       onPress={onPress}
       scaleTo={Press.cardScale}
-      style={base}>
+      style={[base, styles.cardEdge, { borderColor: palette.hair }]}>
       {children}
     </PressableScale>
   );
 }
 
-/** An inset grouped list, like Settings: rows in one card with hairlines between them. */
+/**
+ * An inset grouped list, like Settings, on the site's flat card: rows in one card with a hairline
+ * between them, inset past the icon tile so the tiles read as one column.
+ */
 export function Group({ children }: { children: ReactNode[] }) {
   const palette = usePalette();
   const rows = children.filter(Boolean);
   return (
-    <View
-      style={[
-        styles.group,
-        { backgroundColor: palette.surface, borderColor: palette.hair },
-        cardShadow(palette.shadow),
-      ]}>
+    <View style={[styles.group, { backgroundColor: palette.surface }]}>
       {rows.map((row, index) => (
         <Fragment key={index}>
-          {index > 0 ? <View style={[styles.separator, { backgroundColor: palette.hair }]} /> : null}
+          {index > 0 ? <View style={[styles.separator, { backgroundColor: palette.border }]} /> : null}
           {row}
         </Fragment>
       ))}
@@ -550,7 +583,10 @@ export function Row({
   );
 }
 
-/** A tinted action pill: "Apply", "Play", "Prepare". */
+/**
+ * A row's action or status, as the site's `Badge`: plain text in its colour, never in a pill or
+ * a box. "Apply", "Play" in blue; "2 days left" in amber or red. A pressable one dims like a link.
+ */
 export function Pill({ label, tone = 'blue', onPress }: { label: string; tone?: Tone; onPress?: () => void }) {
   const palette = usePalette();
   const colors = toneColors(palette, tone);
@@ -560,8 +596,9 @@ export function Pill({ label, tone = 'blue', onPress }: { label: string; tone?: 
       disabled={!onPress}
       onPress={onPress}
       hitSlop={6}
-      scaleTo={onPress ? Press.scale : 1}
-      style={[styles.pill, { backgroundColor: colors.bg }]}>
+      scaleTo={1}
+      opacityTo={onPress ? Press.dim : 1}
+      style={styles.pill}>
       <Text style={[styles.pillLabel, { color: colors.fg }]} numberOfLines={1}>
         {label}
       </Text>
@@ -579,14 +616,17 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
-  /** `onHero` is the white button on the blue hero card. */
+  /**
+   * `primary` is the site's filled blue button, one per screen. `secondary` is its outline
+   * button for a second action. `onHero` is the white button on the blue hero card.
+   */
   variant?: 'primary' | 'secondary' | 'onHero';
   disabled?: boolean;
   busy?: boolean;
   icon?: Icon;
 }) {
   const palette = usePalette();
-  const color = variant === 'primary' ? palette.onTint : variant === 'onHero' ? '#2B54E8' : palette.tint;
+  const color = variant === 'primary' ? palette.onTint : variant === 'onHero' ? '#2B54E8' : palette.text;
   return (
     <PressableScale
       accessibilityRole="button"
@@ -596,7 +636,7 @@ export function Button({
       style={[
         styles.button,
         variant === 'primary' && { backgroundColor: palette.tint },
-        variant === 'secondary' && { backgroundColor: palette.tintSoft },
+        variant === 'secondary' && { borderWidth: 1, borderColor: palette.border },
         variant === 'onHero' && { backgroundColor: '#FFFFFF' },
         (disabled || busy) && { opacity: 0.5 },
       ]}>
@@ -612,7 +652,7 @@ export function Button({
   );
 }
 
-/** A filter pill: grey when off, filled blue when on. */
+/** A filter: a flat card-coloured box when off, filled blue when on, with the site's button corner. */
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const palette = usePalette();
   return (
@@ -625,35 +665,60 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       hitSlop={{ top: 5, bottom: 5 }}
       style={[
         styles.chip,
-        selected
-          ? { backgroundColor: palette.tint }
-          : [
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.hair,
-                borderWidth: 1,
-              },
-              cardShadow(palette.shadow),
-            ],
+        { backgroundColor: selected ? palette.tint : palette.surface },
       ]}>
       <Text style={[styles.chipLabel, { color: selected ? palette.onTint : palette.text }]}>{label}</Text>
     </PressableScale>
   );
 }
 
-/** The iOS segmented control: a grey track with the chosen option raised in white. */
+/**
+ * The one switch for views, periods and single-choice filters, as the site's `TextTabs`: text
+ * choices, the chosen one in the text colour and a heavier weight with a blue line under it.
+ * The line slides to a new choice in 200 ms, ease-out, on the UI thread (Reduce Motion jumps),
+ * and the change ticks. Two or three short choices share the width equally; a longer row
+ * scrolls sideways, with a fade at the trailing edge while more choices are off screen.
+ * `bleed` (on by default, for the screen column) lets a scrolling row run to the screen's
+ * edges; pass `bleed={false}` inside a card, a sheet or any narrower container.
+ */
 export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  bleed = true,
 }: {
   options: readonly (readonly [T, string])[];
   value: T;
   onChange: (value: T) => void;
+  bleed?: boolean;
 }) {
   const palette = usePalette();
-  return (
-    <View accessibilityRole="tablist" style={[styles.segmented, { backgroundColor: palette.raised }]}>
+  const fill = segmentsFit(options);
+  const [layouts, setLayouts] = useState<Partial<Record<T, { x: number; width: number }>>>({});
+  const [overflow, setOverflow] = useState({ view: 0, content: 0, x: 0 });
+  const lineX = useSharedValue(0);
+  const lineWidth = useSharedValue(0);
+  const target = layouts[value];
+  const targetX = target?.x;
+  const targetWidth = target?.width;
+  useEffect(() => {
+    if (targetX == null || targetWidth == null) return;
+    // The first placement doesn't slide in from nowhere.
+    if (lineWidth.get() === 0) {
+      lineX.set(targetX);
+      lineWidth.set(targetWidth);
+      return;
+    }
+    lineX.set(withTiming(targetX, TAB_SLIDE));
+    lineWidth.set(withTiming(targetWidth, TAB_SLIDE));
+  }, [targetX, targetWidth, lineX, lineWidth]);
+  // A 100 pt bar moved and stretched with transforms, so the slide never touches layout.
+  const line = useAnimatedStyle(() => ({
+    opacity: lineWidth.get() > 0 ? 1 : 0,
+    transform: [{ translateX: lineX.get() + lineWidth.get() / 2 - 50 }, { scaleX: lineWidth.get() / 100 }],
+  }));
+  const row = (
+    <View accessibilityRole="tablist" style={[styles.tabsRow, fill && styles.tabsRowFill]}>
       {options.map(([option, label]) => {
         const selected = option === value;
         return (
@@ -661,8 +726,14 @@ export function Segmented<T extends string>({
             key={option}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
-            // The chosen segment does nothing on a tap, so it gives no feedback; the others
-            // dim like a native segment and tick as the selection moves.
+            onLayout={(event) => {
+              const { x, width } = event.nativeEvent.layout;
+              setLayouts((current) =>
+                current[option]?.x === x && current[option]?.width === width ? current : { ...current, [option]: { x, width } },
+              );
+            }}
+            // The chosen tab does nothing on a tap, so it gives no feedback; the others dim
+            // like a link and tick as the selection moves.
             onPress={() => {
               if (selected) return;
               hapticSelection();
@@ -670,18 +741,67 @@ export function Segmented<T extends string>({
             }}
             scaleTo={1}
             opacityTo={selected ? 1 : Press.dim}
-            style={[styles.segment, selected && [{ backgroundColor: palette.surface }, cardShadow(palette.shadow)]]}>
+            style={[styles.tab, fill && styles.tabFill]}>
             <Text
               numberOfLines={1}
-              style={[styles.segmentLabel, { color: selected ? palette.text : palette.textSecondary }]}>
+              style={[
+                styles.tabLabel,
+                fill && styles.tabLabelFill,
+                selected && styles.tabLabelSelected,
+                { color: selected ? palette.text : palette.textSecondary },
+              ]}>
               {label}
             </Text>
           </PressableScale>
         );
       })}
+      <Reanimated.View pointerEvents="none" style={[styles.tabLine, { backgroundColor: palette.tint }, line]} />
+    </View>
+  );
+  if (fill) return <View style={styles.tabsFill}>{row}</View>;
+  // The fade blends into whatever the row sits on: the screen in the column, a card's fill inside one.
+  const fadeColor = bleed ? palette.background : palette.surface;
+  const more = overflow.content - (overflow.x + overflow.view) > 1;
+  return (
+    <View style={[styles.tabsScroll, bleed && styles.tabsBleed]}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={bleed && styles.tabsBleedContent}
+        scrollEventThrottle={32}
+        onLayout={(event) => {
+          const view = event.nativeEvent.layout.width;
+          setOverflow((current) => (current.view === view ? current : { ...current, view }));
+        }}
+        onContentSizeChange={(content) => setOverflow((current) => (current.content === content ? current : { ...current, content }))}
+        onScroll={(event) => {
+          const x = event.nativeEvent.contentOffset.x;
+          // Only a change in whether more is off screen re-renders.
+          setOverflow((current) =>
+            current.content - (current.x + current.view) > 1 === current.content - (x + current.view) > 1 ? current : { ...current, x },
+          );
+        }}>
+        {row}
+      </ScrollView>
+      {more ? (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[`${fadeColor}00`, fadeColor]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={styles.tabsFade}
+        />
+      ) : null}
     </View>
   );
 }
+
+/** Two or three short choices share the row equally; anything longer scrolls. */
+function segmentsFit(options: readonly (readonly [string, string])[]) {
+  return options.length <= 3 && options.reduce((sum, [, label]) => sum + label.length, 0) <= 32;
+}
+
+const TAB_SLIDE = { duration: 200, easing: Easing.out(Easing.cubic), reduceMotion: ReduceMotion.System };
 
 /** A big number with a small caption, e.g. the streak. */
 export function Stat({ value, label, color }: { value: string; label: string; color?: string }) {
@@ -762,10 +882,14 @@ export function Wordmark({ size = 22 }: { size?: number }) {
   );
 }
 
-/** A rounded square with a symbol on a soft tint of its colour. */
+/**
+ * A round tile with a line icon on a soft tint of its colour, as the site draws its Lucide icons
+ * (`rounded-xl bg-primary/10`). iOS takes the outline form of a `.fill` symbol to match.
+ */
 export function IconTile({ icon, tone = 'blue', size = 36 }: { icon: Icon; tone?: Tone; size?: number }) {
   const palette = usePalette();
   const colors = toneColors(palette, tone);
+  const line = { ...icon, ios: outline(icon.ios) };
   return (
     <View
       style={[
@@ -773,13 +897,18 @@ export function IconTile({ icon, tone = 'blue', size = 36 }: { icon: Icon; tone?
         {
           width: size,
           height: size,
-          borderRadius: size * 0.3,
+          borderRadius: size * 0.45,
           backgroundColor: colors.bg,
         },
       ]}>
-      <SymbolView name={{ ...icon, web: icon.android }} tintColor={colors.fg} size={size * 0.5} />
+      <SymbolView name={{ ...line, web: icon.android }} tintColor={colors.fg} size={size * 0.5} />
     </View>
   );
+}
+
+/** The line form of a filled SF Symbol (`flame.fill` to `flame`); every one the app uses has one. */
+function outline(name: SFSymbol): SFSymbol {
+  return (name.endsWith('.fill') ? name.slice(0, -'.fill'.length) : name) as SFSymbol;
 }
 
 const styles = StyleSheet.create({
@@ -824,10 +953,9 @@ const styles = StyleSheet.create({
     gap: Spacing.five,
   },
   kicker: {
-    fontSize: 12,
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
-    fontWeight: '600',
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '500',
   },
   titleRow: {
     flexDirection: 'row',
@@ -845,9 +973,9 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 32,
-    lineHeight: 38,
-    fontWeight: '700',
-    letterSpacing: -0.8,
+    lineHeight: 36,
+    fontWeight: '600',
+    letterSpacing: -1.1,
   },
   subtitle: {
     fontSize: 15,
@@ -865,8 +993,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   hero: {
-    borderRadius: 24,
-    padding: Spacing.four,
+    borderRadius: Radius.card,
+    padding: Spacing.five,
     gap: Spacing.four,
     overflow: 'hidden',
   },
@@ -882,7 +1010,10 @@ const styles = StyleSheet.create({
   heroStats: {
     flexDirection: 'row',
     gap: Spacing.three,
-    borderTopWidth: 1,
+    paddingTop: Spacing.one,
+  },
+  heroStatsRule: {
+    borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: Spacing.three,
   },
   heroStat: {
@@ -893,11 +1024,12 @@ const styles = StyleSheet.create({
   heroStatValue: {
     fontSize: 22,
     lineHeight: 28,
-    fontWeight: '700',
-    letterSpacing: -0.5,
+    fontWeight: '600',
+    letterSpacing: -0.6,
   },
   heroStatLabel: {
     fontSize: 12,
+    fontWeight: '500',
   },
   heroStatsStacked: {
     flexDirection: 'column',
@@ -926,8 +1058,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sectionTitle: {
-    fontSize: 22,
-    fontWeight: '700',
+    fontSize: 20,
+    fontWeight: '600',
     letterSpacing: -0.5,
     flexShrink: 1,
   },
@@ -960,17 +1092,18 @@ const styles = StyleSheet.create({
   },
   card: {
     borderRadius: Radius.card,
-    borderWidth: 1,
     padding: Spacing.four,
     gap: Spacing.three,
   },
+  cardEdge: {
+    borderWidth: 1,
+  },
   group: {
     borderRadius: Radius.card,
-    borderWidth: 1,
     overflow: 'hidden',
   },
   separator: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     marginLeft: Spacing.four + 36 + Spacing.three,
   },
   row: {
@@ -987,7 +1120,7 @@ const styles = StyleSheet.create({
   },
   rowTitle: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '500',
     letterSpacing: -0.2,
   },
   rowSubtitle: {
@@ -1002,8 +1135,6 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   pill: {
-    borderRadius: Radius.pill,
-    paddingHorizontal: 14,
     minHeight: 32,
     justifyContent: 'center',
   },
@@ -1012,8 +1143,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   button: {
-    minHeight: 50,
-    borderRadius: Radius.pill,
+    minHeight: 48,
+    borderRadius: Radius.button,
     paddingHorizontal: Spacing.five,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1022,11 +1153,11 @@ const styles = StyleSheet.create({
   },
   buttonLabel: {
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   chip: {
     minHeight: 34,
-    borderRadius: Radius.pill,
+    borderRadius: Radius.button,
     paddingHorizontal: 14,
     justifyContent: 'center',
   },
@@ -1034,31 +1165,67 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '500',
   },
-  segmented: {
+  tabsScroll: {
+    flexGrow: 0,
+  },
+  // Runs the scrolling row out to the screen's edges, its first tab still on the column's edge.
+  tabsBleed: {
+    marginHorizontal: -Spacing.four,
+  },
+  tabsBleedContent: {
+    paddingHorizontal: Spacing.four,
+  },
+  tabsFade: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    width: 32,
+  },
+  tabsFill: {
+    alignSelf: 'stretch',
+  },
+  tabsRow: {
     flexDirection: 'row',
-    borderRadius: 12,
-    padding: 3,
+    gap: Spacing.five,
   },
-  segment: {
-    flex: 1,
-    // With the track's 3 pt padding the control is 44 pt tall, the minimum tap target.
-    minHeight: 38,
-    borderRadius: 9,
-    alignItems: 'center',
+  tabsRowFill: {
+    gap: Spacing.three,
+  },
+  // 44 pt tall: the minimum tap target, with the line along its bottom edge.
+  tab: {
+    minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: Spacing.two,
   },
-  segmentLabel: {
-    fontSize: 14,
+  tabFill: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  tabLabel: {
+    fontSize: 15,
+    fontWeight: '500',
+  },
+  tabLabelFill: {
+    textAlign: 'center',
+  },
+  tabLabelSelected: {
     fontWeight: '600',
+  },
+  tabLine: {
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
+    width: 100,
+    height: 2,
+    borderRadius: 1,
   },
   stat: {
     gap: 2,
   },
   statValue: {
-    fontSize: 28,
-    lineHeight: 34,
-    fontWeight: '700',
+    fontSize: 26,
+    lineHeight: 32,
+    fontWeight: '600',
     letterSpacing: -0.8,
   },
   statLabel: {

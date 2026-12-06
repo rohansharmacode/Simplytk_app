@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Bullets, Fact, Faqs, Heading, Para, PracticeModules, SiteLink, SourceLink } from '@/components/interviews';
 import { Text } from '@/components/text';
-import { Card, Hero, HeroStats, Kicker, onHero, Screen, Segmented, Title } from '@/components/ui';
+import { Card, Hero, HeroStats, Kicker, Screen, Segmented, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -47,8 +47,8 @@ export default function EngineeringInterviewScreen() {
     <Screen>
       <Title eyebrow="Universities" title="Engineering practice" />
       <Hero>
-        <Kicker color={onHero.secondary}>Imperial EEE, Aeronautics and Mechanical</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>Imperial EEE, Aeronautics and Mechanical</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           {`${ENGINEERING_PRACTICE_QUESTION_COUNT} original questions, marked on reasoning and numbers by the AI tutor.`}
         </Text>
         <HeroStats
@@ -135,7 +135,7 @@ function SiteLinkToModule({ id, title }: { id: string; title: string }) {
 }
 
 const styles = StyleSheet.create({
-  heroBody: { color: onHero.secondary, fontSize: 15, lineHeight: 21 },
+  heroBody: { fontSize: 15, lineHeight: 21 },
   card: { gap: Spacing.three },
   small: { fontSize: 12, lineHeight: 17 },
   moduleLink: { fontSize: 15, fontWeight: '600', paddingVertical: 6 },

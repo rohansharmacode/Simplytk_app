@@ -9,7 +9,7 @@ import { LoadState } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
 import { FeedbackView } from '@/components/tools/answer-card';
 import { ClockBar, DeliveryCard, MockHistory, MockSummaryView } from '@/components/tools/mock-interview-parts';
-import { Button, Card, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Group, Hero, HeroStats, Kicker, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
@@ -253,8 +253,8 @@ export default function MockInterviewScreen() {
       {data && stage === 'setup' ? (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>A timed round, rehearsed</Kicker>
-            <Text style={styles.heroBody}>
+            <Kicker color={palette.tint}>A timed round, rehearsed</Kicker>
+            <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
               A countdown to think, a hard cap to answer, one follow-up, then a mark out of 10. Type, or tap the
               keyboard’s mic and speak.
             </Text>
@@ -468,7 +468,6 @@ export default function MockInterviewScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

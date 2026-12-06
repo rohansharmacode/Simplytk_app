@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { type AndroidSymbol, type SFSymbol } from 'expo-symbols';
+import { SymbolView, type AndroidSymbol, type SFSymbol } from 'expo-symbols';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
-import { Group, Hero, onHero, Row, Screen, Title, Wordmark } from '@/components/ui';
+import { Card, Group, Kicker, Row, Screen, Title, Wordmark } from '@/components/ui';
 import { Spacing, type Tone } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
 import { openOutside, shareLink } from '@/lib/open';
@@ -77,7 +77,7 @@ const SECTIONS: Section[] = [
   },
   {
     title: 'Practice',
-    tone: 'green',
+    tone: 'blue',
     items: [
       { label: 'Drills', onPress: () => router.push('/drills'), icon: { ios: 'stopwatch', android: 'timer' } },
       { label: '1v1 challenge', href: '/duels', icon: { ios: 'person.2.wave.2', android: 'sports_kabaddi' } },
@@ -102,7 +102,7 @@ const SECTIONS: Section[] = [
   },
   {
     title: 'Mentoring and guides',
-    tone: 'amber',
+    tone: 'blue',
     items: [
       { label: '1:1 mentoring', path: '/', icon: { ios: 'person.2', android: 'group' } },
       {
@@ -117,7 +117,7 @@ const SECTIONS: Section[] = [
   },
   {
     title: 'Health and self-improvement',
-    tone: 'green',
+    tone: 'blue',
     items: [
       { label: 'Health & Fitness', href: '/health-fitness', icon: { ios: 'figure.run', android: 'directions_run' } },
       { label: 'Self-improvement', href: '/self-improvement', icon: { ios: 'sparkles', android: 'auto_awesome' } },
@@ -193,30 +193,39 @@ export default function MoreScreen() {
 
   return (
     <Screen>
-      <Title eyebrow="simplytk" title="More" />
+      <Title title="More" />
 
-      <Hero style={styles.profile}>
+      <Card style={styles.profile} onPress={() => router.push('/account')} accessibilityLabel={`${name}, account settings`}>
         <View style={styles.profileRow}>
-          <View style={[styles.avatar, { borderColor: onHero.line }]}>
-            <Text style={styles.avatarText}>{initials}</Text>
+          <View style={[styles.avatar, { backgroundColor: palette.tintSoft }]}>
+            <Text style={[styles.avatarText, { color: palette.tint }]}>{initials}</Text>
           </View>
           <View style={styles.profileText}>
-            <Text style={styles.profileName} numberOfLines={1}>
+            <Text style={[styles.profileName, { color: palette.text }]} numberOfLines={1}>
               {name}
             </Text>
             {contact ? (
-              <Text style={styles.profileContact} numberOfLines={1}>
+              <Text style={[styles.profileContact, { color: palette.textSecondary }]} numberOfLines={1}>
                 {contact}
               </Text>
             ) : null}
           </View>
+          <SymbolView
+            name={{ ios: 'chevron.right', android: 'chevron_right', web: 'chevron_right' }}
+            tintColor={palette.faint}
+            size={13}
+          />
         </View>
-        <Text style={styles.profileNote}>Same account as simplytk.com. Stars, scores and streaks stay in sync.</Text>
-      </Hero>
+        <Text style={[styles.profileNote, { color: palette.textSecondary }]}>
+          Same account as simplytk.com. Stars, scores and streaks stay in sync.
+        </Text>
+      </Card>
 
       {SECTIONS.map((section) => (
         <View key={section.title} style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: palette.textSecondary }]}>{section.title.toUpperCase()}</Text>
+          <View style={styles.sectionTitle}>
+            <Kicker>{section.title}</Kicker>
+          </View>
           <Group>
             {section.items
               .filter((item) => !(item.sells && Platform.OS === 'ios'))
@@ -254,35 +263,29 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    borderWidth: 2,
-    backgroundColor: onHero.fill,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    color: onHero.text,
-    fontSize: 19,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '600',
   },
   profileText: {
     flex: 1,
     gap: 2,
   },
   profileName: {
-    color: onHero.text,
-    fontSize: 20,
-    fontWeight: '700',
-    letterSpacing: -0.4,
+    fontSize: 17,
+    fontWeight: '600',
+    letterSpacing: -0.3,
   },
   profileContact: {
-    color: onHero.secondary,
     fontSize: 14,
   },
   profileNote: {
-    color: onHero.secondary,
     fontSize: 13,
     lineHeight: 18,
   },
@@ -290,9 +293,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   sectionTitle: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.6,
     marginLeft: Spacing.four,
   },
   footer: {
