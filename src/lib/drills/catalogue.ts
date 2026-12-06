@@ -52,7 +52,7 @@ export const DRILL_GROUPS: DrillGroup[] = [
       { slug: 'capp-style-assessment', title: 'Capp-Style Assessment', blurb: 'One sitting in the reported shape of the Rothschild & Co OA.' },
       { slug: 'balloons', title: 'Balloons', blurb: 'Pump for five cents, collect before it bursts.' },
       { slug: 'pymetrics-style-games', title: 'Pymetrics-Style Games', blurb: 'Nine short games in the pymetrics format.', native: true },
-      { slug: 'arctic-shores-style-tasks', title: 'Arctic Shores-Style Tasks', blurb: 'Twelve short behaviour tasks, back to back.' },
+      { slug: 'arctic-shores-style-tasks', title: 'Arctic Shores-Style Tasks', blurb: 'Twelve short behaviour tasks, back to back.', native: true },
       { slug: 'wonderlic-style-test', title: 'Wonderlic-Style Test', blurb: 'Fifty mixed questions in twelve minutes.' },
       { slug: 'battery', title: 'Battery', blurb: 'Five short games back to back, with the rules changing every time.', native: true },
       { slug: 'neuro', title: 'Neuro', blurb: 'Four longer cognitive tasks, scored on hits less false alarms.', native: true },

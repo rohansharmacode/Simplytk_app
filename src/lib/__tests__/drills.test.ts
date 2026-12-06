@@ -23,7 +23,7 @@ describe('catalogue', () => {
   it('lists every drill once', () => {
     const slugs = DRILL_GROUPS.flatMap((group) => group.drills.map((drill) => drill.slug));
     expect(new Set(slugs).size).toBe(slugs.length);
-    expect(slugs).toHaveLength(35);
+    expect(slugs).toHaveLength(36); // 35 from the site's explore page, plus Towers.
   });
 
   it('finds native drills by site path', () => {

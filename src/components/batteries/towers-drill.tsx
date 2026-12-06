@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LevelShell, type LevelResult } from '@/components/drills/level-shell';
@@ -52,6 +52,11 @@ export function TowersDrill() {
   );
 }
 
+/** Seconds since a Date.now() reading, for the planning time and the time bonus. */
+function secondsSince(start: number): number {
+  return (Date.now() - start) / 1000;
+}
+
 function Board({ onFinish }: { onFinish: (result: LevelResult) => void }) {
   const palette = usePalette();
   const [levels] = useState<TowersLevel[]>(() => generateRun());
@@ -60,15 +65,18 @@ function Board({ onFinish }: { onFinish: (result: LevelResult) => void }) {
   const [held, setHeld] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
   const results = useRef<TowersLevelResult[]>([]);
-  const levelStart = useRef(Date.now());
+  const levelStart = useRef(0);
   const planning = useRef<number | null>(null);
   const levelDone = useRef(false);
   const level = levels[index];
+  useEffect(() => {
+    levelStart.current = Date.now();
+  }, []);
 
   const finishLevel = (solved: boolean, made: number) => {
     if (levelDone.current) return;
     levelDone.current = true;
-    const elapsed = (Date.now() - levelStart.current) / 1000;
+    const elapsed = secondsSince(levelStart.current);
     results.current.push({
       solved,
       moves: made,
@@ -113,7 +121,7 @@ function Board({ onFinish }: { onFinish: (result: LevelResult) => void }) {
     }
     const moved = moveFloor(towers, held, tower);
     if (!moved) return;
-    if (planning.current === null) planning.current = (Date.now() - levelStart.current) / 1000;
+    if (planning.current === null) planning.current = secondsSince(levelStart.current);
     const made = moves + 1;
     setTowers(moved);
     setMoves(made);

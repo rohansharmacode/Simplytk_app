@@ -203,7 +203,7 @@ describe('Pattern Guess', () => {
     for (let seed = 0; seed < 600; seed += 1) {
       const rand = seeded(seed);
       const hidden = randomFigure(rand);
-      const history: Array<{ guess: PatternFigure; matches: number }> = [];
+      const history: { guess: PatternFigure; matches: number }[] = [];
       let guesses = 0;
       for (let turn = 0; turn < 10; turn += 1) {
         const candidates = consistentFigures(history);

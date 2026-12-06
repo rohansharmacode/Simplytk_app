@@ -1,9 +1,33 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { ArcticDrill } from '@/components/batteries/arctic-battery';
+import {
+  ArcticBalanceTask,
+  ArcticOrderTask,
+  ArcticPatternsTask,
+  ArcticPredictionTask,
+  ArcticTeamSalesTask,
+} from '@/components/batteries/arctic-games';
 import { FACE_IMAGES } from '@/components/batteries/face-images';
 import { PymetricsDrill } from '@/components/batteries/pymetrics-battery';
 import { TowersDrill } from '@/components/batteries/towers-drill';
 import { BatteryDrill, NeuroDrill } from '@/components/batteries/trading-battery';
+import {
+  ARCTIC_BATTERY_CEILING,
+  ARCTIC_CEILINGS,
+  ARCTIC_TOTAL_MINUTES,
+  ARROWS_COUNT,
+  ARROWS_INTERVAL_MS,
+  BALANCE_SHAPES,
+  BALLOON_SECONDS,
+  generateArcticSession,
+  SALES_PAYOFFS,
+  SALES_ROUNDS,
+  salesReply,
+  scorePrediction,
+  scoreSales,
+  type SalesPrice,
+} from '@/lib/batteries/arctic-tasks';
 import { FACE_PHOTOS } from '@/lib/batteries/faces-bank';
 
 jest.mock('expo-haptics', () => ({
@@ -222,5 +246,114 @@ describe('Pymetrics-Style Games', () => {
     expect(screen.getByLabelText(/^Lengths: 20 of 34\. 20 of 40/)).toBeTruthy();
     expect(screen.getByLabelText(/^Stop: 0 of 16\. 0 of 18 reds hit, 0 presses on green/)).toBeTruthy();
     expect(screen.getByLabelText(/^Faces: 0 of 12\. 0 of 14\./)).toBeTruthy();
+  });
+});
+
+/** A seeded generator, so a task's content is the same every run. */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+describe('Arctic Shores-Style Tasks', () => {
+  it('plays tasks, skips the rest and scores out of the ceilings', async () => {
+    await render(<ArcticDrill />);
+    expect(screen.getByText(`Twelve tasks, about ${ARCTIC_TOTAL_MINUTES} minutes`)).toBeTruthy();
+    await press('Start');
+
+    await startGame('Balloon');
+    await press('Pump');
+    expect(screen.getByText(/· 1 pumps ·|Burst on pump 1/)).toBeTruthy();
+    await flush(BALLOON_SECONDS * 1000);
+
+    await startGame('Arrows');
+    await pressLabel('Left', 'pressIn');
+    for (let i = 0; i < ARROWS_COUNT; i += 1) await flush(ARROWS_INTERVAL_MS);
+
+    for (const name of ['Sequence', 'Tickets', 'Security Door', 'Token Search', 'Power Generator', 'Order', 'Balance', 'Team Sales', 'Patterns', 'Prediction']) {
+      await pressLabel(`Skip ${name}`);
+    }
+    expect(screen.getByText(`/${ARCTIC_BATTERY_CEILING}`)).toBeTruthy();
+    expect(screen.getAllByText('Skipped.')).toHaveLength(10);
+    expect(screen.getByText(/^Banked \d+p, \d+ burst\./)).toBeTruthy();
+    expect(screen.getByText(/^\d+ right, \d+ wrong or missed\. Congruent/)).toBeTruthy();
+    expect(screen.getByText('The real test shows no total; it matches you to a role profile.')).toBeTruthy();
+  });
+
+  it('marks Patterns, Order and Balance answers right', async () => {
+    const session = generateArcticSession(seeded(7));
+
+    const patterns = jest.fn();
+    await render(<ArcticPatternsTask session={session} onDone={patterns} seconds={0} />);
+    for (const item of session.patterns) {
+      const at = item.tiles.findIndex((tile) => tile.id === item.answerId);
+      await pressLabel(new RegExp(`^Tile ${at + 1}: `));
+      await flush(1100);
+    }
+    expect(patterns).toHaveBeenCalledWith(ARCTIC_CEILINGS.patterns, `${session.patterns.length} of ${session.patterns.length} right, 0 out of time.`);
+    await cleanup();
+
+    const order = jest.fn();
+    await render(<ArcticOrderTask session={session} onDone={order} seconds={0} />);
+    for (const round of session.order) {
+      const { shape, colour, size, rotation } = round.answer;
+      await pressLabel(`Shape ${shape}`);
+      await pressLabel(`Colour ${colour}`);
+      await pressLabel(`Size ${size}`);
+      await pressLabel(`Rotation ${rotation} degrees`);
+      await press('Submit figure');
+      expect(screen.getByText('Right.')).toBeTruthy();
+      await flush(1200);
+    }
+    expect(order).toHaveBeenCalledWith(ARCTIC_CEILINGS.order, `${session.order.length} of ${session.order.length} right, 0 out of time.`);
+    await cleanup();
+
+    const balance = jest.fn();
+    await render(<ArcticBalanceTask session={session} onDone={balance} seconds={0} />);
+    for (const round of session.balance) {
+      for (let s = 0; s < BALANCE_SHAPES.length; s += 1) {
+        for (let n = 0; n < round.answer[s]; n += 1) await pressLabel(`One more ${BALANCE_SHAPES[s]}`);
+      }
+      await press('Balance it');
+      expect(screen.getByText('Balanced.')).toBeTruthy();
+      await flush(1200);
+    }
+    expect(balance).toHaveBeenCalledWith(ARCTIC_CEILINGS.balance, `${session.balance.length} of ${session.balance.length} right, 0 out of time.`);
+  });
+
+  it('scores Team Sales and Prediction with the site formulas', async () => {
+    const session = generateArcticSession(seeded(11));
+
+    const sales = jest.fn();
+    await render(<ArcticTeamSalesTask session={session} onDone={sales} seconds={0} />);
+    const yours: SalesPrice[] = [];
+    let mine = 0;
+    let theirs = 0;
+    for (let round = 0; round < SALES_ROUNDS; round += 1) {
+      const reply = salesReply(session.sales, round, yours);
+      yours.push('high');
+      mine += SALES_PAYOFFS.high[reply][0];
+      theirs += SALES_PAYOFFS.high[reply][1];
+      await press('Price high');
+    }
+    await flush(900);
+    expect(sales).toHaveBeenCalledWith(scoreSales(mine, theirs), expect.stringContaining(`Priced high ${SALES_ROUNDS} of ${SALES_ROUNDS} rounds.`));
+    await cleanup();
+
+    const prediction = jest.fn();
+    await render(<ArcticPredictionTask session={session} onDone={prediction} seconds={0} />);
+    let hits = 0;
+    for (const trial of session.prediction.trials) {
+      if (trial.pays[trial.best]) hits += 1;
+      await press(`Door ${trial.best + 1}`);
+      await flush(550);
+    }
+    expect(prediction).toHaveBeenCalledWith(scorePrediction(hits), expect.stringContaining(`${hits} hits of`));
   });
 });

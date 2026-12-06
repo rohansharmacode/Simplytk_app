@@ -229,7 +229,7 @@ export interface CodeComparePuzzle {
  * looking rather than reading: a distractor differing by O against 0 has to be
  * caught character by character.
  */
-const CONFUSABLE: ReadonlyArray<readonly [string, string]> = [
+const CONFUSABLE: readonly (readonly [string, string])[] = [
   ['0', 'O'],
   ['1', 'I'],
   ['5', 'S'],
@@ -337,7 +337,7 @@ export function figuresEqual(a: PatternFigure, b: PatternFigure): boolean {
  * suggestive.
  */
 export function consistentFigures(
-  history: ReadonlyArray<{ guess: PatternFigure; matches: number }>,
+  history: readonly { guess: PatternFigure; matches: number }[],
 ): PatternFigure[] {
   const out: PatternFigure[] = [];
   for (const shape of PATTERN_VALUES.shape) {

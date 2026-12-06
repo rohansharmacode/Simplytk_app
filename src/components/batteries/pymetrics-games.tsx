@@ -164,7 +164,10 @@ export function PymetricsTowersGame({ session, onDone }: Props) {
   const movesRef = useRef(0);
   const pointsRef = useRef(0);
   const settled = useRef(false);
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(0);
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
   const firstMoveAt = useRef<number | null>(null);
   const results = useRef<{ solved: boolean; optimal: boolean; firstMoveMs: number | null }[]>([]);
   const puzzle = puzzles[index];
@@ -275,6 +278,7 @@ export function CardsGame({ session, onDone }: Props) {
   const [balance, setBalance] = useState(CARDS_START_BALANCE);
   const [last, setLast] = useState<{ label: number; win: number; loss: number } | null>(null);
   const drawn = useRef(decks.map(() => 0));
+  const [drawnCounts, setDrawnCounts] = useState(() => decks.map(() => 0));
   const history = useRef<boolean[]>([]);
   const settled = useRef(false);
 
@@ -284,6 +288,7 @@ export function CardsGame({ session, onDone }: Props) {
     const card = deck.cards[drawn.current[deckIndex]];
     if (!card) return;
     drawn.current[deckIndex] += 1;
+    setDrawnCounts([...drawn.current]);
     history.current.push(isGoodDeck(deck.kind));
     const next = balance + card.win - card.loss;
     setBalance(next);
@@ -317,8 +322,8 @@ export function CardsGame({ session, onDone }: Props) {
           <Choice
             key={deck.label}
             label={`Deck ${deck.label}`}
-            detail={`${drawn.current[index]} drawn`}
-            accessibilityLabel={`Deck ${deck.label}, drawn ${drawn.current[index]} times`}
+            detail={`${drawnCounts[index]} drawn`}
+            accessibilityLabel={`Deck ${deck.label}, drawn ${drawnCounts[index]} times`}
             disabled={draws >= CARDS_DRAWS}
             onPress={() => draw(index)}
             height={96}
@@ -358,7 +363,6 @@ export function KeypressesGame({ onDone }: Props) {
   const [round, setRound] = useState(0);
   const [count, setCount] = useState(0);
   const stageRef = useRef(stage);
-  stageRef.current = stage;
   const countRef = useRef(0);
   const rounds = useRef<number[]>([]);
 
@@ -433,14 +437,15 @@ function ClockText({ seconds, tenths }: { seconds: number; tenths?: boolean }) {
 
 /** Tenths of a second left on a clock that restarts with `resetKey`. */
 function useTenths(ms: number, resetKey: number | string, active: boolean) {
-  const [left, setLeft] = useState(ms);
+  // Tagged with its clock, so a reset shows the full time without setting state in the effect.
+  const [clock, setClock] = useState({ key: resetKey, left: ms });
   useEffect(() => {
     if (!active) return;
     const started = Date.now();
-    setLeft(ms);
-    const tick = setInterval(() => setLeft(Math.max(0, ms - (Date.now() - started))), 100);
+    const tick = setInterval(() => setClock({ key: resetKey, left: Math.max(0, ms - (Date.now() - started)) }), 100);
     return () => clearInterval(tick);
   }, [ms, resetKey, active]);
+  const left = clock.key === resetKey ? clock.left : ms;
   return Math.ceil(left / 100) / 10;
 }
 
@@ -969,7 +974,7 @@ export function FacesGame({ session, onDone }: Props) {
   const later = useTimeouts();
   const trials = session.faces;
   const [index, setIndex] = useState(0);
-  const [showing, setShowing] = useState(false);
+  const [showing, setShowing] = useState(true);
   const answers = useRef<FacesAnswer[]>([]);
   const locked = useRef(true);
   const shownAt = useRef(0);
@@ -986,6 +991,7 @@ export function FacesGame({ session, onDone }: Props) {
         return;
       }
       setIndex(index + 1);
+      setShowing(true);
     }, FACES_GAP_MS);
   };
   const settleLatest = useLatest(settle);
@@ -995,7 +1001,6 @@ export function FacesGame({ session, onDone }: Props) {
     if (!trial) return;
     shownAt.current = Date.now();
     locked.current = false;
-    setShowing(true);
     const deadline = setTimeout(() => settleLatest.current(null), trial.ms);
     return () => clearTimeout(deadline);
   }, [trial, settleLatest]);

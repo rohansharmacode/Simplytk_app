@@ -49,6 +49,11 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
   and read as selected). Result card: caption, 64 pt tabular number, one detail line.
+- Multi-game sittings (`src/components/batteries/`): `BatteryRunner` (setup list, a brief
+  card per game, result with a bar per game), and `kit.tsx`'s `Choice`, `TapPad`,
+  `Prompt`, `Meta`, `Feedback` (keeps its height so the layout never jumps) and `Big`.
+  Shapes are `Shape` (drawn from rows of Views; there is no SVG). Right is `successSoft`,
+  wrong `dangerSoft`, lit cells `tint`.
 
 ## Motion
 

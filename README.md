@@ -166,6 +166,9 @@ src/components/
   streak-strip.tsx       The last seven days
   drills/                Native drills: drill-shell.tsx (against the clock) and
                          level-shell.tsx (memory and reaction games, until you miss)
+  batteries/             Multi-game sittings (Battery, Neuro, Pymetrics, Arctic, Towers):
+                         battery-runner.tsx plays sub-games back to back, kit.tsx and
+                         shape.tsx are their shared pieces; rules in src/lib/batteries
   site-webview.tsx       The WebView: link rules, bridge, errors, back button
   community.tsx          A post, a comment, a text field and a settings switch
 src/lib/
@@ -194,5 +197,8 @@ Common changes:
   `native: true` on it in `src/lib/drills/catalogue.ts`. Links to its simplytk.com page
   then open it in the app. The arrows, reaction time and memory games follow the site's
   code; Mental Maths' and Fast Fractions' ranges and clocks are guesses until aligned.
+- **A multi-game sitting:** copy the site's rules into `src/lib/batteries/`, write each
+  game against `SubGameProps` and list them as `SubGame`s for `BatteryRunner`
+  (`src/components/batteries/`). Each game calls `onDone(points, readout)` once.
 - **Colours:** `src/constants/theme.ts`. Light is the site's own palette; dark follows
   Orbit's midnight ground.

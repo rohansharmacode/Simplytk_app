@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Text } from '@/components/text';
@@ -13,7 +13,10 @@ import { usePalette } from '@/hooks/use-palette';
 /** The latest value of something, for timers that must not restart when it changes. */
 export function useLatest<T>(value: T) {
   const ref = useRef(value);
-  ref.current = value;
+  // Updated after each commit, before any timer set in that commit can fire.
+  useLayoutEffect(() => {
+    ref.current = value;
+  });
   return ref;
 }
 
@@ -46,15 +49,18 @@ export function useTimeouts() {
  * The seconds shown are read from the clock rather than counted, so they never drift.
  */
 export function useCountdown(seconds: number, onExpire: () => void, resetKey: number | string = 0, active = true) {
-  const [left, setLeft] = useState(seconds);
+  // The seconds shown, tagged with the clock they belong to, so a reset shows the full
+  // clock at once without setting state in the effect.
+  const [clock, setClock] = useState({ key: resetKey, left: seconds });
   const expire = useLatest(onExpire);
   useEffect(() => {
     if (!active) return;
     const started = Date.now();
-    setLeft(seconds);
     const tick = setInterval(() => {
       const remaining = Math.max(0, Math.ceil(seconds - (Date.now() - started) / 1000));
-      setLeft((current) => (current === remaining ? current : remaining));
+      setClock((current) =>
+        current.key === resetKey && current.left === remaining ? current : { key: resetKey, left: remaining },
+      );
     }, 250);
     const end = setTimeout(() => expire.current(), seconds * 1000);
     return () => {
@@ -62,7 +68,7 @@ export function useCountdown(seconds: number, onExpire: () => void, resetKey: nu
       clearTimeout(end);
     };
   }, [seconds, resetKey, active, expire]);
-  return left;
+  return clock.key === resetKey ? clock.left : seconds;
 }
 
 export type Tone = 'idle' | 'live' | 'hit' | 'miss' | 'late';

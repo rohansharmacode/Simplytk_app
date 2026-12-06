@@ -176,7 +176,7 @@ export function solveTowers(
   if (startKey === targetKey) return { optimal: 0, moves: [] };
   const parents = new Map<string, { parent: string; move: TowerMove } | null>();
   parents.set(startKey, null);
-  const queue: Array<{ state: TowerState; depth: number }> = [{ state: start, depth: 0 }];
+  const queue: { state: TowerState; depth: number }[] = [{ state: start, depth: 0 }];
   let head = 0;
   while (head < queue.length) {
     const { state, depth } = queue[head];
@@ -490,8 +490,8 @@ export function scoreEasyHard(earned: number): number {
  * who picks the same thing everywhere is not.
  */
 export function hardChoiceRates(
-  choices: ReadonlyArray<{ probability: number; hard: boolean }>,
-): Array<{ probability: number; rate: number | null }> {
+  choices: readonly { probability: number; hard: boolean }[],
+): { probability: number; rate: number | null }[] {
   return EASY_HARD_PROBABILITIES.map((probability) => {
     const at = choices.filter((choice) => choice.probability === probability);
     if (at.length === 0) return { probability, rate: null };
