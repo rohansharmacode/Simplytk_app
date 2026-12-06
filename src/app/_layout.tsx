@@ -134,6 +134,8 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          <Stack.Screen name="resources" options={{ title: '' }} />
+          <Stack.Screen name="submit-opening" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>

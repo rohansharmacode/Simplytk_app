@@ -68,6 +68,10 @@ the source of truth. This one records what the app relies on. The calls are in
 | `saveProfileLink`, `deleteProfileLink` | `POST /api/app/profile/links` `{ platform, url }`, `DELETE ...?platform=` | `{ platform, url }`, `{ platform }` |
 | `getAccount`, `saveUsername` | `GET` and `POST /api/app/account` `{ username }` | `{ username, university, usernameChangedAt, ... }` |
 | `deleteAccount` | `POST /api/app/account/delete` `{ confirm: "DELETE" }` | `{ ok }`, or a 409 when a plan could not be cancelled |
+| `getResources` | `GET /api/app/resources` | `{ resources: [{ id, title, description, category, subject, examBoard, tags, fileType, fileSizeBytes, access }] }`, free and email-gated only |
+| `getResourceDownload` | `POST /api/app/resources/download` `{ id }` | `{ url }`, a signed link valid for ten minutes |
+| `getOpeningAllowance` | `GET /api/app/contributions` | `{ limit, remaining }`, submissions left this hour |
+| `submitOpening` | `POST /api/app/contributions` `{ url, notes }` | `{ ok }` |
 
 Notes:
 
@@ -98,6 +102,15 @@ Notes:
 - **Account deletion.** Account settings deletes the account after the student types
   DELETE, then signs out. A 409 (a plan bought on the site could not be cancelled) keeps
   the account and its message is shown. Nothing about plans is shown otherwise.
+- **Resources and Submit an opening.** These calls live in `src/lib/resources.ts`. The site's
+  `resources` and `contributions` tables are only readable by its server, hence the routes.
+  The list never includes a paid resource (the app also drops anything that is not `free` or
+  `email`, in `appResources`), so no price or payment link reaches any platform. An
+  email-gated file unlocks with the account's own email, read by the site from the token,
+  and records the lead as the web form does; an account without one gets a 400 to show. A
+  submission goes through the site's `submitContribution`, so its hourly limit (5) and its
+  guarded page fetch apply. The site's side is a patch, not yet merged: until it is live,
+  both screens offer their web pages (`/resources`, `/submit-opening`).
 - **Push token.** The app registers its Expo push token after every sign-in and on the
   first star, and deletes it on sign-out. Registering it retires the old Capacitor shell's
   APNs rows for that student.

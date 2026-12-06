@@ -33,7 +33,7 @@ async function accessToken(): Promise<string | undefined> {
   }
 }
 
-async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
+export async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body?: unknown): Promise<T> {
   const token = await accessToken();
   const response = await fetch(`${SITE_ORIGIN}${path}`, {
     method,
