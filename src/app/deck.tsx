@@ -71,6 +71,8 @@ export default function DeckScreen() {
 
   // The gesture's callbacks can outlive a render, so they read the latest state from here.
   const latest = useRef({ cards, index, stars: stars.list });
+  // Counts swipes, so a late save can tell it is no longer the last card swiped.
+  const swipes = useRef(0);
   useEffect(() => {
     latest.current = { cards, index, stars: stars.list };
   });
@@ -92,6 +94,8 @@ export default function DeckScreen() {
         return;
       }
       hapticCorrect();
+      // Saves can come back out of order, so only the newest swipe's save arms Undo.
+      const swipe = ++swipes.current;
       setLast(null);
       setIndex(index + 1);
       if (outcome === 'apply') void openOutside(opening.apply_url, 'browser');
@@ -101,10 +105,10 @@ export default function DeckScreen() {
       if (starred) void toggleStar(opening);
       try {
         const recorded = await recordDecision(opening.id, decision, index);
-        setLast({ recorded, opening, starred });
+        if (swipe === swipes.current) setLast({ recorded, opening, starred });
       } catch (failure) {
         // Undo must never take back an earlier card's decision instead.
-        setLast(null);
+        if (swipe === swipes.current) setLast(null);
         Alert.alert('Couldn’t save that', failure instanceof Error ? failure.message : String(failure));
       }
     },

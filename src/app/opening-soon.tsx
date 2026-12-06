@@ -3,6 +3,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
 import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Pill, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
@@ -97,7 +98,7 @@ export default function OpeningSoonScreen() {
       </View>
 
       {error && !data ? (
-        <Empty title="Couldn’t load the predictions" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load the predictions" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : groups.length === 0 ? (

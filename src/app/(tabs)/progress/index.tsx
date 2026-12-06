@@ -80,7 +80,8 @@ export default function ProgressScreen() {
       </Hero>
 
       {streak ? (
-        <Card style={styles.card} onPress={() => router.push('/daily')} accessibilityLabel="This week">
+        <Card style={styles.card} onPress={() => router.push('/daily')}
+          accessibilityLabel={`This week, played ${streak.week.filter((d) => d.played).length} of 7 days`}>
           <Kicker color={palette.tint}>This week</Kicker>
           <StreakStrip streak={streak} />
         </Card>
@@ -89,7 +90,12 @@ export default function ProgressScreen() {
       {summary ? <ReadinessCard summary={summary} onPress={() => router.push('/rewards')} /> : null}
 
       <SectionHeader title="Applications" icon={{ ios: 'checklist', android: 'checklist' }} count={counts?.tracked} />
-      <Card style={styles.card} onPress={() => router.push('/applications')} accessibilityLabel="My applications">
+      <Card style={styles.card} onPress={() => router.push('/applications')}
+        accessibilityLabel={
+          counts
+            ? `My applications: ${counts.tracked} tracked, ${counts.applied} applied, ${counts.interviews} interviews, ${counts.offers} offers`
+            : 'My applications'
+        }>
         <View style={styles.funnel}>
           {(
             [

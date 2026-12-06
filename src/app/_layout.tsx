@@ -9,7 +9,8 @@ import {
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { headerOptions } from '@/components/header-options';
@@ -22,6 +23,9 @@ import { clearStars, loadStars } from '@/lib/stars';
 import { clearDaily } from '@/lib/daily/store';
 // Importing this keeps the splash up until the first page has loaded.
 import { hideSplash } from '@/lib/splash';
+
+/** How long the splash may wait for the stored session and the fonts before it goes. */
+const SPLASH_LIMIT_MS = 4000;
 
 export const unstable_settings = {
   // A deep link straight to a page still has the tabs underneath to go back to.
@@ -57,7 +61,11 @@ export default function RootLayout() {
     Inter_800ExtraBold,
   });
   const userId = session?.user.id ?? null;
-  const ready = session !== undefined && (fontsLoaded || !!fontError);
+  // Set when the splash has been up long enough (SPLASH_LIMIT_MS) on a slow start.
+  const [waited, setWaited] = useState(false);
+  // Inter is worth waiting for, but not forever: after the limit, text starts in the
+  // system face and moves to Inter when it lands.
+  const ready = session !== undefined && (fontsLoaded || !!fontError || waited);
 
   useNotificationRouting(ready);
 
@@ -76,7 +84,10 @@ export default function RootLayout() {
 
   useEffect(() => {
     // Never leave the splash up if the network is slow; the page shows its own progress.
-    const timer = setTimeout(hideSplash, 4000);
+    const timer = setTimeout(() => {
+      setWaited(true);
+      hideSplash();
+    }, SPLASH_LIMIT_MS);
     return () => clearTimeout(timer);
   }, []);
 
@@ -87,7 +98,19 @@ export default function RootLayout() {
   // The stored session is read before anything shows, so a signed-in student never sees
   // the sign-in screen flash. The splash stays up meanwhile.
   // Inter is waited for too, so text never jumps from the system face.
-  if (!ready) return null;
+  if (!ready) {
+    // Still reading the session after the splash went: a spinner, never a blank screen.
+    if (waited) {
+      return (
+        <View
+          accessibilityLabel="Loading"
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: palette.background }}>
+          <ActivityIndicator color={palette.textSecondary} />
+        </View>
+      );
+    }
+    return null;
+  }
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

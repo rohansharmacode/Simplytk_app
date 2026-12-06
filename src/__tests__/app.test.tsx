@@ -565,7 +565,7 @@ describe('Tracker', () => {
   it('opens an opening with its apply link', async () => {
     const { app } = await launch('/tracker');
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('Goldman Sachs Spring Week 2027'));
+      fireEvent.press(screen.getByLabelText(/^Goldman Sachs Spring Week 2027, /));
     });
     await flush();
     expect(app.getPathname()).toBe(`/opening/${ID}`);
@@ -1549,10 +1549,10 @@ describe('Mental Maths', () => {
     await press('Start');
 
     await type('1');
-    expect(screen.getByLabelText('Score').props.children).toBe(0);
+    expect(screen.getByLabelText(/^Score /).props.children).toBe(0);
     await type(answer());
     await type(answer());
-    expect(screen.getByLabelText('Score').props.children).toBe(2);
+    expect(screen.getByLabelText(/^Score /).props.children).toBe(2);
     expect(screen.getByLabelText('Answer').props.value).toBe('');
 
     await flush(31_000);
@@ -1602,9 +1602,9 @@ describe('Arrow Game', () => {
     };
     await tap(screen.getByLabelText(answer().right));
     await tap(screen.getByLabelText(answer().right));
-    expect(screen.getByLabelText('Score').props.children).toBe(2);
+    expect(screen.getByLabelText(/^Score /).props.children).toBe(2);
     await tap(screen.getByLabelText(answer().wrong));
-    expect(screen.getByLabelText('Score').props.children).toBe(1);
+    expect(screen.getByLabelText(/^Score /).props.children).toBe(1);
 
     await flush(61_000);
     expect(screen.getByLabelText('Final score').props.children).toBe(1);
@@ -1950,7 +1950,7 @@ describe('Interviews', () => {
     await press('Next question');
     await flush(41_000);
     expect(screen.getByText('Out of time · +0')).toBeTruthy();
-    expect(screen.getByLabelText('Score').props.children).toBe('Score 15');
+    expect(screen.getByText('Score 15')).toBeTruthy();
   });
 
   it('plays Case Exhibits and explains each answer', async () => {

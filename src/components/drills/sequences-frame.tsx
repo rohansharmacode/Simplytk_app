@@ -60,7 +60,7 @@ export function RunBar({
   return (
     <View style={{ paddingTop: headerInset }}>
       <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
-        <Text style={[styles.status, Tabular, { color: palette.text }]} accessibilityLabel="Time left">
+        <Text style={[styles.status, Tabular, { color: palette.text }]} accessibilityLabel={`Time left ${formatClock(remaining)}`}>
           {formatClock(remaining)}
         </Text>
         <View style={styles.stats}>

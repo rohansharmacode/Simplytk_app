@@ -2,6 +2,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { FirmLogo } from '@/components/opening-card';
 import { StageSheet } from '@/components/stage-sheet';
 import { Text } from '@/components/text';
@@ -110,7 +111,7 @@ export default function ApplicationsScreen() {
       </Hero>
 
       {error && !data ? (
-        <Empty title="Couldn’t load your applications" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load your applications" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : data.length === 0 ? (
@@ -165,7 +166,7 @@ export default function ApplicationsScreen() {
         ))
       )}
 
-      {error && data ? <Text style={[styles.error, { color: palette.danger }]}>{error}</Text> : null}
+      {error && data ? <Text style={[styles.error, { color: palette.danger }]}>{REFRESH_ERROR_TEXT}</Text> : null}
 
       <StageSheet
         visible={!!editing}

@@ -3,6 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Pill, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -81,7 +82,7 @@ export default function OpportunitiesScreen() {
       </View>
 
       {error && !data ? (
-        <Empty title="Couldn’t load opportunities" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load opportunities" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : shown.length === 0 ? (

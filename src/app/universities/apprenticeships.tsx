@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
 import { Body } from '@/components/universities';
 import { Button, Empty, Loading, Screen, SectionHeader, Title } from '@/components/ui';
@@ -34,7 +35,7 @@ export default function DegreeApprenticeshipsScreen() {
 
       {!data ? (
         error ? (
-          <Empty title="Couldn’t load the openings" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+          <Empty title="Couldn’t load the openings" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
         ) : (
           <Loading />
         )

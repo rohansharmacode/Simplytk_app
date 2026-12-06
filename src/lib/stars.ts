@@ -66,9 +66,10 @@ async function confirmUntrack(opening: Opening): Promise<boolean> {
 export async function toggleStar(opening: Opening) {
   const starredNow = (state.list ?? []).some((o) => o.id === opening.id);
   if (starredNow && !(await confirmUntrack(opening))) return;
-  const before = state.list ?? [];
-  const starred = before.some((o) => o.id === opening.id);
-  set({ list: starred ? before.filter((o) => o.id !== opening.id) : [opening, ...before] });
+  const before = state.list;
+  const starred = (before ?? []).some((o) => o.id === opening.id);
+  const optimistic = starred ? (before ?? []).filter((o) => o.id !== opening.id) : [opening, ...(before ?? [])];
+  set({ list: optimistic });
   try {
     if (starred) {
       await unstar(opening.id);
@@ -82,6 +83,25 @@ export async function toggleStar(opening: Opening) {
       }
     }
   } catch (error) {
-    set({ list: before, error: error instanceof Error ? error.message : String(error) });
+    set({ list: rollBack(state.list, optimistic, before, opening, starred), error: error instanceof Error ? error.message : String(error) });
   }
+}
+
+/**
+ * Takes back one failed toggle. Only this opening goes back: another star or unstar made
+ * meanwhile stays, and a list that was never loaded goes back to not loaded, not empty.
+ */
+export function rollBack(
+  current: Opening[] | null,
+  optimistic: Opening[],
+  before: Opening[] | null,
+  opening: Opening,
+  wasStarred: boolean,
+): Opening[] | null {
+  if (current === optimistic) return before;
+  // Signed out meanwhile: nothing to put back.
+  if (current === null) return null;
+  const has = current.some((o) => o.id === opening.id);
+  if (wasStarred) return has ? current : [opening, ...current];
+  return has ? current.filter((o) => o.id !== opening.id) : current;
 }

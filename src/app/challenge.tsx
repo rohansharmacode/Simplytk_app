@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { NumberPad, type PadKey } from '@/components/number-pad';
 import { Text } from '@/components/text';
 import { Button, Card, Kicker, Loading } from '@/components/ui';
@@ -36,7 +37,7 @@ const FEEDBACK_MS = 280;
 
 type Phase =
   | { kind: 'loading' }
-  | { kind: 'unavailable'; reason: string; web: boolean }
+  | { kind: 'unavailable'; reason: string; web: boolean; retry: boolean }
   | { kind: 'playing'; sessionId: string; problems: DailyProblem[]; number: number }
   | { kind: 'submitting'; problems: DailyProblem[] }
   | {
@@ -57,6 +58,8 @@ export default function ChallengeScreen() {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>({ kind: 'loading' });
 
+  // Try again bumps this, which asks for today's challenge once more.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     getDaily()
@@ -67,26 +70,31 @@ export default function ChallengeScreen() {
         } else if (state.sessionId && state.problems?.length) {
           setPhase({ kind: 'playing', sessionId: state.sessionId, problems: state.problems, number: state.number });
         } else {
-          setPhase({ kind: 'unavailable', reason: 'Today’s challenge is not ready yet. Try again in a minute.', web: false });
+          setPhase({
+            kind: 'unavailable',
+            reason: 'Today’s challenge is not ready yet. Try again in a minute.',
+            web: false,
+            retry: true,
+          });
         }
       })
       .catch((error) => {
         if (!live) return;
+        const missing = error instanceof SiteApiMissing;
         setPhase({
           kind: 'unavailable',
-          web: error instanceof SiteApiMissing,
-          reason:
-            error instanceof SiteApiMissing
-              ? 'The app can’t load the daily challenge right now. Try again in a minute, or warm up with a drill.'
-              : error instanceof Error
-                ? error.message
-                : String(error),
+          web: missing,
+          retry: !missing,
+          // The raw error ("Network request failed") means nothing to a student.
+          reason: missing
+            ? 'The app can’t load the daily challenge right now. Try again in a minute, or warm up with a drill.'
+            : LOAD_ERROR_TEXT,
         });
       });
     return () => {
       live = false;
     };
-  }, []);
+  }, [attempt]);
 
   async function finish(sessionId: string, problems: DailyProblem[], number: number, events: AnswerEvent[]) {
     setPhase({ kind: 'submitting', problems });
@@ -95,11 +103,11 @@ export default function ChallengeScreen() {
       hapticFinished();
       setPhase({ kind: 'done', result, problems, number });
       void refreshDaily();
-    } catch (error) {
+    } catch {
       // Keep the answers, so a dropped connection at the end doesn't cost the run.
       setPhase({
         kind: 'unsaved',
-        reason: `Your run could not be saved: ${error instanceof Error ? error.message : String(error)}`,
+        reason: 'Your run could not be saved. Check your connection and try again.',
         sessionId,
         problems,
         number,
@@ -123,6 +131,15 @@ export default function ChallengeScreen() {
           {phase.kind === 'unavailable' ? (
             <View style={styles.message}>
               <Text style={[styles.messageText, { color: palette.text }]}>{phase.reason}</Text>
+              {phase.retry ? (
+                <Button
+                  label="Try again"
+                  onPress={() => {
+                    setPhase({ kind: 'loading' });
+                    setAttempt((n) => n + 1);
+                  }}
+                />
+              ) : null}
               {phase.web ? (
                 <Button
                   label="Practise a drill"

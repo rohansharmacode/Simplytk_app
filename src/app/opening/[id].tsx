@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { StarButton } from '@/components/opening-card';
 import { StageSheet } from '@/components/stage-sheet';
 import { Text } from '@/components/text';
@@ -38,7 +39,8 @@ export default function OpeningScreen() {
   const palette = usePalette();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [opening, setOpening] = useState<Opening | null | undefined>(undefined);
-  const [error, setError] = useState<string | null>(null);
+  // The load failed (no connection, say), as against the opening not being there.
+  const [error, setError] = useState(false);
   // The student's row in their application tracker: undefined while loading, null if none.
   const [application, setApplication] = useState<Application | null | undefined>(undefined);
   const [picking, setPicking] = useState(false);
@@ -65,19 +67,25 @@ export default function OpeningScreen() {
     }
   }
 
+  // Try again bumps this, which loads the opening once more.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let live = true;
     fetchOpening(id)
-      .then((row) => live && setOpening(row))
-      .catch((failure) => {
+      .then((row) => {
         if (!live) return;
-        setError(failure instanceof Error ? failure.message : String(failure));
+        setError(false);
+        setOpening(row);
+      })
+      .catch(() => {
+        if (!live) return;
+        setError(true);
         setOpening(null);
       });
     return () => {
       live = false;
     };
-  }, [id]);
+  }, [id, attempt]);
 
   if (opening === undefined) {
     return (
@@ -89,7 +97,24 @@ export default function OpeningScreen() {
   if (opening === null) {
     return (
       <Screen>
-        <Empty title="Opening not found" body={error ?? 'It may have been taken down by the firm.'} />
+        {error ? (
+          <Empty
+            title="Couldn’t load this opening"
+            body={LOAD_ERROR_BODY}
+            action={
+              <Button
+                variant="secondary"
+                label="Try again"
+                onPress={() => {
+                  setOpening(undefined);
+                  setAttempt((n) => n + 1);
+                }}
+              />
+            }
+          />
+        ) : (
+          <Empty title="Opening not found" body="It may have been taken down by the firm." />
+        )}
       </Screen>
     );
   }

@@ -3,6 +3,7 @@ import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { DocHeading, openDocLink } from '@/components/doc-view';
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Loading, Row, Screen, Title } from '@/components/ui';
@@ -72,7 +73,7 @@ export default function GuideScreen() {
             live.error ? (
               <Empty
                 title="Couldn’t load what’s live"
-                body={live.error}
+                body={LOAD_ERROR_BODY}
                 action={<Button variant="secondary" label="Try again" onPress={live.refresh} />}
               />
             ) : (

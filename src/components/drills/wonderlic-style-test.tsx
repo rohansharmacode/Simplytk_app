@@ -151,7 +151,7 @@ export function WonderlicStyleTestDrill() {
           </Text>
           <Text
             style={[styles.clock, { color: low ? palette.danger : palette.text }]}
-            accessibilityLabel="Time left">
+            accessibilityLabel={`Time left ${sprintClock(secondsLeft)}`}>
             {sprintClock(secondsLeft)}
           </Text>
         </View>

@@ -309,7 +309,7 @@ function PlayBoard<Tab extends string>({
         <Text style={[styles.counter, { color: palette.textSecondary }]} accessibilityLabel={`Statement ${Math.min(number, total)} of ${total}`}>
           {Math.min(number, total)} / {total}
         </Text>
-        <Text style={[styles.clock, { color: palette.text }]} accessibilityLabel="Time left">
+        <Text style={[styles.clock, { color: palette.text }]} accessibilityLabel={`Time left ${formatClock(remaining)}`}>
           {formatClock(remaining)}
         </Text>
       </View>

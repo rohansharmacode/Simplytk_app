@@ -107,11 +107,11 @@ export default function CaseExhibitsScreen() {
           <View style={styles.status}>
             <Text style={[styles.small, Tabular, { color: palette.textSecondary }]}>{`Exhibit ${index + 1}/${exhibits.length}`}</Text>
             <Text
-              accessibilityLabel="Time left"
+              accessibilityLabel={phase === 'answering' ? `${clock.left} seconds left` : undefined}
               style={[styles.small, Tabular, { color: phase === 'answering' && clock.left <= 10 ? palette.danger : palette.textSecondary }]}>
               {phase === 'answering' ? `${clock.left}s` : '·'}
             </Text>
-            <Text accessibilityLabel="Score" style={[styles.small, Tabular, { color: palette.text }]}>{`Score ${score}`}</Text>
+            <Text style={[styles.small, Tabular, { color: palette.text }]}>{`Score ${score}`}</Text>
           </View>
           <Kicker>{EXHIBIT_SKILL_LABELS[exhibit.skill]}</Kicker>
           <Text style={[styles.body, { color: palette.textSecondary }]}>{exhibit.context}</Text>

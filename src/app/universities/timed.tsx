@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   finishButton: {
-    minHeight: 36,
+    minHeight: 44,
     borderRadius: Radius.pill,
     paddingHorizontal: Spacing.three,
     justifyContent: 'center',

@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { StreakStrip } from '@/components/streak-strip';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Loading, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
@@ -115,7 +116,7 @@ export default function DailyScreen() {
         ]}
       </Group>
 
-      {error ? <Text style={[styles.body, { color: palette.danger }]}>{error}</Text> : null}
+      {error ? <Text style={[styles.body, { color: palette.danger }]}>{LOAD_ERROR_TEXT}</Text> : null}
     </Screen>
   );
 }

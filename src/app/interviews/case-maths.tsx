@@ -142,11 +142,11 @@ export default function CaseMathsScreen() {
           <View style={styles.status}>
             <Text style={[styles.small, Tabular, { color: palette.textSecondary }]}>{`Question ${index + 1}/${questions.length}`}</Text>
             <Text
-              accessibilityLabel="Time left"
+              accessibilityLabel={phase === 'answering' ? `${clock.left} seconds left` : undefined}
               style={[styles.small, Tabular, { color: phase === 'answering' && clock.left <= 5 ? palette.danger : palette.textSecondary }]}>
               {phase === 'answering' ? `${clock.left}s` : '·'}
             </Text>
-            <Text accessibilityLabel="Score" style={[styles.small, Tabular, { color: palette.text }]}>{`Score ${score}`}</Text>
+            <Text style={[styles.small, Tabular, { color: palette.text }]}>{`Score ${score}`}</Text>
           </View>
           <Kicker>{CASE_MATHS_KIND_LABELS[question.kind]}</Kicker>
           <Text accessibilityRole="header" style={[styles.prompt, { color: palette.text }]}>

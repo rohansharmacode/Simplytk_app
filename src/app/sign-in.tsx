@@ -180,7 +180,9 @@ export default function SignInScreen() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: palette.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      // Android apps are edge to edge, so the window no longer resizes for the keyboard:
+      // padding on both platforms keeps the inputs above it.
+      behavior="padding">
       <View style={[styles.head, { paddingTop: insets.top }]}>
         <Image source={require('@/assets/images/icon.png')} style={styles.icon} accessibilityIgnoresInvertColors />
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>

@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { StatTiles } from '@/components/progress-panels';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Kicker, Loading, Screen, Title } from '@/components/ui';
@@ -37,7 +38,7 @@ export default function DetectionScreen() {
       <Title eyebrow="Stats" title="Detection" subtitle="How fast new UK openings are picked up." />
 
       {error && !data ? (
-        <Empty title="Couldn’t load the numbers" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load the numbers" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : (

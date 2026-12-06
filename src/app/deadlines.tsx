@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { ToggleRow } from '@/components/community';
+import { LOAD_ERROR_BODY, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Hero, HeroStats, Kicker, Loading, onHero, Row, Screen, Segmented, Title, type Icon } from '@/components/ui';
 import { Spacing, type Tone } from '@/constants/theme';
@@ -121,7 +122,7 @@ export default function DeadlinesScreen() {
       </Card>
 
       {error && !data ? (
-        <Empty title="Couldn’t load your deadlines" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load your deadlines" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : groups.length === 0 ? (
@@ -168,7 +169,7 @@ export default function DeadlinesScreen() {
         ))
       )}
 
-      {error && data ? <Text style={[styles.note, { color: palette.danger }]}>{error}</Text> : null}
+      {error && data ? <Text style={[styles.note, { color: palette.danger }]}>{REFRESH_ERROR_TEXT}</Text> : null}
     </Screen>
   );
 }

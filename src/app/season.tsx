@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { StatTiles } from '@/components/progress-panels';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Kicker, Loading, Screen, Title } from '@/components/ui';
@@ -40,7 +41,7 @@ export default function SeasonScreen() {
       <Title eyebrow="Season report" title="The season so far" subtitle="Counted from the applications and debriefs students track this cycle." />
 
       {error && data === undefined ? (
-        <Empty title="Couldn’t load the report" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load the report" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : data === undefined ? (
         <Loading />
       ) : !canShowSeason(report) ? (

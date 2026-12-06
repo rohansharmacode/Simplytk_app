@@ -209,7 +209,7 @@ describe('Guides', () => {
     expect(GuidesLive.fetchGuideLive).toHaveBeenCalled();
     expect(screen.getByText('Common questions')).toBeTruthy();
     expect(screen.getByText('42')).toBeTruthy();
-    expect(screen.getByLabelText('Goldman Sachs Spring Insight Week')).toBeTruthy();
+    expect(screen.getByLabelText(/^Goldman Sachs Spring Insight Week, /)).toBeTruthy();
   });
 
   it('reads the playbook’s free edition without anything for sale on iOS', async () => {
@@ -262,7 +262,7 @@ describe('Firm pages and tracker links', () => {
     await launch('/company/goldman-sachs');
     expect(Companies.fetchCompanyPage).toHaveBeenCalledWith('goldman-sachs');
     expect(screen.getByText('Investment banking')).toBeTruthy();
-    expect(screen.getByLabelText('Goldman Sachs Spring Insight Week')).toBeTruthy();
+    expect(screen.getByLabelText(/^Goldman Sachs Spring Insight Week, /)).toBeTruthy();
     await press('Careers page');
     expect(openOutside).toHaveBeenCalledWith('https://www.goldmansachs.com/careers', 'browser');
   });

@@ -92,7 +92,8 @@ export function OpeningCard({
   const starred = useIsStarred(opening.id);
   return (
     <Card
-      accessibilityLabel={`${firm} ${opening.title}`}
+      // The card's label replaces what it shows, so it carries the deadline too.
+      accessibilityLabel={`${firm} ${opening.title}, ${deadlineLabel(opening.deadline, now).text}`}
       onPress={() => router.push({ pathname: '/opening/[id]', params: { id: opening.id } })}
       actions={[
         { name: 'star', label: starred ? 'Remove star' : 'Star for alerts', onPress: () => void toggleStar(opening) },

@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Field } from '@/components/community';
+import { LOAD_ERROR_BODY, REFRESH_ERROR_TEXT } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Empty, Group, Loading, Row, Screen, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
@@ -96,7 +97,7 @@ export default function DocumentsScreen() {
       <Title eyebrow="My tracker" title="Documents" subtitle="Cover letters and plans, across all your applications." />
 
       {error && !data ? (
-        <Empty title="Couldn’t load your documents" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load your documents" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : data.length === 0 ? (
@@ -121,7 +122,7 @@ export default function DocumentsScreen() {
           </Group>
         </View>
       )}
-      {error && data ? <Text style={[styles.note, { color: palette.danger }]}>{error}</Text> : null}
+      {error && data ? <Text style={[styles.note, { color: palette.danger }]}>{REFRESH_ERROR_TEXT}</Text> : null}
     </Screen>
   );
 }

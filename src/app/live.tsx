@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
 import { Text } from '@/components/text';
 import { Button, Empty, Hero, HeroStats, Kicker, Loading, onHero, Screen, SectionHeader, Title } from '@/components/ui';
@@ -51,7 +52,7 @@ export default function LiveScreen() {
       </Hero>
 
       {error && !data ? (
-        <Empty title="Couldn’t load the feed" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load the feed" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : groups.length === 0 ? (

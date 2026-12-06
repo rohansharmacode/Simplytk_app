@@ -90,7 +90,7 @@ export function LessonPlayer({
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: palette.background }]}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={styles.flex} behavior="padding">
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel="Quit lesson" hitSlop={12} onPress={quit} style={styles.close}>
             <SymbolView name={{ ios: 'xmark', android: 'close', web: 'close' }} tintColor={palette.textSecondary} size={18} />

@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Bar } from '@/components/progress-panels';
 import { Text } from '@/components/text';
 import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Pill, Screen, Title } from '@/components/ui';
@@ -89,7 +90,7 @@ export default function MyStatsScreen() {
       {tracker.error && !tracker.data ? (
         <Empty
           title="Couldn’t load your stats"
-          body={tracker.error}
+          body={LOAD_ERROR_BODY}
           action={<Button variant="secondary" label="Try again" onPress={tracker.refresh} />}
         />
       ) : !tracker.data ? (

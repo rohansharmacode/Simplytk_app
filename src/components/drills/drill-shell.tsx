@@ -101,10 +101,10 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
     return (
       <View style={[styles.flex, { backgroundColor: palette.background, paddingTop: headerInset }]}>
         <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
-          <Text style={[styles.status, { color: palette.text }]} accessibilityLabel="Time left">
+          <Text style={[styles.status, { color: palette.text }]} accessibilityLabel={`Time left ${formatClock(remaining)}`}>
             {formatClock(remaining)}
           </Text>
-          <Text style={[styles.status, { color: palette.text }]} accessibilityLabel="Score">
+          <Text style={[styles.status, { color: palette.text }]} accessibilityLabel={`Score ${score}`}>
             {score}
           </Text>
         </View>

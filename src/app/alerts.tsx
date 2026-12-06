@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { ToggleRow } from '@/components/community';
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Chip, Empty, Kicker, Loading, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -110,7 +111,7 @@ export default function AlertsScreen() {
       <Title eyebrow="My tracker" title="Alerts" subtitle="An email or a push the moment a matching opening goes live." />
 
       {error && !data ? (
-        <Empty title="Couldn’t load your alerts" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load your alerts" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !form ? (
         <Loading />
       ) : (

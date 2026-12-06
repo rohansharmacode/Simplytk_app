@@ -15,6 +15,7 @@ import {
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
 import { Text, TextInput } from '@/components/text';
 import { Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Segmented, Title } from '@/components/ui';
@@ -139,7 +140,11 @@ export default function TrackerScreen() {
   }, [params.search]);
 
   useEffect(() => {
-    const timer = setTimeout(() => setFilters((f) => ({ ...f, firm: firmInput })), SEARCH_DELAY_MS);
+    // Same firm, same filters object: no reload and no spinner (the first run is on mount).
+    const timer = setTimeout(
+      () => setFilters((f) => (f.firm === firmInput ? f : { ...f, firm: firmInput })),
+      SEARCH_DELAY_MS,
+    );
     return () => clearTimeout(timer);
   }, [firmInput]);
 
@@ -329,7 +334,7 @@ export default function TrackerScreen() {
         </View>
       ) : null}
 
-      {error ? <Text style={[styles.error, { color: palette.danger }]}>{error}</Text> : null}
+      {error ? <Text style={[styles.error, { color: palette.danger }]}>{LOAD_ERROR_TEXT}</Text> : null}
     </View>
   );
 

@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
 import { Figure, SmallPrint } from '@/components/universities';
 import { Button, Card, Chip, Empty, Kicker, Loading, Screen, Title, type Icon } from '@/components/ui';
@@ -85,7 +86,7 @@ export default function GradesScreen() {
 
       {!book ? (
         error ? (
-          <Empty title="Couldn’t load your grades" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+          <Empty title="Couldn’t load your grades" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
         ) : (
           <Loading />
         )
