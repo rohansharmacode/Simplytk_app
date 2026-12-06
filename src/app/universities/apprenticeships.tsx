@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY } from '@/components/load-state';
@@ -18,7 +18,10 @@ export default function DegreeApprenticeshipsScreen() {
   const { data, error, refreshing, refresh } = useLoad(fetchDegreeApprenticeships);
   const now = useMemo(() => new Date(), []);
   const copy = degreeApprenticeshipsCopy(data ?? [], now);
-
+  // Up to 200 cards in one scroll view is slow to mount, so the first ones show and the rest
+  // wait for a tap, as the website's ShowMore holds back a very long list.
+  const [showAll, setShowAll] = useState(false);
+  const shown = data && !showAll ? data.slice(0, FIRST_SHOWN) : data;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -44,9 +47,12 @@ export default function DegreeApprenticeshipsScreen() {
       ) : (
         <>
           <SectionHeader title="Open now" count={data.length} />
-          {data.map((opening) => (
+          {(shown ?? []).map((opening) => (
             <OpeningCard key={opening.id} opening={opening} now={now} />
           ))}
+          {shown && shown.length < data.length ? (
+            <Button variant="secondary" label={`Show all ${data.length}`} onPress={() => setShowAll(true)} />
+          ) : null}
         </>
       )}
 
@@ -54,6 +60,9 @@ export default function DegreeApprenticeshipsScreen() {
     </Screen>
   );
 }
+
+/** Cards drawn before "Show all". */
+const FIRST_SHOWN = 30;
 
 const styles = StyleSheet.create({
   intro: {

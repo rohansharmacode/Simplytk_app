@@ -1,7 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { memo, useDeferredValue, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-
 
 import { Field } from '@/components/field';
 import { Text } from '@/components/text';
@@ -43,13 +42,15 @@ export default function PhysicsEquationsScreen() {
   const [filter, setFilter] = useState<EquationFilter>(NO_FILTER);
   useFocusEffect(hideSplash);
 
-  const visible = useMemo(() => filterEquations(PHYSICS_EQUATIONS, filter), [filter]);
+  // The list of 130 cards follows the typing a beat behind, so the search box never waits on it.
+  const shownFilter = useDeferredValue(filter);
+  const visible = useMemo(() => filterEquations(PHYSICS_EQUATIONS, shownFilter), [shownFilter]);
   const groups = useMemo(() => groupByTopic(visible), [visible]);
-  const filtered = isFiltered(filter);
+  const filtered = isFiltered(shownFilter);
   const applied = [
-    filter.level !== 'all' ? LEVELS.find(([id]) => id === filter.level)?.[1] : null,
-    filter.topic !== 'all' ? TOPIC_LABELS[filter.topic] : null,
-    filter.query.trim() !== '' ? `matching "${filter.query.trim()}"` : null,
+    shownFilter.level !== 'all' ? LEVELS.find(([id]) => id === shownFilter.level)?.[1] : null,
+    shownFilter.topic !== 'all' ? TOPIC_LABELS[shownFilter.topic] : null,
+    shownFilter.query.trim() !== '' ? `matching "${shownFilter.query.trim()}"` : null,
   ].filter((value): value is string => !!value);
 
   return (
@@ -84,7 +85,7 @@ export default function PhysicsEquationsScreen() {
         </Text>
         <View style={styles.actions}>
           {filtered ? (
-            <Pressable accessibilityRole="button" hitSlop={10} onPress={() => setFilter(NO_FILTER)}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Reset the filters" hitSlop={12} onPress={() => setFilter(NO_FILTER)}>
               <Text style={[styles.link, { color: palette.tint }]}>Reset</Text>
             </Pressable>
           ) : null}
@@ -93,7 +94,7 @@ export default function PhysicsEquationsScreen() {
             accessibilityLabel="Share this selection"
             accessibilityState={{ disabled: visible.length === 0 }}
             disabled={visible.length === 0}
-            hitSlop={10}
+            hitSlop={12}
             onPress={() => void shareLink({ title: 'Physics equations', text: equationSheet(visible, applied) })}>
             <Text style={[styles.link, { color: palette.tint }]}>Share</Text>
           </Pressable>
@@ -120,7 +121,8 @@ export default function PhysicsEquationsScreen() {
   );
 }
 
-function EquationCard({ equation }: { equation: PhysicsEquation }) {
+/** Memoised: the cards never change, so a new filter only mounts and unmounts them. */
+const EquationCard = memo(function EquationCard({ equation }: { equation: PhysicsEquation }) {
   const palette = usePalette();
   return (
     <Card>
@@ -150,7 +152,7 @@ function EquationCard({ equation }: { equation: PhysicsEquation }) {
       {equation.note ? <Text style={[styles.small, { color: palette.textSecondary }]}>{equation.note}</Text> : null}
     </Card>
   );
-}
+});
 
 const styles = StyleSheet.create({
   gap: { gap: Spacing.three },

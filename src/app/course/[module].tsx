@@ -22,6 +22,7 @@ import {
   moduleProgress,
   withBand,
 } from '@/lib/course';
+import { courseCopyFor, type CourseCopy } from '@/lib/interviews/university';
 import { askTutor, getCourse, getCourseModule, revealSolution, type CourseModule, type TutorResult } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
 import { openSitePath } from '@/lib/web-pages';
@@ -42,6 +43,7 @@ export default function CourseModuleScreen() {
 
   useFocusEffect(hideSplash);
 
+  const copy = courseCopyFor(moduleId);
   const bands = useMemo(() => bandsByQuestion(data?.progress ?? []), [data]);
   const module: CourseModule | undefined = data?.module;
   const progress = module ? moduleProgress(module.questions.map((q) => q.id), bands) : null;
@@ -62,7 +64,7 @@ export default function CourseModuleScreen() {
         error={error}
         missing={missing}
         retry={refresh}
-        web={{ path: '/interview-course', title: 'Interview Course' }}
+        web={copy.web}
       />
 
       {module && progress ? (
@@ -109,6 +111,7 @@ export default function CourseModuleScreen() {
               key={question.id}
               index={index + 1}
               question={question}
+              copy={copy}
               band={bands.get(question.id) ?? null}
               open={open === question.id}
               onToggle={() => setOpen((current) => (current === question.id ? null : question.id))}
@@ -141,6 +144,7 @@ export default function CourseModuleScreen() {
 function QuestionCard({
   index,
   question,
+  copy,
   band,
   open,
   onToggle,
@@ -148,6 +152,7 @@ function QuestionCard({
 }: {
   index: number;
   question: CourseModule['questions'][number];
+  copy: CourseCopy;
   band: number | null;
   open: boolean;
   onToggle: () => void;
@@ -193,7 +198,7 @@ function QuestionCard({
         <>
           <TextInput
             accessibilityLabel={`Your answer to question ${index}`}
-            placeholder="Talk through your reasoning like you would to an interviewer..."
+            placeholder={copy.answerPlaceholder}
             placeholderTextColor={palette.faint}
             multiline
             value={answer}
@@ -231,7 +236,7 @@ function QuestionCard({
 
           {solution ? (
             <View style={[styles.feedback, { backgroundColor: palette.raised }]}>
-              <Text style={[styles.band, { color: palette.text }]}>Worked solution</Text>
+              <Text style={[styles.band, { color: palette.text }]}>{copy.solutionHeading}</Text>
               <Text selectable style={[styles.body, { color: palette.text }]}>
                 {solution}
               </Text>

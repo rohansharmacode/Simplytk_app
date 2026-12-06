@@ -2,7 +2,6 @@ import { useFocusEffect } from 'expo-router';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type TextInput as NativeTextInput } from 'react-native';
 
-
 import { Field } from '@/components/field';
 import { Text, TextInput } from '@/components/text';
 import { Button, Card, Chip, Kicker, Screen, Segmented, Title } from '@/components/ui';
@@ -129,6 +128,8 @@ function TableTab() {
               accessibilityState={{ selected: on }}
               accessibilityLabel={`${CATEGORY_LABELS[option]}${on ? ', showing only these' : ''}`}
               onPress={() => setCategory(on ? null : option)}
+              // 36 pt capsule, 44 pt touch area.
+              hitSlop={{ top: 4, bottom: 4 }}
               style={({ pressed }) => [
                 styles.category,
                 { backgroundColor: on ? palette.tintSoft : palette.surface, borderColor: palette.hair },

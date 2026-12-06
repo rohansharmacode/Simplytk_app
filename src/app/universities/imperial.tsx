@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Article, Body, OfficialLink, SmallPrint, ToolCard } from '@/components/universities';
@@ -59,12 +59,13 @@ export default function ImperialScreen() {
             <View style={styles.links}>
               <OfficialLink label="Imperial's page" url={course.url} />
               {practice ? (
-                <Text
+                <Pressable
                   accessibilityRole="link"
+                  hitSlop={8}
                   onPress={() => openSitePath(practice, 'Interview practice')}
-                  style={[styles.practice, { color: palette.tint }]}>
-                  Practise the interview
-                </Text>
+                  style={({ pressed }) => pressed && { opacity: 0.5 }}>
+                  <Text style={[styles.practice, { color: palette.tint }]}>Practise the interview</Text>
+                </Pressable>
               ) : null}
             </View>
           </Card>

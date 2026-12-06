@@ -455,3 +455,32 @@ export function answeredInModule(moduleId: string, bands: Map<string, number>): 
   for (const id of bands.keys()) if (id.startsWith(prefix)) count += 1;
   return count;
 }
+
+/** The words the course's question card shows, which the EFDS and engineering pages change. */
+export type CourseCopy = { answerPlaceholder: string; solutionHeading: string; web: { path: string; title: string } };
+
+const CAREERS_COPY: CourseCopy = {
+  answerPlaceholder: 'Talk through your reasoning like you would to an interviewer...',
+  solutionHeading: 'Worked solution',
+  web: { path: '/interview-course', title: 'Interview Course' },
+};
+
+const EFDS_COPY: CourseCopy = {
+  answerPlaceholder: 'Say your answer out loud first, as you would to the interviewer. Then type what you said...',
+  solutionHeading: 'A strong line of reasoning',
+  web: { path: '/efds-interview', title: 'EFDS Interview Practice' },
+};
+
+const ENGINEERING_COPY: CourseCopy = {
+  answerPlaceholder:
+    'Talk it through out loud first: your sketch, your assumptions, the physics, then the numbers with units. Then type what you said...',
+  solutionHeading: 'One clear way through',
+  web: { path: '/engineering-interview', title: 'Engineering Interview Practice' },
+};
+
+/** The copy for a course module, as the website page it belongs to words it. */
+export function courseCopyFor(moduleId: string): CourseCopy {
+  if (EFDS_MODULES.some((m) => m.id === moduleId)) return EFDS_COPY;
+  if (ENGINEERING_MODULES.some((m) => m.id === moduleId)) return ENGINEERING_COPY;
+  return CAREERS_COPY;
+}

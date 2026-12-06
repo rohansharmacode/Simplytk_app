@@ -1,7 +1,7 @@
-import { useFocusEffect } from 'expo-router';
+import { Link, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, StyleSheet, View } from 'react-native';
 
 import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
@@ -49,6 +49,10 @@ export default function GradesScreen() {
   const dirty = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pending = useRef<GradeBook | null>(null);
+  // Saves go one at a time, in order, so a slow earlier upsert can't land after a later one
+  // and put back marks the student has since changed.
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const mounted = useRef(true);
 
   useEffect(() => {
     if (data && !dirty.current) {
@@ -63,14 +67,33 @@ export default function GradesScreen() {
     const next = pending.current;
     pending.current = null;
     if (!next) return;
-    saveGradeBook(next, where.current).then(
-      () => setSaveError(null),
-      () => setSaveError('Could not save your grades. Try again.'),
-    );
+    queue.current = queue.current
+      .then(() => saveGradeBook(next, where.current))
+      .then(
+        () => {
+          if (mounted.current) setSaveError(null);
+        },
+        () => {
+          // Keep the edit so the next change, the retry or leaving the screen sends it again.
+          if (!pending.current) pending.current = next;
+          if (mounted.current) setSaveError('Could not save your grades. Try again.');
+        },
+      );
   }, []);
 
-  // Anything typed in the last moment is saved on the way out.
-  useEffect(() => flush, [flush]);
+  // Anything typed in the last moment is saved on the way out, and before the app goes to
+  // the background, where it may be closed before the timer fires.
+  useEffect(() => {
+    mounted.current = true;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flush();
+    });
+    return () => {
+      mounted.current = false;
+      subscription.remove();
+      flush();
+    };
+  }, [flush]);
 
   const update = (next: GradeBook) => {
     dirty.current = true;
@@ -94,15 +117,25 @@ export default function GradesScreen() {
         <Editor book={book} onChange={update} />
       )}
       {saveError ? (
-        <Text accessibilityRole="alert" style={[styles.error, { color: palette.danger }]}>
-          {saveError}
-        </Text>
+        <View style={styles.saveError}>
+          <Text accessibilityRole="alert" style={[styles.error, styles.flex, { color: palette.danger }]}>
+            {saveError}
+          </Text>
+          <Button variant="secondary" label="Try again" onPress={flush} />
+        </View>
       ) : null}
       {data?.where === 'device' ? <SmallPrint>Saved on this phone until your account can keep it.</SmallPrint> : null}
 
-      <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>
-        The bands
-      </Text>
+      <View style={styles.bandsHead}>
+        <Text accessibilityRole="header" style={[styles.heading, { color: palette.text }]}>
+          The bands
+        </Text>
+        <Link href="/cv-template" asChild>
+          <Pressable accessibilityRole="link" hitSlop={8} style={({ pressed }) => [styles.link, pressed && { opacity: 0.6 }]}>
+            <Text style={[styles.addLabel, { color: palette.tint }]}>Put it on your CV</Text>
+          </Pressable>
+        </Link>
+      </View>
       <View style={styles.bands} accessibilityHint="Many universities round up a point or two under each floor.">
         {CLASSIFICATION_FLOORS.map((band, index) => (
           <Card key={band.key} style={styles.band}>
@@ -376,7 +409,7 @@ function Assessments({
           <Text style={[styles.columnLabel, styles.flex, { color: palette.textSecondary }]}>ASSESSMENT</Text>
           <Text style={[styles.columnLabel, styles.cellWidth, { color: palette.textSecondary }]}>WEIGHT</Text>
           <Text style={[styles.columnLabel, styles.cellWidth, { color: palette.textSecondary }]}>MARK</Text>
-          <View style={styles.iconSpace} />
+          <View style={styles.iconSpaceOne} />
         </View>
       ) : null}
       {module.assessments.map((assessment) => (
@@ -446,15 +479,18 @@ function NumberCell({
   invalid?: boolean;
 }) {
   const palette = usePalette();
-  const [draft, setDraft] = useState(value === null ? '' : String(value));
+  const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState(false);
   const parse = (text: string): number | null => {
     if (clamp) return clampMark(text);
     if (text.trim() === '') return null;
     const n = Number(text);
     return Number.isFinite(n) ? n : null;
   };
-  // A change from outside (a preset, a removed year) replaces the draft.
-  const shown = parse(draft) === value || (draft === '' && value === null) ? draft : value === null ? '' : String(value);
+  const stored = value === null ? '' : String(value);
+  // While typing the box shows what is typed, an empty box included; otherwise it shows the
+  // stored number, so a change from outside (a preset, a removed year) and a clamped mark show.
+  const shown = editing ? draft : stored;
   return (
     <View style={styles.numberWrap}>
       <TextInput
@@ -463,6 +499,11 @@ function NumberCell({
         placeholderTextColor={palette.faint}
         keyboardType="decimal-pad"
         value={shown}
+        onFocus={() => {
+          setDraft(stored);
+          setEditing(true);
+        }}
+        onBlur={() => setEditing(false)}
         onChangeText={(text) => {
           setDraft(text);
           const parsed = parse(text);
@@ -523,6 +564,21 @@ const styles = StyleSheet.create({
   },
   error: {
     fontSize: 14,
+  },
+  saveError: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  bandsHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+  },
+  link: {
+    minHeight: 44,
+    justifyContent: 'center',
   },
   smallError: {
     fontSize: 12,
@@ -608,8 +664,12 @@ const styles = StyleSheet.create({
   cellWidth: {
     width: 64,
   },
+  // Two 36 point icon buttons and the 6 point gap between them, so the labels sit over their cells.
   iconSpace: {
-    width: 76,
+    width: 78,
+  },
+  iconSpaceOne: {
+    width: 36,
   },
   module: {
     gap: Spacing.two,
