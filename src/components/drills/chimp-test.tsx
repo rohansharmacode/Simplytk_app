@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LevelShell, LevelStatus, type LevelRun } from '@/components/drills/level-shell';
+import { SITE_GAMES } from '@/lib/drills/ranked';
 import { Text } from '@/components/text';
 import { Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -12,6 +13,7 @@ export function ChimpTestDrill() {
   return (
     <LevelShell
       slug="chimp-test"
+      siteGame={SITE_GAMES['chimp-test']}
       intro="Tap 1 and the rest hide. Tap the others in order from memory."
       rules={[
         `Starts at ${CHIMP_TEST.startCount}, one more each round. ${CHIMP_TEST.strikes} mistakes ends it.`,

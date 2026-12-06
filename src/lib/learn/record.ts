@@ -15,9 +15,9 @@ import {
 
 /**
  * What the site's server does when a lesson or review finishes (src/lib/learn.functions.ts),
- * done on the phone: the learn tables are service-role only, and the site has no /api/app
- * route for them yet, so progress and XP are kept on the device. Same marking, levels,
- * review dates and XP as the site; only where they are stored differs.
+ * done on the phone, so the path works signed out and offline. Same marking, levels, review
+ * dates and XP as the site. A signed-in finish is also posted to POST /api/app/learn, where
+ * the site marks the log again and saves it to the account (`siteLearnLog` below).
  */
 
 export type LearnSession = { xp: number; at: string; track: LearnTrackId; review: boolean };
@@ -187,4 +187,25 @@ export function completeReview(
 function cleanSeconds(seconds: number): number {
   if (!Number.isFinite(seconds)) return 0;
   return Math.max(0, Math.min(3 * 60 * 60, Math.round(seconds)));
+}
+
+/** The log as POST /api/app/learn takes it: each answer and the exercise it was for. */
+export function siteLearnLog(log: readonly { exerciseId: string; answer: ExerciseAnswer | null }[]): LogEntry[] {
+  return log.map((entry) => ({ exerciseId: entry.exerciseId, answer: entry.answer }));
+}
+
+export const LEARN_SAVING_LINE = 'Saving to your simplytk.com account…';
+export const LEARN_SIGNED_OUT_LINE = 'Kept on this phone. Sign in to save your lessons to your simplytk.com account.';
+
+/** The line once the site has saved a finished lesson or review. */
+export function learnSavedLine(saved: { xpTotal?: unknown }): string {
+  const total = typeof saved.xpTotal === 'number' && Number.isFinite(saved.xpTotal) ? Math.round(saved.xpTotal) : null;
+  return total === null ? 'Saved to your simplytk.com account.' : `Saved to your simplytk.com account: ${total} XP in all.`;
+}
+
+/** The line when the site couldn't save it: its reason, and that the phone still has it. */
+export function learnFailedLine(reason: string): string {
+  const text = reason.trim().replace(/\s+/g, ' ') || 'something went wrong';
+  const sentence = /[.!?]$/.test(text) ? text : `${text}.`;
+  return `Not saved to simplytk.com: ${sentence} It is kept on this phone.`;
 }

@@ -15,7 +15,9 @@ import { Text, TextInput } from '@/components/text';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
+import { useSiteScore } from '@/hooks/use-site-score';
 import { getBestScore, recordScore } from '@/lib/best-scores';
+import { SITE_GAMES, UNRANKED_SETUP_LINE } from '@/lib/drills/ranked';
 import {
   FERMI_QUESTION_CHOICES,
   FERMI_RANKED,
@@ -43,6 +45,7 @@ export function FermiDrill() {
   const [seconds, setSeconds] = useState<number>(FERMI_RANKED.seconds);
   // The setup a run was started with; the chips only change the next run.
   const [run, setRun] = useState<{ questions: number; seconds: number }>({ ...FERMI_RANKED });
+  const site = useSiteScore();
   const [questions, setQuestions] = useState<FermiQuestion[]>([]);
   const [index, setIndex] = useState(0);
   const [low, setLow] = useState('');
@@ -108,6 +111,12 @@ export function FermiDrill() {
     if (index + 1 >= questions.length) {
       const variant = fermiVariant(run.questions, run.seconds);
       const newBest = recordScore(SLUG, variant, score);
+      // The site ranks its own setup only: that many questions at that many seconds.
+      if (run.questions === FERMI_RANKED.questions && run.seconds === FERMI_RANKED.seconds) {
+        site.submitScore(SITE_GAMES.fermi, Math.max(0, score));
+      } else {
+        site.keepLocal(UNRANKED_SETUP_LINE);
+      }
       setFinished({ score, captures, questions: questions.length, newBest, best: getBestScore(SLUG, variant) });
       hapticFinished();
       setPhase('finished');
@@ -193,7 +202,7 @@ export function FermiDrill() {
           <ResultCard
             caption="Final score"
             value={String(finished.score)}
-            lines={[fermiSummary(finished.captures, finished.questions)]}
+            lines={[fermiSummary(finished.captures, finished.questions), ...(site.line ? [site.line] : [])]}
             bestLine={bestLine(finished.newBest, finished.best !== null ? String(finished.best) : null)}
             newBest={finished.newBest}
           />

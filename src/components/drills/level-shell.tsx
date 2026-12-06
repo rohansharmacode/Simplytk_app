@@ -7,8 +7,10 @@ import { Button } from '@/components/ui';
 import { Spacing, Tabular, Type } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
+import { useSiteScore } from '@/hooks/use-site-score';
 import { getBestScore, recordScore } from '@/lib/best-scores';
 import { hapticFinished } from '@/lib/haptics';
+import { useSession } from '@/lib/session';
 
 type Phase = 'ready' | 'playing' | 'done';
 
@@ -36,6 +38,11 @@ type Props = {
   unit?: string;
   /** For times: a lower score is a better one. */
   lowerIsBetter?: boolean;
+  /**
+   * The site's game key, to save a signed-in run's saved score on simplytk.com as the drill
+   * page does. Without it runs are practice on the phone.
+   */
+  siteGame?: string;
   /** The game board, shown while a run is playing. Remounted for every run. */
   children: (run: LevelRun) => ReactNode;
 };
@@ -45,9 +52,10 @@ const VARIANT = 'best';
 /**
  * The frame the level games share (Chimp Test, Sequence Memory, Visual Memory, Memory
  * Digits, Reaction Time): no clock, the run goes on until the game ends it, then the
- * result shows against your best. Runs are practice runs kept on the device.
+ * result shows against your best. The best is kept on the device; with `siteGame`, a signed-in
+ * run is also saved on simplytk.com.
  */
-export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBetter = false, children }: Props) {
+export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBetter = false, siteGame, children }: Props) {
   const palette = usePalette();
   const [phase, setPhase] = useState<Phase>('ready');
   // Back mid-run asks first; the run's score would be thrown away.
@@ -55,6 +63,10 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
   const [run, setRun] = useState(0);
   const [result, setResult] = useState<(LevelResult & { newBest: boolean }) | null>(null);
   const best = getBestScore(slug, VARIANT);
+  const signedIn = !!useSession();
+  const withUnitFormat = useCallback((value: number) => (unit ? `${value} ${unit}` : String(value)), [unit]);
+  const site = useSiteScore(withUnitFormat);
+  const { submitScore, keepLocal } = site;
   const withUnit = (value: number) => (unit ? `${value} ${unit}` : String(value));
 
   const start = () => {
@@ -66,13 +78,18 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
     (outcome: LevelResult) => {
       const saved = outcome.saved === undefined ? (outcome.value > 0 ? outcome.value : null) : outcome.saved;
       const newBest = saved !== null && recordScore(slug, VARIANT, saved, lowerIsBetter);
+      // The site saves the same score the drill page would, and nothing for a run it wouldn't.
+      if (siteGame) {
+        if (saved !== null) submitScore(siteGame, saved);
+        else keepLocal(null);
+      }
       setResult({ ...outcome, newBest });
       // The game already buzzed for the miss that ended it; a second, opposite buzz on top
       // read as a contradiction. Only a new best earns its own.
       if (newBest) hapticFinished();
       setPhase('done');
     },
-    [slug, lowerIsBetter],
+    [slug, lowerIsBetter, siteGame, submitScore, keepLocal],
   );
 
   if (phase === 'playing') {
@@ -97,7 +114,7 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
           caption={resultLabel}
           value={result.value}
           suffix={unit}
-          lines={[result.detail]}
+          lines={[result.detail, siteGame ? (site.line ?? undefined) : undefined]}
           best={best !== null ? `Your best: ${withUnit(best)}` : 'No score this time'}
           newBest={result.newBest}
         />
@@ -119,8 +136,11 @@ export function LevelShell({ slug, intro, rules, resultLabel, unit, lowerIsBette
       <Button label={phase === 'done' ? 'Play again' : 'Start'} onPress={start} />
 
       <Text style={[styles.note, { color: palette.textSecondary }]}>
-        Practice run: your best is saved on this phone. Ranked runs and leaderboards are on
-        simplytk.com for now.
+        {!siteGame
+          ? 'Practice run: your best is saved on this phone. Ranked runs and leaderboards are on simplytk.com for now.'
+          : signedIn
+            ? 'Your runs count on simplytk.com, as they do on the site. Your best is kept on this phone too.'
+            : 'Sign in to count your runs on simplytk.com. Until then your best is saved on this phone.'}
       </Text>
     </ScrollView>
   );

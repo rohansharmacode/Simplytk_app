@@ -1,3 +1,4 @@
+import type { DrillScoreSaved, DrillSession, DrillSessionRequest } from '@/lib/drills/ranked';
 import { getSession } from '@/lib/session';
 import { API_ORIGIN } from '@/lib/site';
 import { supabase } from '@/lib/supabase';
@@ -915,3 +916,31 @@ export type ProgressView = {
   focus: unknown;
 };
 export const getProgress = () => call<ProgressView>('GET', '/api/app/progress');
+
+/** Sets the weekly target on the student's focus: a whole number 1 to 20, or null to clear it. */
+export const saveWeeklyTarget = (weeklyTarget: number | null) =>
+  call<{ saved: boolean }>('POST', '/api/app/progress/target', { weeklyTarget });
+
+// ---- Drills ------------------------------------------------------------------------------------
+
+/** A server-issued run of a verified drill: the app plays these problems (src/lib/drills/ranked.ts). */
+export const startDrillSession = (request: DrillSessionRequest) =>
+  call<DrillSession>('POST', '/api/app/drills/session', request);
+
+/** A verified drill's run: the site recomputes the score from the answers. */
+export const submitDrillAnswers = (game: string, sessionId: string, answers: unknown[]) =>
+  call<DrillScoreSaved>('POST', '/api/app/drills/score', { game, sessionId, answers });
+
+/** A drill without server-checkable answers: the score, held to the game's range. */
+export const submitDrillScore = (game: string, score: number) =>
+  call<DrillScoreSaved>('POST', '/api/app/drills/score', { game, score });
+
+// ---- Learn technicals --------------------------------------------------------------------------
+
+export type LearnLogEntry = { exerciseId: string; answer: unknown };
+export type LearnSaved = { xp: number; xpTotal: number };
+
+/** A finished lesson or review; the site marks the log again before saving it. */
+export const completeLearnOnSite = (
+  body: ({ lessonId: string } | { track: string }) & { seconds: number; log: LearnLogEntry[] },
+) => call<LearnSaved>('POST', '/api/app/learn', body);

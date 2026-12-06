@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { BadgeWall, CvScoreCard, QuestCard, ReadinessCard } from '@/components/progress-panels';
+import { BadgeWall, CvScoreCard, QuestCard, ReadinessCard, WeeklyTargetCard } from '@/components/progress-panels';
 import { StreakStrip } from '@/components/streak-strip';
 import { TierCrest } from '@/components/tier-crest';
 import { Text } from '@/components/text';
@@ -15,6 +15,7 @@ import { funnel } from '@/lib/applications/stages';
 import { refreshDaily, useDaily } from '@/lib/daily/store';
 import { progressFrom } from '@/lib/dashboard/progress';
 import { fetchCvScores } from '@/lib/dashboard/queries';
+import { sentThisWeek, weeklyTargetOf } from '@/lib/dashboard/weekly-target';
 import { TIER_LABELS, timeLeft, zoneLabel } from '@/lib/leaderboard';
 import { hideSplash } from '@/lib/splash';
 import { useStars } from '@/lib/stars';
@@ -65,6 +66,8 @@ export default function ProgressScreen() {
   const closingSoon = starred.filter((o) => o.deadline && daysLeft(o.deadline, now) >= 0 && daysLeft(o.deadline, now) <= 7).length;
   const played = streak ? streak.week.filter((d) => d.played).length : null;
   const summary = progress.data ? progressFrom(progress.data) : null;
+  // The target lives on the student's focus, so it shows once they have one (as on the site).
+  const weeklyTarget = progress.data ? weeklyTargetOf(progress.data.focus) : undefined;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -88,6 +91,10 @@ export default function ProgressScreen() {
       </Hero>
 
       {summary ? <ReadinessCard summary={summary} onPress={() => router.push('/rewards')} /> : null}
+
+      {weeklyTarget !== undefined ? (
+        <WeeklyTargetCard target={weeklyTarget} sent={applications.data ? sentThisWeek(applications.data, now) : 0} />
+      ) : null}
 
       <SectionHeader title="Applications" icon={{ ios: 'checklist', android: 'checklist' }} count={counts?.tracked} />
       <Card style={styles.card} onPress={() => router.push('/applications')}

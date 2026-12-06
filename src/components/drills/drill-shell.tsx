@@ -8,7 +8,16 @@ import { MonoFont, Radius, Spacing, Type } from '@/constants/theme';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
 import { useHeaderInset } from '@/hooks/use-header-inset';
+import { useDrillSession, useSiteScore } from '@/hooks/use-site-score';
 import { getBestScore, recordScore } from '@/lib/best-scores';
+import {
+  createRunLog,
+  OFFLINE_RUN_LINE,
+  SIGNED_OUT_LINE,
+  UNRANKED_SETUP_LINE,
+  type DrillSessionRequest,
+} from '@/lib/drills/ranked';
+import { useSession } from '@/lib/session';
 import { hapticFinished } from '@/lib/haptics';
 
 type Phase = 'ready' | 'playing' | 'done';
@@ -20,6 +29,34 @@ export type DrillRun = {
   addPoint: () => void;
   /** Take a point off, for drills where a wrong answer costs one. A run never ends below 0. */
   losePoint: () => void;
+  /**
+   * The problems simplytk.com issued for this run, to be played in order, or null for a
+   * practice run on the drill's own problems.
+   */
+  problems: unknown[] | null;
+  /**
+   * Record an answer to problem `index` (a wrong pick too, where the drill counts those).
+   * False when it came too soon after the one before for the site to accept: the drill
+   * holds it back and does nothing, as the site's pages do. Always true in practice runs.
+   */
+  answer: (index: number, value: string) => boolean;
+  /** How long until a held-back answer can be recorded, in ms. */
+  answerWaitMs: () => number;
+};
+
+/** How a drill's runs reach simplytk.com (src/lib/drills/ranked.ts). */
+export type DrillSite = {
+  /** The site's game key. */
+  game: string;
+  /**
+   * A verified drill: the session to ask for at this length, or null when the site doesn't
+   * play this length (the run stays on the phone).
+   */
+  session?: (duration: number) => DrillSessionRequest | null;
+  /** Whether the drill can draw every problem the site issued; a run it can't is practice. */
+  playable?: (problems: unknown[]) => boolean;
+  /** A score-only drill: whether a run at this length is the site's game. All are by default. */
+  submits?: (duration: number) => boolean;
 };
 
 type Props = {
@@ -30,6 +67,8 @@ type Props = {
   defaultDuration: number;
   /** A line under the final score, from the run's right and wrong answers. */
   summary?: (right: number, wrong: number) => string;
+  /** Save runs on simplytk.com when signed in. Without it runs are practice on the phone. */
+  site?: DrillSite;
   /** The game board, shown while a run is playing. Remounted for every run. */
   children: (run: DrillRun) => ReactNode;
 };
@@ -41,9 +80,10 @@ function formatClock(seconds: number) {
 
 /**
  * The frame every native drill shares: pick a time, play against the clock, see the score
- * against your best. Runs are practice runs kept on the device (see src/lib/best-scores.ts).
+ * against your best. The best is kept on the device (src/lib/best-scores.ts); with `site`, a
+ * signed-in run is also saved on simplytk.com (src/lib/drills/ranked.ts).
  */
-export function DrillShell({ slug, intro, rules, durations, defaultDuration, summary, children }: Props) {
+export function DrillShell({ slug, intro, rules, durations, defaultDuration, summary, site, children }: Props) {
   const palette = usePalette();
   const headerInset = useHeaderInset();
   const [phase, setPhase] = useState<Phase>('ready');
@@ -60,12 +100,22 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
   const variant = `${duration}s`;
   // Read on every render, so it follows the selected time and a new best shows at once.
   const best = getBestScore(slug, variant);
+  const signedIn = !!useSession();
+  const siteScore = useSiteScore();
+  const sessionRequest = site?.session?.(duration) ?? null;
+  const takeSession = useDrillSession(sessionRequest);
+  // This run's session and the answers recorded against it.
+  const [log, setLog] = useState(() => createRunLog(null, 0));
 
   const start = () => {
+    const taken = sessionRequest ? takeSession() : null;
+    const session = taken && (site?.playable?.(taken.problems) ?? true) ? taken : null;
+    const now = Date.now();
+    setLog(createRunLog(session, now));
     setRight(0);
     setWrong(0);
     setRemaining(duration);
-    setEndsAt(Date.now() + duration * 1000);
+    setEndsAt(now + duration * 1000);
     setRun((n) => n + 1);
     setPhase('playing');
   };
@@ -78,11 +128,29 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
   const losePoint = useCallback(() => {
     if (Date.now() < endsAt) setWrong((n) => n + 1);
   }, [endsAt]);
+  // An answer after time is up isn't counted on the phone, so it isn't sent either.
+  const answer = useCallback((index: number, value: string) => Date.now() < endsAt && log.record(index, value), [log, endsAt]);
+  const waitMs = useCallback(() => log.waitMs(), [log]);
+
+  /** Posts the run, or says why it stays on the phone. */
+  const postRun = (final: number) => {
+    if (!site) return;
+    if (site.session) {
+      if (log.session) siteScore.submitAnswers(site.game, log.session.sessionId, log.answers());
+      else if (!sessionRequest) siteScore.keepLocal(UNRANKED_SETUP_LINE);
+      else siteScore.keepLocal(signedIn ? OFFLINE_RUN_LINE : SIGNED_OUT_LINE);
+    } else if (site.submits?.(duration) ?? true) {
+      siteScore.submitScore(site.game, final);
+    } else {
+      siteScore.keepLocal(UNRANKED_SETUP_LINE);
+    }
+  };
 
   // An effect event, so the timer sees the latest score without restarting on every point.
   const finish = useEffectEvent(() => {
     const final = Math.max(0, score);
     const newBest = recordScore(slug, variant, final);
+    postRun(final);
     setResult({
       seconds: duration,
       score: final,
@@ -125,7 +193,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
           />
         </View>
         <View key={run} style={styles.flex}>
-          {children({ addPoint, losePoint })}
+          {children({ addPoint, losePoint, problems: log.session?.problems ?? null, answer, answerWaitMs: waitMs })}
         </View>
       </View>
     );
@@ -140,7 +208,7 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
         <ResultCard
           caption={`${formatClock(result.seconds)} run`}
           value={result.score}
-          lines={[result.summary]}
+          lines={[result.summary, site ? (siteScore.line ?? undefined) : undefined]}
           best={result.best !== null ? `Your best: ${result.best}` : 'No score this time'}
           newBest={result.newBest}
         />
@@ -191,8 +259,11 @@ export function DrillShell({ slug, intro, rules, durations, defaultDuration, sum
       <Button label={phase === 'done' ? 'Play again' : 'Start'} onPress={start} />
 
       <Text style={[styles.note, { color: palette.textSecondary }]}>
-        Practice run: your best is saved on this phone. Ranked runs and leaderboards are on
-        simplytk.com for now.
+        {!site
+          ? 'Practice run: your best is saved on this phone. Ranked runs and leaderboards are on simplytk.com for now.'
+          : signedIn
+            ? 'Your runs count on simplytk.com, as they do on the site. Your best is kept on this phone too.'
+            : 'Sign in to count your runs on simplytk.com. Until then your best is saved on this phone.'}
       </Text>
     </ScrollView>
   );

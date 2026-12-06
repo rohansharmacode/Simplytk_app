@@ -9,6 +9,7 @@ import { LessonPlayer } from '@/components/learn/lesson-player';
 import { Text } from '@/components/text';
 import { Button, Kicker } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
+import { useLearnSync } from '@/hooks/use-learn-sync';
 import { usePalette } from '@/hooks/use-palette';
 import { hapticFinished } from '@/lib/haptics';
 import { isTrackId, trackBank, trackOfLesson } from '@/lib/learn';
@@ -36,6 +37,7 @@ export default function ReviewScreen() {
   const params = useLocalSearchParams<{ trackId: string }>();
   const trackId = isTrackId(params.trackId) ? params.trackId : 'ib';
   const [finished, setFinished] = useState<Finished | null>(null);
+  const { line: siteLine, sync: syncToSite } = useLearnSync();
 
   // Drawn once per visit, seeded by the day and the student as on the site.
   const review = useMemo(() => {
@@ -57,6 +59,8 @@ export default function ReviewScreen() {
       const missedIds = new Set(log.filter((entry) => !entry.correct).map((entry) => entry.exerciseId));
       const missed = review.exercises.filter((exercise) => missedIds.has(exercise.id));
       hapticFinished();
+      // The account's copy, marked again by the site; the phone's copy below either way.
+      syncToSite({ track: trackId }, log, seconds);
       try {
         const result = completeReview(
           readLearn(),
@@ -79,7 +83,7 @@ export default function ReviewScreen() {
         });
       }
     },
-    [review, trackId],
+    [review, trackId, syncToSite],
   );
 
   const toPath = () => router.dismissTo({ pathname: '/learn', params: { track: trackId } });
@@ -93,6 +97,7 @@ export default function ReviewScreen() {
         missed={finished.missed}
         review
         saveError={finished.saveError}
+        siteLine={siteLine}
         onNext={null}
         onPath={toPath}
       />

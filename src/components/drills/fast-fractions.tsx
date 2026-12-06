@@ -1,12 +1,20 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { DrillShell } from '@/components/drills/drill-shell';
+import { DrillShell, type DrillRun, type DrillSite } from '@/components/drills/drill-shell';
 import { Text } from '@/components/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
-import { FAST_FRACTIONS, nextFractionQuestion } from '@/lib/drills/fast-fractions';
+import { FAST_FRACTIONS, nextFractionQuestion, type FractionQuestion } from '@/lib/drills/fast-fractions';
+import { FAST_FRACTIONS_SITE_SECONDS, fractionFromSite, sessionProblems, SITE_GAMES } from '@/lib/drills/ranked';
 import { hapticCorrect, hapticWrong } from '@/lib/haptics';
+
+/** The site's game is the 2 minute run; a 1 minute one stays on the phone. */
+const SITE: DrillSite = {
+  game: SITE_GAMES['fast-fractions'],
+  session: (duration) => (duration === FAST_FRACTIONS_SITE_SECONDS ? { game: SITE_GAMES['fast-fractions'] } : null),
+  playable: (problems) => sessionProblems(problems, fractionFromSite) !== null,
+};
 
 export function FastFractionsDrill() {
   return (
@@ -14,30 +22,42 @@ export function FastFractionsDrill() {
       slug="fast-fractions"
       intro="A fraction appears with five decimals. Pick the one it equals."
       rules={[
-        'Options are told apart at three decimal places: 7/16 is 0.4375, 3/8 is 0.375.',
+        'Options are told apart at three decimal places: 3/8 is 0.375, 7/16 rounds to 0.438.',
         'A wrong pick voids the question. Pick the right one to move on, but it won’t score.',
-        'Halves through twentieths, plus 32nds and 64ths.',
+        'The 2 minute run is the one simplytk.com ranks.',
       ]}
       durations={FAST_FRACTIONS.durations}
-      defaultDuration={FAST_FRACTIONS.durations[0]}>
-      {({ addPoint }) => <Board onPoint={addPoint} />}
+      defaultDuration={FAST_FRACTIONS_SITE_SECONDS}
+      site={SITE}>
+      {(run) => <Board run={run} />}
     </DrillShell>
   );
 }
 
-function Board({ onPoint }: { onPoint: () => void }) {
+function Board({ run }: { run: DrillRun }) {
   const palette = usePalette();
-  const [question, setQuestion] = useState(() => nextFractionQuestion(null));
+  // The site's problems, in order, when this run counts there.
+  const issued = useMemo(() => (run.problems ? sessionProblems(run.problems, fractionFromSite) : null), [run.problems]);
+  const [position, setPosition] = useState(0);
+  const [own, setOwn] = useState(() => nextFractionQuestion(null));
+  const onIssued = issued !== null && position < issued.length;
+  const question: FractionQuestion = onIssued ? issued[position] : own;
   const [wrongPicks, setWrongPicks] = useState<number[]>([]);
   const voided = wrongPicks.length > 0;
 
   const pick = (index: number) => {
-    if (index === question.answerIndex) {
-      if (!voided) onPoint();
+    const right = index === question.answerIndex;
+    if (!right && wrongPicks.includes(index)) return;
+    // The site counts every pick, wrong ones too. One too soon after the last is ignored,
+    // as on the site, rather than recorded and the rest of the run lost.
+    if (onIssued && !run.answer(position, question.options[index])) return;
+    if (right) {
+      if (!voided) run.addPoint();
       hapticCorrect();
-      setQuestion(nextFractionQuestion(question));
+      setPosition((n) => n + 1);
+      setOwn(nextFractionQuestion(question));
       setWrongPicks([]);
-    } else if (!wrongPicks.includes(index)) {
+    } else {
       hapticWrong();
       setWrongPicks([...wrongPicks, index]);
     }

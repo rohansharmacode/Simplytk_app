@@ -6,6 +6,7 @@ import { DrillShell } from '@/components/drills/drill-shell';
 import { Text } from '@/components/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
+import { SITE_GAMES } from '@/lib/drills/ranked';
 import { ARROWS, arrowTrial, arrowsSummary, type ArrowDirection } from '@/lib/drills/arrows';
 import { hapticCorrect, hapticWrong } from '@/lib/haptics';
 
@@ -22,7 +23,8 @@ export function ArrowsDrill() {
       rules={[`${ARROWS.durations[0]} seconds. Tap left or right. +1 right, -1 wrong.`]}
       durations={ARROWS.durations}
       defaultDuration={ARROWS.durations[0]}
-      summary={arrowsSummary}>
+      summary={arrowsSummary}
+      site={{ game: SITE_GAMES.arrows }}>
       {({ addPoint, losePoint }) => <Board onRight={addPoint} onWrong={losePoint} />}
     </DrillShell>
   );

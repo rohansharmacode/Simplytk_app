@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LevelShell, LevelStatus, type LevelRun } from '@/components/drills/level-shell';
+import { SITE_GAMES } from '@/lib/drills/ranked';
 import { TileGrid } from '@/components/drills/tile-grid';
 import { Text } from '@/components/text';
 import { Spacing } from '@/constants/theme';
@@ -13,6 +14,7 @@ export function VisualMemoryDrill() {
   return (
     <LevelShell
       slug="visual-memory"
+      siteGame={SITE_GAMES['visual-memory']}
       intro="Tiles flash briefly. Tap every one. The grid grows each level."
       rules={[`Three wrong tiles cost a life. You have ${VISUAL_MEMORY.lives}.`]}
       resultLabel="Level reached">

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LevelShell, type LevelRun } from '@/components/drills/level-shell';
+import { SITE_GAMES } from '@/lib/drills/ranked';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular } from '@/constants/theme';
 import { usePalette } from '@/hooks/use-palette';
@@ -12,6 +13,7 @@ export function ReactionTimeDrill() {
   return (
     <LevelShell
       slug="reaction-time"
+      siteGame={SITE_GAMES['reaction-time']}
       intro={`Tap the moment the box turns green. Average of ${REACTION_TIME.rounds} rounds.`}
       rules={['Green comes after 1.5 to 5 seconds. Early taps restart the round.']}
       resultLabel="Average"

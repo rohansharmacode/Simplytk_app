@@ -3,6 +3,10 @@ import { act, cleanup, fireEvent, renderRouter, screen } from 'expo-router/testi
 import { router, Stack } from 'expo-router';
 import { Alert, Text } from 'react-native';
 
+// Signed out: runs stay on the phone and nothing reaches the network.
+jest.mock('@/lib/supabase', () => ({
+  supabase: { auth: { getSession: () => Promise.resolve({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }) } },
+}));
 jest.mock('expo-sqlite/kv-store', () => {
   const store = new Map<string, string>();
   return {

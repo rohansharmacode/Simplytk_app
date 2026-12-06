@@ -17,7 +17,10 @@ import { Text } from '@/components/text';
 import { useCountdown } from '@/hooks/use-countdown';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
+import { useSiteScore } from '@/hooks/use-site-score';
 import { getBestScore, recordScore } from '@/lib/best-scores';
+import { SITE_GAMES, UNRANKED_SETUP_LINE } from '@/lib/drills/ranked';
+import { isRankedSettings } from '@/lib/drills/site/market-games';
 import {
   customRange,
   customValue,
@@ -100,6 +103,7 @@ export function MarketGame({ kind }: { kind: MarketGameKind }) {
   const [finished, setFinished] = useState<Finished | null>(null);
 
   const active = settingsFor(difficulty, custom);
+  const site = useSiteScore();
   const setupVariant = marketBestVariant(difficulty);
   const best = setupVariant ? getBestScore(config.slug, setupVariant) : null;
 
@@ -147,6 +151,9 @@ export function MarketGame({ kind }: { kind: MarketGameKind }) {
     if (roundNumber >= settings.rounds) {
       const saved = savedBalance(balance);
       const newBest = variant !== null && recordScore(config.slug, variant, saved);
+      // The site ranks the Medium setup only, a custom one set to match included.
+      if (isRankedSettings(settings)) site.submitScore(SITE_GAMES[config.slug], saved);
+      else site.keepLocal(UNRANKED_SETUP_LINE);
       setFinished({
         balance,
         good,
@@ -239,6 +246,7 @@ export function MarketGame({ kind }: { kind: MarketGameKind }) {
             lines={[
               `${formatSigned(finished.balance - MARKET_GAME_START_BALANCE)} P&L · ${finished.good}/${finished.rounds} on the EV side`,
               ...(finished.variant === null ? ['Custom setups keep no best.'] : []),
+              ...(site.line ? [site.line] : []),
             ]}
             bestLine={bestLine(finished.newBest, finished.best !== null ? String(finished.best) : null)}
             newBest={finished.newBest}

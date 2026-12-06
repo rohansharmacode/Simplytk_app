@@ -11,9 +11,19 @@ import { MonoFont, Radius, Spacing, Tabular } from '@/constants/theme';
 import { useHeaderInset } from '@/hooks/use-header-inset';
 import { useLeaveGuard } from '@/hooks/use-leave-guard';
 import { usePalette } from '@/hooks/use-palette';
+import { useDrillSession, useSiteScore } from '@/hooks/use-site-score';
 import { getBestScore, recordScore } from '@/lib/best-scores';
+import {
+  createRunLog,
+  isTmuaItem,
+  OFFLINE_RUN_LINE,
+  SIGNED_OUT_LINE,
+  SITE_GAMES,
+  SKIP_ANSWER,
+} from '@/lib/drills/ranked';
 import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
 import { openOutside } from '@/lib/open';
+import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
 import { openSitePath, openWebPage } from '@/lib/web-pages';
 import {
@@ -55,6 +65,7 @@ import {
   type DistractionEvent,
   type ExtraTimePercent,
   type RunState,
+  type TmuaLogicItem,
   type TmuaLogicTopic,
 } from '@/lib/tmua-logic';
 import { getExtraTime, setExtraTime } from '@/lib/tmua-logic/storage';
@@ -87,9 +98,10 @@ const EXTRA_TIME_SEGMENTS = EXTRA_TIME_OPTIONS.map(
  * Paper 2 in twenty minutes, easiest first. A pick shows the right answer for a moment and
  * moves on; every item missed or skipped is listed at the end with its explanation.
  *
- * Ranked runs are started and verified by a server function on the website that has no
- * /api/app route, so runs here are practice runs with a personal best on this phone. The
- * website's ranked run and leaderboard are one tap away in its web view.
+ * Signed in, an ordinary run plays the items simplytk.com issues for it and is saved there
+ * as the website's run is (src/lib/drills/ranked.ts), so it counts for the board, the
+ * league, clans, quests and 1v1s. A focused run is practice, as on the site. The personal
+ * best is kept on this phone as well, for runs played signed out or offline.
  */
 export default function TmuaLogicScreen() {
   const palette = usePalette();
@@ -112,6 +124,11 @@ export default function TmuaLogicScreen() {
   const distractions = useRef<DistractionEvent[]>([]);
   /** Set once a run has ended, so the clock and the last answer cannot both end it. */
   const ended = useRef(false);
+  const signedIn = !!useSession();
+  const site = useSiteScore();
+  // The site never ranks a focused run, so only an ordinary one asks for its items.
+  const takeSession = useDrillSession(focus === null ? { game: SITE_GAMES['tmua-logic'], extraTime: extra } : null);
+  const runLog = useRef(createRunLog(null, 0));
 
   useFocusEffect(hideSplash);
 
@@ -128,7 +145,10 @@ export default function TmuaLogicScreen() {
     distractions.current = [];
     ended.current = false;
     setDepartures(0);
-    setRun(startRun(generateTmuaLogicSession(Math.random, focus)));
+    const taken = focus === null ? takeSession() : null;
+    const session = taken && taken.problems.length > 0 && taken.problems.every(isTmuaItem) ? taken : null;
+    runLog.current = createRunLog(session, Date.now());
+    setRun(startRun(session ? (session.problems as TmuaLogicItem[]) : generateTmuaLogicSession(Math.random, focus)));
     setRemaining(seconds);
     startedAt.current = Date.now();
     endsAt.current = startedAt.current + seconds * 1000;
@@ -145,6 +165,9 @@ export default function TmuaLogicScreen() {
     // A focused run is weighted toward one topic, so it is practice and never a best.
     const newBest = focused ? false : recordScore(BEST_KEY, variant, run.correct);
     const counted = countDepartures(distractions.current);
+    const { session } = runLog.current;
+    if (session) site.submitAnswers(SITE_GAMES['tmua-logic'], session.sessionId, runLog.current.answers());
+    else site.keepLocal(focused ? null : signedIn ? OFFLINE_RUN_LINE : SIGNED_OUT_LINE);
     setResult({
       timedOut,
       focused,
@@ -198,9 +221,16 @@ export default function TmuaLogicScreen() {
   /** A tap after 0:00 but before the next clock tick does not count. */
   const outOfTime = () => Date.now() >= endsAt.current;
 
+  /**
+   * Records a pick or skip for the site. False when it came too soon after the last one for
+   * the site to accept: the tap is ignored, as on the site's page.
+   */
+  const record = (value: string) => runLog.current.record(run.index, value);
+
   const pick = (label: string) => {
     const item = currentItem(run);
-    if (!item || run.picked !== null || outOfTime()) return;
+    if (!item || run.picked !== null || outOfTime() || !item.options.includes(label)) return;
+    if (!record(label)) return;
     if (label === item.answer) hapticCorrect();
     else hapticWrong();
     setRun(pickAnswer(run, label));
@@ -212,7 +242,8 @@ export default function TmuaLogicScreen() {
   };
 
   const skip = () => {
-    if (run.picked !== null || outOfTime()) return;
+    if (!currentItem(run) || run.picked !== null || outOfTime()) return;
+    if (!record(SKIP_ANSWER)) return;
     setRun(skipItem(run));
   };
 
@@ -260,6 +291,7 @@ export default function TmuaLogicScreen() {
           <Finished
             run={run}
             result={result}
+            siteLine={site.line}
             onAgain={start}
             onSettings={() => setPhase('setup')}
           />
@@ -342,6 +374,7 @@ function Lobby({
   onStart: () => void;
 }) {
   const palette = usePalette();
+  const signedIn = !!useSession();
   const best = getBestScore(BEST_KEY, bestVariant(examOn, extra));
   return (
     <>
@@ -375,7 +408,9 @@ function Lobby({
         </Text>
         <Button label="Start" onPress={onStart} />
         <Text style={[styles.note, { color: palette.textSecondary }]}>
-          Practice run: your best is saved on this phone. Ranked runs and the leaderboard are on simplytk.com.
+          {signedIn
+            ? 'An ordinary run counts on simplytk.com, as it does on the site. Your best is kept on this phone too.'
+            : 'Sign in to count your runs on simplytk.com. Until then your best is saved on this phone.'}
         </Text>
       </Card>
 
@@ -502,11 +537,13 @@ function Playing({
 function Finished({
   run,
   result,
+  siteLine,
   onAgain,
   onSettings,
 }: {
   run: RunState;
   result: Result;
+  siteLine: string | null;
   onAgain: () => void;
   onSettings: () => void;
 }) {
@@ -534,6 +571,7 @@ function Finished({
         <Text style={[styles.body, { color: result.newBest ? palette.success : palette.textSecondary }]}>
           {bestLine}
         </Text>
+        {siteLine ? <Text style={[styles.note, { color: palette.textSecondary }]}>{siteLine}</Text> : null}
         {result.extra > 0 ? (
           <Text style={[styles.note, { color: palette.textSecondary }]}>
             {`${result.extra}% extra time, kept apart from your standard best.`}
