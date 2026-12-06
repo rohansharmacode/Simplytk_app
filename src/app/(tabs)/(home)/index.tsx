@@ -257,9 +257,8 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   heroHead: {
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 2,
   },
   heroNumber: {
     ...Type.footnote,

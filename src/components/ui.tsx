@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardRoom } from '@/components/keyboard-room';
 import { PressableScale } from '@/components/pressable-scale';
-import { Text } from '@/components/text';
+import { CenteredText, Text } from '@/components/text';
 import { cardShadow, Press, Radius, Spacing, Tabular, type Tone, toneColors, Type } from '@/constants/theme';
 import { usePalette, useScheme } from '@/hooks/use-palette';
 import { hapticSelect } from '@/lib/haptics';
@@ -341,7 +341,7 @@ export function Hero({ children, style, blue }: { children: ReactNode; style?: S
           end={{ x: 1, y: 1 }}
           style={[styles.hero, style]}>
           <View pointerEvents="none" style={styles.heroGlow} />
-          {children}
+          <CenteredText.Provider value>{children}</CenteredText.Provider>
         </LinearGradient>
       </HeroBlueContext.Provider>
     );
@@ -356,7 +356,7 @@ export function Hero({ children, style, blue }: { children: ReactNode; style?: S
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      {children}
+      <CenteredText.Provider value>{children}</CenteredText.Provider>
     </View>
   );
 }
@@ -1065,6 +1065,7 @@ const styles = StyleSheet.create({
   heroStat: {
     flex: 1,
     minWidth: 0,
+    alignItems: 'center',
     gap: 1,
   },
   heroStatValue: {

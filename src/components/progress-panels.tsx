@@ -263,10 +263,12 @@ const styles = StyleSheet.create({
   tileLabel: {
     fontSize: 13,
     fontWeight: '500',
+    textAlign: 'center',
   },
   tileValue: {
     fontSize: 26,
     fontWeight: '600',
+    textAlign: 'center',
     letterSpacing: -0.6,
   },
   card: {
