@@ -188,6 +188,16 @@ export default function RootLayout() {
           <Stack.Screen name="explore" options={{ title: '' }} />
           <Stack.Screen name="company/[slug]" options={{ title: '' }} />
           <Stack.Screen name="research-internships" options={{ title: '' }} />
+          {/* The dashboard's tabs and the pages around Progress. */}
+          <Stack.Screen name="deadlines" options={{ title: '' }} />
+          <Stack.Screen name="alerts" options={{ title: '' }} />
+          <Stack.Screen name="documents" options={{ title: '' }} />
+          <Stack.Screen name="my-stats" options={{ title: '' }} />
+          <Stack.Screen name="season" options={{ title: '' }} />
+          <Stack.Screen name="detection" options={{ title: '' }} />
+          <Stack.Screen name="rewards" options={{ title: '' }} />
+          <Stack.Screen name="practice" options={{ title: '' }} />
+          <Stack.Screen name="track" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>

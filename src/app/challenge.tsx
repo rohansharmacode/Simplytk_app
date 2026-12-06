@@ -77,7 +77,7 @@ export default function ChallengeScreen() {
           web: error instanceof SiteApiMissing,
           reason:
             error instanceof SiteApiMissing
-              ? 'The app can’t load the daily challenge right now. You can play it on the website instead.'
+              ? 'The app can’t load the daily challenge right now. Try again in a minute, or warm up with a drill.'
               : error instanceof Error
                 ? error.message
                 : String(error),
@@ -125,10 +125,10 @@ export default function ChallengeScreen() {
               <Text style={[styles.messageText, { color: palette.text }]}>{phase.reason}</Text>
               {phase.web ? (
                 <Button
-                  label="Play on simplytk.com"
+                  label="Practise a drill"
                   onPress={() => {
                     router.back();
-                    router.push({ pathname: '/page', params: { path: '/daily', title: 'Daily challenge' } });
+                    router.push('/drills');
                   }}
                 />
               ) : null}

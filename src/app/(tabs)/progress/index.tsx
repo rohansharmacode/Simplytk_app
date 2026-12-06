@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { BadgeWall, CvScoreCard, QuestCard, ReadinessCard } from '@/components/progress-panels';
 import { StreakStrip } from '@/components/streak-strip';
 import { Text } from '@/components/text';
 import { Card, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
@@ -11,11 +12,13 @@ import { usePalette } from '@/hooks/use-palette';
 import { fetchApplications } from '@/lib/applications/queries';
 import { funnel } from '@/lib/applications/stages';
 import { refreshDaily, useDaily } from '@/lib/daily/store';
+import { progressFrom } from '@/lib/dashboard/progress';
+import { fetchCvScores } from '@/lib/dashboard/queries';
 import { TIER_LABELS, timeLeft, zoneLabel } from '@/lib/leaderboard';
 import { hideSplash } from '@/lib/splash';
 import { useStars } from '@/lib/stars';
+import { getProgress } from '@/lib/site-api';
 import { daysLeft, upcomingStarred } from '@/lib/tracker/openings';
-import { openWebPage } from '@/lib/web-pages';
 
 function percent(part: number, whole: number) {
   return whole > 0 ? `${Math.round((part / whole) * 100)}%` : '–';
@@ -31,6 +34,10 @@ export default function ProgressScreen() {
   const { streak, league } = useDaily();
   const stars = useStars();
   const applications = useLoad(fetchApplications);
+  // The readiness score, badges and quest come from the website's journey snapshot. Until the
+  // site serves /api/app/progress those cards stay hidden; everything else here still shows.
+  const progress = useLoad(getProgress);
+  const cvScores = useLoad(fetchCvScores);
   const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
@@ -42,7 +49,7 @@ export default function ProgressScreen() {
 
   async function refresh() {
     setRefreshing(true);
-    await Promise.all([refreshDaily(), applications.reload()]);
+    await Promise.all([refreshDaily(), applications.reload(), progress.reload(), cvScores.reload()]);
     setRefreshing(false);
   }
 
@@ -51,6 +58,7 @@ export default function ProgressScreen() {
   const starred = upcomingStarred(stars.list ?? [], now);
   const closingSoon = starred.filter((o) => o.deadline && daysLeft(o.deadline, now) >= 0 && daysLeft(o.deadline, now) <= 7).length;
   const played = streak ? streak.week.filter((d) => d.played).length : null;
+  const summary = progress.data ? progressFrom(progress.data) : null;
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
@@ -78,6 +86,8 @@ export default function ProgressScreen() {
         </Card>
       ) : null}
 
+      {summary ? <ReadinessCard summary={summary} onPress={() => router.push('/rewards')} /> : null}
+
       <SectionHeader title="Applications" icon={{ ios: 'checklist', android: 'checklist' }} count={counts?.tracked} />
       <Card style={styles.card} onPress={() => router.push('/applications')} accessibilityLabel="My applications">
         <View style={styles.funnel}>
@@ -101,6 +111,11 @@ export default function ProgressScreen() {
             : 'Track what you apply to and this fills in as you go.'}
         </Text>
       </Card>
+
+      {cvScores.data ? <CvScoreCard scores={cvScores.data} onPress={() => router.push('/cv-rater')} /> : null}
+
+      {summary ? <QuestCard summary={summary} /> : null}
+      {summary ? <BadgeWall summary={summary} /> : null}
 
       <SectionHeader title="Keep going" icon={{ ios: 'bolt.fill', android: 'bolt' }} tone="amber" />
       <Group>
@@ -151,13 +166,64 @@ export default function ProgressScreen() {
             onPress={() => router.push('/drills')}
           />,
           <Row
-            key="web"
-            icon={{ ios: 'chart.line.uptrend.xyaxis', android: 'trending_up' }}
-            tone="blue"
-            title="Drill scores and readiness"
-            subtitle="Your full progress page on simplytk.com"
+            key="duels"
+            icon={{ ios: 'person.2.wave.2', android: 'sports_kabaddi' }}
+            tone="green"
+            title="1v1 challenge"
+            subtitle="Same questions as a friend, head to head"
             chevron
-            onPress={() => openWebPage('/progress', 'Drill scores and readiness')}
+            onPress={() => router.push('/duels')}
+          />,
+          <Row
+            key="clans"
+            icon={{ ios: 'shield.fill', android: 'shield' }}
+            tone="blue"
+            title="Clan leaderboard"
+            subtitle="Teams ranked by their week of play"
+            chevron
+            onPress={() => router.push('/clans')}
+          />,
+        ]}
+      </Group>
+
+      <SectionHeader title="Your season" icon={{ ios: 'chart.bar.fill', android: 'bar_chart' }} />
+      <Group>
+        {[
+          <Row
+            key="deadlines"
+            icon={{ ios: 'calendar.badge.clock', android: 'event_upcoming' }}
+            tone="red"
+            title="Deadlines"
+            subtitle="Every deadline, test and interview, most urgent first"
+            chevron
+            onPress={() => router.push('/deadlines')}
+          />,
+          <Row
+            key="stats"
+            icon={{ ios: 'chart.bar.xaxis', android: 'insights' }}
+            tone="blue"
+            title="My stats"
+            subtitle="Interviews, offers and the round you fall at"
+            chevron
+            onPress={() => router.push('/my-stats')}
+          />,
+          <Row
+            key="rewards"
+            icon={{ ios: 'rosette', android: 'military_tech' }}
+            tone="amber"
+            title="Rewards"
+            subtitle={summary ? `${summary.stage.label} · ${summary.readiness.score}/100` : 'From Cooked to Goat'}
+            chevron
+            onPress={() => router.push('/rewards')}
+          />,
+          <Row
+            key="practice"
+            icon={{ ios: 'text.bubble', android: 'quiz' }}
+            tone="green"
+            title="Practice questions"
+            subtitle="Finance technicals and brainteasers"
+            chevron
+            onPress={() => router.push('/practice')}
           />,
         ]}
       </Group>

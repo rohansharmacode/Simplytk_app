@@ -523,12 +523,11 @@ describe('Home', () => {
     expect(app.getPathname()).toBe('/challenge');
   });
 
-  it('offers the website’s daily challenge until the site serves the app’s endpoints', async () => {
+  it('offers a drill until the site serves the app’s endpoints', async () => {
     jest.mocked(SiteApi.getDaily).mockRejectedValue(new SiteApi.SiteApiMissing('/api/app/daily'));
     const { app } = await launch();
-    await press('Play on simplytk.com');
-    expect(app.getPathname()).toBe('/page');
-    expect(app.getSearchParams()).toMatchObject({ path: '/daily' });
+    await press('Practise a drill');
+    expect(app.getPathname()).toBe('/drills');
   });
 });
 
@@ -728,7 +727,7 @@ describe('practice', () => {
   it('falls back to the web page while the website lacks the route', async () => {
     jest.mocked(SiteApi.getDuels).mockRejectedValue(new SiteApi.SiteApiMissing('/api/app/duels'));
     await launch('/duels');
-    expect(screen.getByText('Coming to the app soon')).toBeTruthy();
+    expect(screen.getByText('Not here yet')).toBeTruthy();
   });
 
   it('marks a course answer with the tutor', async () => {

@@ -36,6 +36,14 @@ const SECTIONS: Section[] = [
       { label: 'Startup opportunities', href: '/opportunities', icon: { ios: 'lightbulb', android: 'lightbulb' } },
       { label: 'Pre-uni tracker', href: '/tracker?stage=preuni', icon: { ios: 'graduationcap', android: 'school' } },
       { label: 'Submit an opening', href: '/submit-opening', icon: { ios: 'plus.circle', android: 'add_circle' } },
+      // The dashboard's tabs.
+      { label: 'Deadlines', href: '/deadlines', icon: { ios: 'calendar.badge.clock', android: 'event' } },
+      { label: 'Startups & events', href: '/applications?kind=event', icon: { ios: 'flag', android: 'flag' } },
+      { label: 'Stats', href: '/my-stats', icon: { ios: 'chart.bar.xaxis', android: 'insights' } },
+      { label: 'Documents', href: '/documents', icon: { ios: 'doc.on.doc', android: 'folder' } },
+      { label: 'Alerts', href: '/alerts', icon: { ios: 'bell.badge', android: 'notifications_active' } },
+      { label: 'Outreach', path: '/dashboard/outreach', icon: { ios: 'paperplane', android: 'send' } },
+      { label: 'Season report', href: '/season', icon: { ios: 'chart.pie', android: 'pie_chart' } },
     ],
   },
   {
@@ -71,6 +79,8 @@ const SECTIONS: Section[] = [
         icon: { ios: 'building.columns', android: 'account_balance' },
       },
       { label: 'Academics', href: '/academics', icon: { ios: 'graduationcap', android: 'school' } },
+      { label: 'Practice questions', href: '/practice', icon: { ios: 'text.bubble', android: 'forum' } },
+      { label: 'Rewards', href: '/rewards', icon: { ios: 'rosette', android: 'military_tech' } },
     ],
   },
   {

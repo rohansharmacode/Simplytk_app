@@ -31,7 +31,6 @@ import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
 import { loadStars, useStars } from '@/lib/stars';
 import { daysLeft, deadlineLabel, upcomingStarred } from '@/lib/tracker/openings';
-import { openWebPage } from '@/lib/web-pages';
 
 /** How many starred openings Home lists before "See all". */
 const STARRED_ON_HOME = 8;
@@ -115,9 +114,9 @@ export default function HomeScreen() {
         </View>
         {missing ? (
           <>
-            <Text style={styles.heroTitle}>Play on the website</Text>
-            <Text style={styles.heroBody}>The app can’t load today’s set right now, but it’s ready on simplytk.com.</Text>
-            <Button variant="onHero" label="Play on simplytk.com" onPress={() => openWebPage('/daily', 'Daily challenge')} />
+            <Text style={styles.heroTitle}>Warm up with a drill</Text>
+            <Text style={styles.heroBody}>The app can’t load today’s set right now. Pull to refresh in a moment.</Text>
+            <Button variant="onHero" label="Practise a drill" onPress={() => router.push('/drills')} />
           </>
         ) : daily?.result ? (
           <>

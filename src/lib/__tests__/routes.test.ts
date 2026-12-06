@@ -46,8 +46,27 @@ describe('hrefForSitePath', () => {
   });
 
   it('keeps dashboard pages the app has no screen for on the web', () => {
-    expect(hrefForSitePath('/dashboard/alerts')).toBe(page('/dashboard/alerts'));
-    expect(hrefForSitePath('/dashboard/documents')).toBe(page('/dashboard/documents'));
+    expect(hrefForSitePath('/dashboard/outreach')).toBe(page('/dashboard/outreach'));
+  });
+
+  it('opens the dashboard tabs and the pages around Progress natively', () => {
+    expect(hrefForSitePath('/dashboard/deadlines')).toBe('/deadlines');
+    expect(hrefForSitePath('/dashboard/alerts')).toBe('/alerts');
+    expect(hrefForSitePath('/dashboard/documents')).toBe('/documents');
+    expect(hrefForSitePath('/dashboard/events')).toBe('/applications?kind=event');
+    expect(hrefForSitePath('/dashboard/stats')).toBe('/my-stats');
+    expect(hrefForSitePath('/stats')).toBe('/detection');
+    expect(hrefForSitePath('/season')).toBe('/season');
+    expect(hrefForSitePath('/rewards')).toBe('/rewards');
+    expect(hrefForSitePath('/oa')).toBe('/oa-prep');
+    expect(hrefForSitePath('/progress')).toBe('/progress');
+    expect(hrefForSitePath('/1v1')).toBe('/duels');
+    expect(hrefForSitePath('/oa-leaderboard?view=clans')).toBe('/clans');
+    expect(hrefForSitePath('/practice')).toBe('/practice');
+    expect(hrefForSitePath('/practice?topic=valuation')).toBe('/practice?topic=valuation');
+    expect(hrefForSitePath(`/track?job=${ID}&applied=true`)).toBe(`/track?job=${ID}&applied=true`);
+    expect(hrefForIncomingUrl(`https://simplytk.com/track?job=${ID}`)).toBe(`/track?job=${ID}`);
+    expect(hrefForIncomingUrl('simplytk://deadlines')).toBe('/deadlines');
   });
 
   it('opens the community, clans, friends, profiles and settings natively', () => {

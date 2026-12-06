@@ -127,6 +127,13 @@ and the free playbook are word for word from the site's source; when those chang
 change into `src/lib/guides/` and `src/lib/pages/`. Submitting an opening, leaving a review and
 the resource downloads still open the site's form, because they run on server functions the app
 has no `/api/app/` route for.
+The dashboard's tabs are native too: `/dashboard/deadlines` (Deadlines), `/dashboard/alerts`
+(Alerts), `/dashboard/documents` (Documents), `/dashboard/events` (Startups & events, the
+tracker's event rows), `/dashboard/stats` (Stats); and so are `/stats` (Detection),
+`/season` (the season report), `/rewards`, `/practice` and `/practice?topic=<topic>`,
+`/track?job=<id>` or `?company=<id>&key=<key>` (adds the opening, then My applications),
+`/oa` (OA prep) and `/oa-leaderboard?view=clans` (Clans). `/dashboard/outreach` stays a web
+page: its contacts are only readable by the website's server.
 
 ## 4. App Store review
 

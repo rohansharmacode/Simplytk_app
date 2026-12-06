@@ -59,6 +59,11 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   (`src/lib/pages/doc.ts`): intro in secondary text, each section a `Card` with a `DocHeading`
   (numbered on legal pages), `RichText` paragraphs with bold words and tint-coloured links.
   Links to simplytk.com open the native screen when there is one (`openDocLink`).
+- Progress (`src/components/progress-panels.tsx`): `Bar` (a 6 pt rounded meter, tint by
+  default, success or danger for results), `StatTiles` (numbers in a two-column grid of
+  small cards), `ReadinessCard`, `BadgeWall`, `QuestCard` and `CvScoreCard`. A dashboard list
+  of dated items is a `Group` of `Row`s under an uppercase bucket label, with the days left
+  in a `Pill` coloured by urgency; its actions open in a native alert.
 - Icons: SF Symbols on iOS, Material Symbols on Android.
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue

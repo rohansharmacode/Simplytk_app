@@ -68,6 +68,16 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/a-level-computer-science-flashcards', '/a-level-computer-science-flashcards'],
   ['/periodic-table', '/periodic-table'],
   ['/physics-equations', '/physics-equations'],
+  // The dashboard's tabs and the pages around Progress.
+  ['/dashboard/deadlines', '/deadlines'],
+  ['/dashboard/alerts', '/alerts'],
+  ['/dashboard/documents', '/documents'],
+  ['/dashboard/events', '/applications?kind=event'],
+  ['/dashboard/stats', '/my-stats'],
+  ['/stats', '/detection'],
+  ['/season', '/season'],
+  ['/rewards', '/rewards'],
+  ['/oa', '/oa-prep'],
 ];
 
 /** Native screens that read the site page's query string (module, topic and set). */
@@ -80,7 +90,22 @@ const KEEPS_QUERY = ['/universities/questions', '/universities/timed'];
 const WEB_UNDER_NATIVE = ['/dashboard/', '/community/', '/flashcards/shared/'];
 
 /** Native sections that win over WEB_UNDER_NATIVE. */
-const NATIVE_UNDER_WEB = ['/dashboard/applications', '/dashboard/friends', '/dashboard/settings'];
+const NATIVE_UNDER_WEB = [
+  '/dashboard/applications',
+  '/dashboard/friends',
+  '/dashboard/settings',
+  '/dashboard/deadlines',
+  '/dashboard/alerts',
+  '/dashboard/documents',
+  '/dashboard/events',
+  '/dashboard/stats',
+];
+
+/** Native screens that read the site page's query string as it is (?topic=, ?job=). */
+const KEEPS_QUERY_FROM_SITE: [pathname: string, href: string][] = [
+  ['/practice', '/practice'],
+  ['/track', '/track'],
+];
 
 /** Routes that exist in the app itself (src/app). */
 const APP_ROUTES = [
@@ -132,6 +157,15 @@ const APP_ROUTES = [
   '/a-level-computer-science-flashcards',
   '/periodic-table',
   '/physics-equations',
+  '/deadlines',
+  '/alerts',
+  '/documents',
+  '/my-stats',
+  '/detection',
+  '/season',
+  '/rewards',
+  '/practice',
+  '/track',
 ];
 
 /** The Interviews hub's native screens. */
@@ -251,6 +285,10 @@ export function hrefForSitePath(path: string): string {
   // The learning path keeps its track.
   const learnTrack = pathname === '/learn' ? /[?&]track=([a-z]+)/.exec(sitePath) : null;
   if (learnTrack && isTrackId(learnTrack[1])) return `/learn?track=${learnTrack[1]}`;
+  // The overall board's clan view is the clans screen.
+  if (pathname === '/oa-leaderboard' && /[?&]view=clans(?:&|#|$)/.test(sitePath)) return '/clans';
+  const keeps = KEEPS_QUERY_FROM_SITE.find(([prefix]) => prefix === pathname);
+  if (keeps) return `${keeps[1]}${sitePath.slice(pathname.length).split('#', 1)[0]}`;
   const native = nativeHrefFor(pathname);
   if (native && KEEPS_QUERY.includes(native)) {
     const query = /\?[^#]*/.exec(sitePath)?.[0] ?? '';
