@@ -23,16 +23,17 @@ describe('catalogue', () => {
   it('lists every drill once', () => {
     const slugs = DRILL_GROUPS.flatMap((group) => group.drills.map((drill) => drill.slug));
     expect(new Set(slugs).size).toBe(slugs.length);
-    expect(slugs).toHaveLength(35);
+    expect(slugs).toHaveLength(36);
   });
 
   it('finds native drills by site path', () => {
     expect(nativeDrillForPath('/mental-maths')?.title).toBe('Mental Maths');
     expect(nativeDrillForPath('fast-fractions/')?.title).toBe('Fast Fractions');
-    expect(nativeDrillForPath('/sequences')).toBeUndefined();
+    expect(nativeDrillForPath('/sequences')?.title).toBe('Sequences');
+    expect(nativeDrillForPath('/battery')).toBeUndefined();
     expect(nativeDrillForPath('/chimp-test')?.title).toBe('Chimp Test');
     expect(nativeDrillForPath('/nonsense')).toBeUndefined();
-    expect(drillBySlug('sequences')?.native).toBeUndefined();
+    expect(drillBySlug('battery')?.native).toBeUndefined();
   });
 });
 

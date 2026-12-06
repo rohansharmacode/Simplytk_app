@@ -165,7 +165,8 @@ src/components/
   number-pad.tsx         The daily challenge's keypad
   streak-strip.tsx       The last seven days
   drills/                Native drills: drill-shell.tsx (against the clock) and
-                         level-shell.tsx (memory and reaction games, until you miss)
+                         level-shell.tsx (memory and reaction games, until you miss);
+                         oa-kit.tsx and paper-shell.tsx frame the website's OA drills
   site-webview.tsx       The WebView: link rules, bridge, errors, back button
   community.tsx          A post, a comment, a text field and a settings switch
 src/lib/
@@ -180,6 +181,9 @@ src/lib/
   routes.ts              Deep-link and notification mapping
   bridge.ts              Script injected into pages, and message parsing
   push.ts                Notification permission and the Expo push token
+  oa/                    The website's OA drill banks and marking, copied from its src/lib
+                         (sequences, probability, numerical reasoning, data statements, Fermi)
+                         with their tests; drills.ts holds the app's own rules on top
 src/__tests__/, src/lib/__tests__/   Tests (src/test/ holds the WebView stand-in)
 ```
 

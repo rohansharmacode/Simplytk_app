@@ -49,6 +49,12 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
   and read as selected). Result card: caption, 64 pt tabular number, one detail line.
+- The website's OA drills (`oa-kit.tsx`): `Lobby` (heading, rules, best, Start), `RunHeader`
+  (where you are, the clock, a 3 pt progress line), `OptionButton` (52 pt, number at left;
+  picked is filled blue, right and wrong use the soft success and danger fills), `ResultCard`
+  (with an optional /total) and `ReviewCard`s under a `ReviewHeading`. Tables of figures
+  are `DataGrid` (scrolls sideways). A paper with free movement is `PaperShell`: Previous
+  and Next, a 44 pt numbered grid (answered tint, skipped amber) and a submit summary.
 
 ## Motion
 

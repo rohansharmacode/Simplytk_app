@@ -66,8 +66,14 @@ describe('hrefForSitePath', () => {
   it('opens drills the app has natively in the app', () => {
     expect(hrefForSitePath('/mental-maths')).toBe('/play/mental-maths');
     expect(hrefForSitePath('/fast-fractions?ref=email')).toBe('/play/fast-fractions');
+    expect(hrefForSitePath('/sequences')).toBe('/play/sequences');
+    expect(hrefForSitePath('/sequences-test')).toBe('/play/sequences-test');
+    expect(hrefForSitePath('/probability-hard?exam=1')).toBe('/play/probability-hard');
+    expect(hrefForSitePath('/numerical-reasoning')).toBe('/play/numerical-reasoning');
+    expect(hrefForSitePath('/data-statements')).toBe('/play/data-statements');
+    expect(hrefForSitePath('/fermi')).toBe('/play/fermi');
     // Not ported yet: the site's page.
-    expect(hrefForSitePath('/sequences')).toBe(page('/sequences'));
+    expect(hrefForSitePath('/battery')).toBe(page('/battery'));
   });
 
   it('sends the bare domain to Home', () => {

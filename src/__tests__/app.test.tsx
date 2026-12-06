@@ -1491,9 +1491,9 @@ describe('More tab', () => {
 describe('Drills', () => {
   it('opens drills that are not native yet on the site', async () => {
     const { app } = await launch('/drills');
-    await press('Sequences');
+    await press('Battery');
     expect(app.getPathname()).toBe('/page');
-    expect(app.getSearchParams()).toMatchObject({ path: '/sequences', title: 'Sequences' });
+    expect(app.getSearchParams()).toMatchObject({ path: '/battery', title: 'Battery' });
   });
 
   it('plays native drills in the app', async () => {
