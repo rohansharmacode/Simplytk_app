@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Figure, Note, SummaryCard, WidgetCard } from '@/components/home-widgets/card';
+import { LiveWidget } from '@/components/home-widgets/live';
 import { openFeature } from '@/components/home-widgets/open-feature';
 import { OpeningCard } from '@/components/opening-card';
 import { StreakStrip } from '@/components/streak-strip';
-import { CenteredText, Text } from '@/components/text';
+import { Text } from '@/components/text';
 import {
   Button,
-  Card,
   Carousel,
   Empty,
   Group,
@@ -21,14 +22,13 @@ import {
   SectionHeader,
 } from '@/components/ui';
 import { Spacing, Tabular, Type } from '@/constants/theme';
-import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
-import { fetchApplications } from '@/lib/applications/queries';
-import { funnel } from '@/lib/applications/stages';
+import { useWidgetData } from '@/hooks/use-widget-data';
 import { formatDuration } from '@/lib/daily/answers';
 import type { useDaily } from '@/lib/daily/store';
 import { WIDGETS, type WidgetSize } from '@/lib/home-widgets/layout';
-import { TIER_LABELS, timeLeft, zoneLabel } from '@/lib/leaderboard';
+import { leagueSummary, loadingSummary, starredDeadlineSummary } from '@/lib/home-widgets/summaries';
+import { TIER_LABELS } from '@/lib/leaderboard';
 import { openOutside } from '@/lib/open';
 import { daysUntil, expectedStatus } from '@/lib/openings/expected';
 import { fetchExpected } from '@/lib/openings/queries';
@@ -47,8 +47,12 @@ export type HomeData = {
   upcoming: Opening[];
   closingSoon: Opening[];
   streakAtRisk: boolean;
-  /** Moves on with each pull to refresh, so cards with their own load reload. */
+  /** Moves on with each pull to refresh, so cards with their own load reload at once. */
   refreshKey: number;
+  /** Moves on each time Home comes into view, so cards reload what is more than a minute old. */
+  focusKey: number;
+  /** Whose numbers the cards show; their shared answers are kept per account. */
+  userId: string | null;
   /** A hold on a card opens edit mode. */
   onEdit: () => void;
 };
@@ -65,56 +69,20 @@ export function HomeWidget({ id, size, data }: { id: string; size: WidgetSize; d
     case 'week':
       return <WeekWidget data={data} />;
     case 'league':
-      return <LeagueWidget data={data} />;
+      return <LeagueWidget size={size} data={data} />;
     case 'next-deadline':
-      return <NextDeadlineWidget data={data} />;
+      return <NextDeadlineWidget size={size} data={data} />;
     case 'starred':
       return <StarredWidget data={data} />;
-    case 'applications':
-      return <ApplicationsWidget data={data} />;
     case 'opening-soon':
       return <OpeningSoonWidget data={data} />;
-    default:
-      return WIDGETS.has(id) ? <ShortcutWidget id={id} data={data} /> : null;
+    default: {
+      const widget = WIDGETS.get(id);
+      if (!widget) return null;
+      // A card with the student's own state (live.tsx); the rest open their feature.
+      return widget.live ? <LiveWidget id={id} size={size} data={data} /> : <ShortcutWidget id={id} data={data} />;
+    }
   }
-}
-
-/** A summary card: centred, as every summary card on Home reads. */
-function WidgetCard({
-  children,
-  onPress,
-  onLongPress,
-  label,
-}: {
-  children: ReactNode;
-  onPress: () => void;
-  onLongPress: () => void;
-  label: string;
-}) {
-  return (
-    <Card style={styles.card} onPress={onPress} onLongPress={onLongPress} accessibilityLabel={label}>
-      <CenteredText.Provider value>{children}</CenteredText.Provider>
-    </Card>
-  );
-}
-
-function Figure({ value, unit }: { value: string; unit?: string }) {
-  const palette = usePalette();
-  return (
-    <Text style={[styles.value, Tabular, { color: palette.text }]}>
-      {value}
-      {unit ? <Text style={[styles.unit, { color: palette.textSecondary }]}>{unit}</Text> : null}
-    </Text>
-  );
-}
-
-function Note({ children }: { children: ReactNode }) {
-  const palette = usePalette();
-  return (
-    <Text style={[styles.note, { color: palette.textSecondary }]} numberOfLines={2}>
-      {children}
-    </Text>
-  );
 }
 
 function DailyWidget({ data }: { data: HomeData }) {
@@ -236,50 +204,29 @@ function WeekWidget({ data }: { data: HomeData }) {
   );
 }
 
-function LeagueWidget({ data }: { data: HomeData }) {
-  const palette = usePalette();
+function LeagueWidget({ size, data }: { size: WidgetSize; data: HomeData }) {
   const { league } = data.daily;
   return (
-    <WidgetCard
+    <SummaryCard
+      title="League"
+      size={size}
+      summary={league ? leagueSummary(league, data.now) : loadingSummary('Weekly league')}
       onPress={() => router.push('/ranks?board=league')}
       onLongPress={data.onEdit}
-      label={
-        league
-          ? `League, ${league.you.rank} of ${league.members.length}, ${zoneLabel(league.you.zone, league.tier)}, ${timeLeft(league.endsAt, data.now)}`
-          : 'League'
-      }>
-      <Kicker color={palette.tint}>League</Kicker>
-      <Figure value={league ? `#${league.you.rank}` : '–'} unit={league ? ` of ${league.members.length}` : undefined} />
-      <Note>{league ? `${zoneLabel(league.you.zone, league.tier)} · ${timeLeft(league.endsAt, data.now)}` : 'Weekly league'}</Note>
-    </WidgetCard>
+    />
   );
 }
 
-function NextDeadlineWidget({ data }: { data: HomeData }) {
-  const palette = usePalette();
+function NextDeadlineWidget({ size, data }: { size: WidgetSize; data: HomeData }) {
   const next = data.upcoming.find((opening) => opening.deadline);
-  const label = next ? deadlineLabel(next.deadline, data.now) : null;
-  const color = label?.tone === 'urgent' ? palette.danger : label?.tone === 'soon' ? palette.warning : palette.text;
-  const firm = next?.companies?.name ?? next?.title ?? '';
   return (
-    <WidgetCard
-      onPress={() =>
-        next ? router.push({ pathname: '/opening/[id]', params: { id: next.id } }) : router.navigate('/tracker')
-      }
+    <SummaryCard
+      title="Next deadline"
+      size={size}
+      summary={data.starredLoaded ? starredDeadlineSummary(data.upcoming, data.now) : loadingSummary('Loading your stars')}
+      onPress={() => (next ? router.push({ pathname: '/opening/[id]', params: { id: next.id } }) : router.navigate('/tracker'))}
       onLongPress={data.onEdit}
-      label={next && label ? `Next deadline, ${firm}, ${label.text}` : 'Next deadline, none starred'}>
-      <Kicker color={palette.tint}>Next deadline</Kicker>
-      {next && label ? (
-        <>
-          <Text style={[styles.title, { color: palette.text }]} numberOfLines={1}>
-            {firm}
-          </Text>
-          <Text style={[styles.deadline, Tabular, { color }]}>{label.text}</Text>
-        </>
-      ) : (
-        <Note>{data.starredLoaded ? 'Star an opening to see its deadline here' : 'Loading your stars'}</Note>
-      )}
-    </WidgetCard>
+    />
   );
 }
 
@@ -316,41 +263,20 @@ function StarredWidget({ data }: { data: HomeData }) {
   );
 }
 
-function ApplicationsWidget({ data }: { data: HomeData }) {
-  const palette = usePalette();
-  // The same load as My applications, only made while the card is on Home.
-  const { data: rows } = useLoad(fetchApplications, String(data.refreshKey));
-  const counts = useMemo(() => (rows ? funnel(rows) : null), [rows]);
-  return (
-    <WidgetCard
-      onPress={() => router.navigate('/applications')}
-      onLongPress={data.onEdit}
-      label={
-        counts
-          ? `My applications, ${counts.tracked} tracked, ${counts.applied} applied, ${counts.interviews} at interview`
-          : 'My applications'
-      }>
-      <Kicker color={palette.tint}>My applications</Kicker>
-      <Figure value={counts ? String(counts.tracked) : '–'} unit=" tracked" />
-      <Note>{counts ? `${counts.applied} applied · ${counts.interviews} at interview` : 'Every application by stage'}</Note>
-    </WidgetCard>
-  );
-}
-
 const UNI_PROGRAMMES = [...TYPES];
+const fetchExpectedProgrammes = () => fetchExpected(UNI_PROGRAMMES);
 
 function OpeningSoonWidget({ data }: { data: HomeData }) {
   const palette = usePalette();
   // The same load as Opening soon (university programmes), only made while the card is on Home.
-  const { data: rows, loadedAt } = useLoad(() => fetchExpected(UNI_PROGRAMMES), String(data.refreshKey));
-  const soon = useMemo(
-    () =>
-      (rows ?? []).filter((row) => {
-        const days = daysUntil(row, loadedAt);
-        return expectedStatus(row, loadedAt) === 'due' || (days >= 0 && days <= 7);
-      }),
-    [rows, loadedAt],
-  );
+  const { value: rows, at } = useWidgetData('expected', fetchExpectedProgrammes, data);
+  const soon = useMemo(() => {
+    const loadedAt = new Date(at);
+    return (rows ?? []).filter((row) => {
+      const days = daysUntil(row, loadedAt);
+      return expectedStatus(row, loadedAt) === 'due' || (days >= 0 && days <= 7);
+    });
+  }, [rows, at]);
   return (
     <WidgetCard
       onPress={() => router.navigate('/opening-soon')}
@@ -381,14 +307,6 @@ function ShortcutWidget({ id, data }: { id: string; data: HomeData }) {
 }
 
 const styles = StyleSheet.create({
-  // Grows to its row's height beside a taller neighbour; flexGrow (not flex) so a full-width
-  // card in the scroll view keeps its own height.
-  card: {
-    flexGrow: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-  },
   // The page's own gap, as when the header and its list sat on the page.
   section: {
     gap: Spacing.five,
@@ -415,21 +333,7 @@ const styles = StyleSheet.create({
     ...Type.display,
     color: onHero.text,
   },
-  value: {
-    ...Type.title1,
-  },
-  unit: {
-    ...Type.subhead,
-    fontWeight: '500',
-  },
-  note: {
-    ...Type.footnote,
-  },
   title: {
     ...Type.headline,
-  },
-  deadline: {
-    ...Type.subhead,
-    fontWeight: '600',
   },
 });

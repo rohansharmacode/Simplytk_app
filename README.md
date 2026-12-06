@@ -178,7 +178,8 @@ src/components/
                          level-shell.tsx (memory and reaction games, until you miss)
   site-webview.tsx       The WebView: link rules, bridge, errors, back button
   community.tsx          A post, a comment, a text field and a settings switch
-  home-widgets/          Home's cards (widgets.tsx), the edit grid with drag to reorder
+  home-widgets/          Home's cards (widgets.tsx), the live feature cards (live.tsx) and
+                         their card (card.tsx), the edit grid with drag to reorder
                          (edit-grid.tsx) and opening a feature (open-feature.ts)
 src/lib/
   supabase.ts, session.ts  The website's Supabase project and the signed-in student
@@ -193,8 +194,10 @@ src/lib/
   bridge.ts              Script injected into pages, and message parsing
   push.ts                Notification permission and the Expo push token
   home-widgets/          The feature catalogue shared by More and Home (catalogue.ts),
-                         Home's layout ops (layout.ts, pure, tested) and the saved copy
-                         (store.ts, expo-sqlite kv-store, versioned)
+                         Home's layout ops (layout.ts, pure, tested), the saved copy
+                         (store.ts, expo-sqlite kv-store, versioned), what each live card
+                         says (summaries.ts, pure, tested) and the sources the cards share
+                         (cache.ts)
   widgets/               The iPhone home screen widgets' lines and timelines
                          (snapshot.ts, pure, tested) and sync.ts, which writes them
 src/widgets/             The iPhone home screen widgets (expo-widgets, SwiftUI through
@@ -208,8 +211,10 @@ Common changes:
 - **Which links open in the app:** `src/lib/site.ts`.
 - **The More menu and the Home widget picker:** `FEATURE_SECTIONS` in
   `src/lib/home-widgets/catalogue.ts`. Give a new feature a stable `id` and a `line`; it shows
-  in More and can be pinned to Home. A card with live numbers goes in `LIVE_FEATURES`
-  (`layout.ts`) and `HomeWidget` (`src/components/home-widgets/widgets.tsx`).
+  in More and can be pinned to Home. A card with the student's own state goes in
+  `LIVE_FEATURES` (`layout.ts`), its wording in `summaries.ts` and its card in `LiveWidget`
+  (`src/components/home-widgets/live.tsx`), reading what the app already loads through
+  `useWidgetData`.
 - **Porting a drill:** put its rules in `src/lib/drills/<slug>.ts` with tests, write the
   game in `src/components/drills/` on top of `DrillShell` (a score against the clock) or
   `LevelShell` (a level game that runs until you miss), add it to `registry.ts`, and set

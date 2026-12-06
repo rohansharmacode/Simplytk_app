@@ -78,6 +78,8 @@ export default function HomeScreen() {
   const { saved, draft } = useHomeLayout();
   const [refreshing, setRefreshing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  // Each return to Home: the live cards reload what is more than a minute old.
+  const [focusKey, setFocusKey] = useState(0);
   const [dragging, setDragging] = useState(false);
   // Side by side, small cards cut off their numbers and notes at a large text size.
   const largeText = useLargeText();
@@ -88,6 +90,7 @@ export default function HomeScreen() {
     useCallback(() => {
       hideSplash();
       void refreshDaily();
+      setFocusKey((key) => key + 1);
     }, []),
   );
 
@@ -148,6 +151,8 @@ export default function HomeScreen() {
     closingSoon,
     streakAtRisk: !!daily.streak?.atRisk && !daily.daily?.result,
     refreshKey,
+    focusKey,
+    userId,
     onEdit: startEditing,
   };
   const items = visibleItems(saved, Platform.OS);

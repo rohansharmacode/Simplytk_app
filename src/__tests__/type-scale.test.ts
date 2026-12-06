@@ -27,6 +27,8 @@ const ON_THE_SCALE = [
   'src/app/home-widgets.tsx',
   'src/components/home-widgets/widgets.tsx',
   'src/components/home-widgets/edit-grid.tsx',
+  'src/components/home-widgets/card.tsx',
+  'src/components/home-widgets/live.tsx',
 ];
 
 describe('type scale', () => {

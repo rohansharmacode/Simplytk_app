@@ -23,8 +23,10 @@ import * as Deck from '@/lib/deck/queries';
 import * as Queries from '@/lib/tracker/queries';
 import { mountedWebViews, resetWebViews, type MockWebView } from '@/test/mock-webview';
 import Storage from 'expo-sqlite/kv-store';
-import { defaultLayout, LAYOUT_KEY, layoutKeyFor, parseLayout, serialiseLayout } from '@/lib/home-widgets/layout';
+import { featureShown } from '@/lib/home-widgets/catalogue';
+import { defaultLayout, LAYOUT_KEY, layoutKeyFor, parseLayout, serialiseLayout, WIDGETS } from '@/lib/home-widgets/layout';
 import { resetHomeLayoutForTests } from '@/lib/home-widgets/store';
+import { resetWidgetCache } from '@/lib/home-widgets/cache';
 import { makeRecord, onboardingKeyFor, parseRecord, serialiseRecord } from '@/lib/onboarding/answers';
 import { resetOnboardingForTests } from '@/lib/onboarding/store';
 
@@ -106,6 +108,7 @@ jest.mock('@/lib/applications/queries', () => ({
 }));
 jest.mock('@/lib/dashboard/queries', () => ({
   ...jest.requireActual('@/lib/dashboard/queries'),
+  fetchCvScores: jest.fn(),
   addRound: jest.fn(() => Promise.resolve()),
   updateRound: jest.fn(() => Promise.resolve()),
   removeRound: jest.fn(() => Promise.resolve()),
@@ -341,6 +344,7 @@ beforeEach(() => {
   jest.mocked(SiteApi.getDiaryDay).mockRejectedValue(missing('/api/app/diary'));
   jest.mocked(SiteApi.submitContribution).mockRejectedValue(missing('/api/app/contributions'));
   jest.mocked(SiteApi.getProgress).mockRejectedValue(missing('/api/app/progress'));
+  jest.mocked(DashboardQueries.fetchCvScores).mockResolvedValue([]);
   jest.mocked(Queries.fetchOpenings).mockResolvedValue({ rows: [OPENING], total: 1, pageCount: 1 } as never);
   jest.mocked(Queries.fetchOpening).mockResolvedValue(OPENING as never);
   jest.mocked(Queries.fetchStarred).mockResolvedValue([]);
@@ -823,6 +827,97 @@ describe('Edit Home', () => {
     });
     await flush();
     expect(screen.getByText('Start challenge')).toBeTruthy();
+  });
+});
+
+describe('Live Home cards', () => {
+  const HOME_KEY = layoutKeyFor('user-1');
+  function homeWith(items: { id: string; size: 'small' | 'large' }[]) {
+    Storage.setItemSync(HOME_KEY, JSON.stringify({ version: 1, items }));
+    resetHomeLayoutForTests();
+  }
+  beforeEach(() => resetWidgetCache());
+  afterEach(() => {
+    Storage.setItemSync(HOME_KEY, serialiseLayout(defaultLayout()));
+    resetHomeLayoutForTests();
+    resetWidgetCache();
+  });
+
+  it('shows the last CV score, when it was rated and the change, and opens the CV Rater', async () => {
+    jest.mocked(DashboardQueries.fetchCvScores).mockResolvedValue([
+      { score: 64, created_at: '2026-10-01T09:00:00Z', target_role: null },
+      { score: 72, created_at: new Date().toISOString(), target_role: 'IB analyst' },
+    ]);
+    jest.mocked(SiteApi.getCvRater).mockRejectedValue(new SiteApi.SiteApiMissing('/api/app/cv-rater'));
+    homeWith([{ id: 'cv-rater', size: 'large' }]);
+    const { app } = await launch();
+    expect(screen.getByLabelText('CV Rater, last score 72 out of 100, Rated today · +8')).toBeTruthy();
+    // A large card adds what the rating was for and the best.
+    expect(screen.getByText('For IB analyst')).toBeTruthy();
+    expect(screen.getByText('Best 72 across 2 ratings')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/^CV Rater, last score/));
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/cv-rater');
+  });
+
+  it('says so when nothing is stored yet, instead of a number', async () => {
+    jest.mocked(DashboardQueries.fetchCvScores).mockResolvedValue([]);
+    homeWith([
+      { id: 'cv-rater', size: 'small' },
+      { id: 'tmua-logic', size: 'small' },
+    ]);
+    await launch();
+    expect(screen.getByLabelText(/^CV Rater, Not rated yet\./)).toBeTruthy();
+    expect(screen.getByLabelText(/^TMUA Logic and Proof, Not tried yet\./)).toBeTruthy();
+  });
+
+  it('reads the journey snapshot once for every card built on it', async () => {
+    jest.mocked(SiteApi.getProgress).mockResolvedValue({
+      journey: {
+        tests: { sessions: 9, latestAt: new Date().toISOString(), latestGame: 'mental_maths', dailyPlays: 0, dailyAt: null, duels: 0 },
+        applications: { coverLetters: 2, coverLetterAt: new Date().toISOString(), outreachSent: 0, outreachAt: null, applied: 0 },
+        week: { sessions: 3 },
+      },
+      awards: null,
+      focus: null,
+    } as never);
+    homeWith([
+      { id: 'drills', size: 'small' },
+      { id: 'quest', size: 'small' },
+      { id: 'cover-letter', size: 'small' },
+    ]);
+    const { app } = await launch();
+    expect(screen.getByLabelText('Drills, last played Mental Maths, Today · 3 runs this week')).toBeTruthy();
+    expect(screen.getByLabelText(/^Quest, Oxbridge, \d+% of the way to /)).toBeTruthy();
+    expect(screen.getByLabelText('Cover Letter AI, 2 letters, Last today')).toBeTruthy();
+    // Once for the three cards, and once for the Progress tab, which mounts with the others.
+    expect(SiteApi.getProgress).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText(/^Quest, /));
+    });
+    await flush();
+    expect(app.getPathname()).toBe('/quest');
+  });
+
+  it('shows the feature’s own line when its data can’t be read', async () => {
+    homeWith([{ id: 'drills', size: 'small' }]);
+    await launch();
+    // The snapshot route answers "missing" in these tests.
+    expect(screen.getByLabelText('Drills, Online test practice against the clock')).toBeTruthy();
+  });
+
+  it('gives every live card in the picker a card on Home', async () => {
+    // Home's own cards (the challenge, the starred list) have their own tests.
+    const live = [...WIDGETS.values()].filter(
+      (widget) => widget.live && (widget.feature || widget.id === 'quest') && featureShown(widget, Platform.OS),
+    );
+    homeWith(live.map((widget) => ({ id: widget.id, size: widget.sizes[0] })));
+    await launch();
+    for (const widget of live) {
+      expect(screen.getAllByLabelText(new RegExp(`^${widget.title.replace(/[()]/g, '\\$&')}(,|$)`)).length).toBeGreaterThan(0);
+    }
   });
 });
 
