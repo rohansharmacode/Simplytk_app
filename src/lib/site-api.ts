@@ -832,6 +832,18 @@ export const removeFriend = (userId: string) => call<{ ok: true }>('POST', '/api
 export const pinFriend = (userId: string, pinned: boolean) =>
   call<{ ok: true }>('POST', '/api/app/friends/pin', { userId, pinned });
 
+// ---- Blocking ------------------------------------------------------------------------------
+
+/** Someone the student blocked, newest first. `username` is null when they have none. */
+export type BlockedMember = { userId: string; username: string | null; createdAt: string };
+
+export const getBlocks = () => call<{ blocks: BlockedMember[] }>('GET', '/api/app/blocks');
+/** Hides both ways and ends any friendship. Blocking twice is the same as once; they are not told. */
+export const blockMember = (userId: string) => call<{ ok: true; blocked: true }>('POST', '/api/app/blocks', { userId });
+/** The POST form of unblocking, as a DELETE with a body can be dropped on the way. */
+export const unblockMember = (userId: string) =>
+  call<{ ok: true; blocked: false }>('POST', '/api/app/blocks/remove', { userId });
+
 // ---- Profiles and the account ----------------------------------------------------------------
 
 export type PublicProfile = {

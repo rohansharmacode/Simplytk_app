@@ -67,6 +67,8 @@ the source of truth. This one records what the app relies on. The calls are in
 | `getFriends`, `addFriend` | `GET` and `POST /api/app/friends` `{ username }` | `{ me, friends, incoming, outgoing }`, `{ status: pending\|accepted }` |
 | `searchUsers` | `GET /api/app/friends/search?q=` | `{ results: [{ userId, username }] }` |
 | `respondFriend`, `removeFriend`, `pinFriend` | `POST /api/app/friends/respond\|remove\|pin` `{ userId, accept? , pinned? }` | `{ ok }` |
+| `getBlocks`, `blockMember` | `GET` and `POST /api/app/blocks` `{ userId }` | `{ blocks: [{ userId, username, createdAt }] }`, `{ ok, blocked: true }`; a 400's `error` is shown as is. Block sits beside Report on posts and comments and on a profile (found by `searchUsers`, as the profile has no id); afterwards the post closes or reloads and the feed reloads on focus |
+| `unblockMember` | `POST /api/app/blocks/remove` `{ userId }` | `{ ok, blocked: false }` |
 | `getPublicProfile` | `GET /api/app/profiles/<username>` | `{ username, headline, university, joined, games, cv, streak, links }`, 404 when not public |
 | `getProfileSettings`, `saveProfileVisibility` | `GET` and `POST /api/app/profile` `{ isPublic, showGames, showCv, showStreak }` | the profile settings |
 | `confirmAge` | `POST /api/app/profile/age` `{ year, month, day }` | `{ adultConfirmed }` |

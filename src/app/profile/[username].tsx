@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
 
@@ -10,15 +10,16 @@ import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
 import { gamesLine, isEmptyProfile, isNoProfile, joinedLine } from '@/lib/community/account';
-import { requestSentMessage } from '@/lib/community/friends';
+import { blockPrompt, memberIdFor, requestSentMessage } from '@/lib/community/friends';
 import { openOutside } from '@/lib/open';
-import { addFriend, getFriends, getPublicProfile } from '@/lib/site-api';
+import { addFriend, blockMember, getFriends, getPublicProfile, searchUsers } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
 import { openSitePath } from '@/lib/web-pages';
 
-/** Someone's public profile (simplytk.com/u/<username>): drill ranks, CV band, streak, links. */
+/** Someone's public profile (simplytk.com/u/<username>): drill ranks, CV band, streak, links, and Block. */
 export default function ProfileScreen() {
   const palette = usePalette();
+  const router = useRouter();
   const { username } = useLocalSearchParams<{ username: string }>();
   const { data, error, missing, refreshing, refresh } = useLoad(() => getPublicProfile(username), username);
   // The profile says nothing about the viewer, so the friends list tells whether this is them
@@ -26,10 +27,12 @@ export default function ProfileScreen() {
   const friends = useLoad(getFriends);
   const [adding, setAdding] = useState(false);
   const [sent, setSent] = useState(false);
+  const [blocking, setBlocking] = useState(false);
   const same = (name: string | null | undefined) => !!name && name.toLowerCase() === username?.toLowerCase();
+  const isMe = !!friends.data && same(friends.data.me.username);
   const known =
     !!friends.data &&
-    (same(friends.data.me.username) ||
+    (isMe ||
       [...friends.data.friends, ...friends.data.incoming, ...friends.data.outgoing].some((f) => same(f.username)));
   // Waits for the friends list, but a failed one still leaves the button.
   const canAdd = !sent && !known && (!!friends.data || !!friends.error);
@@ -51,6 +54,32 @@ export default function ProfileScreen() {
       .finally(() => setAdding(false));
   }
 
+  function block() {
+    if (blocking) return;
+    const { title, message } = blockPrompt(username);
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Block',
+        style: 'destructive',
+        onPress: () => {
+          setBlocking(true);
+          // The profile has no user id, so the exact username in a search finds it.
+          void (async () => {
+            const userId = memberIdFor((await searchUsers(username)).results, username);
+            if (!userId) throw new Error(`Couldn’t find ${username}. Try again later.`);
+            await blockMember(userId);
+            router.back();
+          })()
+            .catch((failure: unknown) => {
+              alertFailure(`Couldn’t block ${username}`, failure, { path: `/u/${username}`, title: username });
+            })
+            .finally(() => setBlocking(false));
+        },
+      },
+    ]);
+  }
+
   const joined = data ? joinedLine(data.joined) : null;
   const subtitle = data ? [data.headline, data.university, joined].filter(Boolean).join(' · ') : undefined;
 
@@ -67,6 +96,9 @@ export default function ProfileScreen() {
       {data ? (
         <>
           {canAdd ? <Button variant="secondary" label="Add friend" busy={adding} onPress={() => void befriend()} /> : null}
+          {isMe ? null : (
+            <Button variant="secondary" label="Block" busy={blocking} onPress={block} />
+          )}
 
           {isEmptyProfile(data) ? (
             <Empty title="Nothing here yet" body={`${data.username} hasn’t played a ranked drill or added anything to show.`} />

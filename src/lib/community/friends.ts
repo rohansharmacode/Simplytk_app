@@ -33,3 +33,20 @@ export function pinnedCount(friends: readonly FriendSummary[]): number {
 export function requestSentMessage(username: string, status: 'pending' | 'accepted'): string {
   return status === 'accepted' ? `You and ${username} are friends now.` : `Request sent to ${username}.`;
 }
+
+/**
+ * The member a username belongs to, from a search's results. Search is by prefix, so only an
+ * exact match (any letter case) counts; null when they aren't in it (it leaves out the student).
+ */
+export function memberIdFor(results: readonly { userId: string; username: string }[], username: string): string | null {
+  const wanted = username.trim().replace(/^@/, '').toLowerCase();
+  return results.find((r) => r.username.toLowerCase() === wanted)?.userId ?? null;
+}
+
+/** The confirm before blocking someone. */
+export function blockPrompt(username: string): { title: string; message: string } {
+  return {
+    title: `Block ${username}?`,
+    message: 'You will not see each other’s posts, comments or profile. They are not told.',
+  };
+}

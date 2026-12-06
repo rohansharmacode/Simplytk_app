@@ -12,8 +12,10 @@ import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
 import { afterSend, getCommentDraft, setCommentDraft } from '@/lib/community/drafts';
+import { blockPrompt } from '@/lib/community/friends';
 import { categoryName, commentProblem, communityGate, createLikeAnswers, reportProblem, sentMessage, threadComments, withPendingVote, withVote } from '@/lib/community/feed';
 import {
+  blockMember,
   createComment,
   getPost,
   removeOwn,
@@ -25,7 +27,7 @@ import {
 import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
 
-/** One community post with its comments: like, reply, report, and take down your own. */
+/** One community post with its comments: like, reply, report, block, and take down your own. */
 export default function PostScreen() {
   const palette = usePalette();
   const router = useRouter();
@@ -183,6 +185,31 @@ export default function PostScreen() {
     ]);
   }
 
+  /**
+   * Blocks an author after a confirm. Their post closes (the site answers it as gone from now
+   * on); a commenter's comments go on reload.
+   */
+  function block(author: CommunityAuthor) {
+    const { title, message } = blockPrompt(author.username);
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Block',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await blockMember(author.userId);
+            // The feed reloads when it is back in focus, without their posts.
+            if (author.userId === post?.author.userId) router.back();
+            else await reload();
+          } catch (failure) {
+            alertFailure(`Couldn’t block ${author.username}`, failure, web);
+          }
+        },
+      },
+    ]);
+  }
+
   const startReport = (target: CommunityTarget, itemId: string) => {
     setReason('');
     setReporting({ target, id: itemId });
@@ -258,7 +285,10 @@ export default function PostScreen() {
             {viewer?.userId === post.author.userId ? (
               <Action label="Delete" onPress={() => remove('post', post.id)} accessibilityLabel="Delete your post" />
             ) : (
-              <Action label="Report" onPress={() => startReport('post', post.id)} accessibilityLabel="Report this post" />
+              <>
+                <Action label="Report" onPress={() => startReport('post', post.id)} accessibilityLabel="Report this post" />
+                <Action label="Block" onPress={() => block(post.author)} accessibilityLabel={`Block ${post.author.username}`} />
+              </>
             )}
           </PostCard>
           {reportForm('post', post.id)}
@@ -283,11 +313,18 @@ export default function PostScreen() {
                     {viewer?.userId === comment.author.userId ? (
                       <Action label="Delete" accessibilityLabel="Delete your comment" onPress={() => remove('comment', comment.id)} />
                     ) : (
-                      <Action
-                        label="Report"
-                        accessibilityLabel={`Report ${comment.author.username}'s comment`}
-                        onPress={() => startReport('comment', comment.id)}
-                      />
+                      <>
+                        <Action
+                          label="Report"
+                          accessibilityLabel={`Report ${comment.author.username}'s comment`}
+                          onPress={() => startReport('comment', comment.id)}
+                        />
+                        <Action
+                          label="Block"
+                          accessibilityLabel={`Block ${comment.author.username}`}
+                          onPress={() => block(comment.author)}
+                        />
+                      </>
                     )}
                   </CommentItem>
                   {reportForm('comment', comment.id)}
