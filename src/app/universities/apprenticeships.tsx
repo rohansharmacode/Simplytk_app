@@ -50,7 +50,7 @@ export default function DegreeApprenticeshipsScreen() {
         </>
       )}
 
-      <Button variant="secondary" label="All apprenticeships" onPress={() => router.navigate('/tracker?stage=preuni')} />
+      <Button variant="secondary" label="All apprenticeships" onPress={() => router.push('/pre-uni-tracker')} />
     </Screen>
   );
 }

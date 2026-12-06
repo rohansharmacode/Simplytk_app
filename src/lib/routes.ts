@@ -19,7 +19,7 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/dashboard', '/'],
   ['/dashboard/applications', '/applications'],
   ['/internship-tracker', '/tracker'],
-  ['/pre-uni-tracker', '/tracker?stage=preuni'],
+  ['/pre-uni-tracker', '/pre-uni-tracker'],
   ['/expected-openings', '/opening-soon'],
   ['/live', '/live'],
   ['/opportunities', '/opportunities'],

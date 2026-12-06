@@ -34,7 +34,7 @@ const SECTIONS: Section[] = [
       },
       { label: 'Live feed', href: '/live', icon: { ios: 'dot.radiowaves.left.and.right', android: 'sensors' } },
       { label: 'Startup opportunities', href: '/opportunities', icon: { ios: 'lightbulb', android: 'lightbulb' } },
-      { label: 'Pre-uni tracker', href: '/tracker?stage=preuni', icon: { ios: 'graduationcap', android: 'school' } },
+      { label: 'Pre-uni tracker', href: '/pre-uni-tracker', icon: { ios: 'graduationcap', android: 'school' } },
       { label: 'Submit an opening', href: '/submit-opening', icon: { ios: 'plus.circle', android: 'add_circle' } },
       // The dashboard's tabs.
       { label: 'Deadlines', href: '/deadlines', icon: { ios: 'calendar.badge.clock', android: 'event' } },

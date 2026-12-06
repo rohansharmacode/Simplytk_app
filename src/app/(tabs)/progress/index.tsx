@@ -40,11 +40,14 @@ export default function ProgressScreen() {
   const cvScores = useLoad(fetchCvScores);
   const [refreshing, setRefreshing] = useState(false);
 
+  // A star or stage change made on another screen shows here when the tab comes back.
+  const reloadApplications = applications.reload;
   useFocusEffect(
     useCallback(() => {
       hideSplash();
       void refreshDaily();
-    }, []),
+      void reloadApplications();
+    }, [reloadApplications]),
   );
 
   async function refresh() {

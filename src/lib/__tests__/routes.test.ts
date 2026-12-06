@@ -89,7 +89,7 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/expected-openings')).toBe('/opening-soon');
     expect(hrefForSitePath('/live')).toBe('/live');
     expect(hrefForSitePath('/opportunities?region=us')).toBe('/opportunities');
-    expect(hrefForSitePath('/pre-uni-tracker')).toBe('/tracker?stage=preuni');
+    expect(hrefForSitePath('/pre-uni-tracker')).toBe('/pre-uni-tracker');
     expect(hrefForSitePath('/progress')).toBe('/progress');
     expect(hrefForSitePath('/1v1')).toBe('/duels');
     expect(hrefForSitePath('/1v1/AB12cd34')).toBe('/duels/ab12cd34');
@@ -253,7 +253,7 @@ describe('the Universities pages', () => {
     expect(hrefForSitePath('/parents')).toBe('/universities/parents');
     expect(hrefForSitePath('/pre-uni-tracker/degree-apprenticeships')).toBe('/universities/apprenticeships');
     // The rest of the pre-uni tracker is still the tracker tab.
-    expect(hrefForSitePath('/pre-uni-tracker')).toBe('/tracker?stage=preuni');
+    expect(hrefForSitePath('/pre-uni-tracker')).toBe('/pre-uni-tracker');
   });
 
   it('keeps the module, topic and set the question bank and timed sets were linked with', () => {

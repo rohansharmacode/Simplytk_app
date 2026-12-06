@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Keyboard,
@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 
+import { HeaderShownContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LOAD_ERROR_TEXT } from '@/components/load-state';
@@ -49,12 +50,22 @@ type View_ = 'all' | 'starred';
 const SEARCH_DELAY_MS = 300;
 
 export default function TrackerScreen() {
+  return <Tracker />;
+}
+
+/**
+ * The openings list. The Tracker tab starts on university openings; the pre-uni tracker
+ * (src/app/pre-uni-tracker.tsx) is its own pushed screen, as on the site, so a visit there
+ * never changes the tab.
+ */
+export function Tracker({ startStage }: { startStage?: Stage }) {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  const topInset = Platform.OS === 'android' ? insets.top : 0;
+  const headerShown = useContext(HeaderShownContext);
+  // Android doesn't inset content under the status bar, but a navigation bar already sits above it.
+  const topInset = Platform.OS === 'android' && !headerShown ? insets.top : 0;
   const router = useRouter();
   const params = useLocalSearchParams<{
-    stage?: string;
     search?: string;
     region?: string;
     type?: string;
@@ -63,7 +74,7 @@ export default function TrackerScreen() {
   }>();
   const searchInput = useRef<React.ComponentRef<typeof NativeTextInput>>(null);
   const [view, setView] = useState<View_>('all');
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
+  const [filters, setFilters] = useState<Filters>(() => (startStage ? { ...DEFAULT_FILTERS, stage: startStage } : DEFAULT_FILTERS));
   const stage: Stage = filters.stage ?? 'uni';
   const [firmInput, setFirmInput] = useState('');
   // Rows with the filters they were loaded for; stale rows show as loading.
@@ -85,40 +96,13 @@ export default function TrackerScreen() {
   const request = useRef(0);
   const now = result?.loadedAt ?? mountedAt;
 
-  // A pre-uni link (More > Pre-uni tracker) is a visit: leaving the tab puts the main
-  // tracker back to university openings, so the tab bar never opens on the pre-uni list.
-  const visitingPreuni = useRef(false);
   useFocusEffect(
     useCallback(() => {
       hideSplash();
       // Leaving the tab puts the keyboard away rather than carrying it to the next screen.
-      return () => {
-        Keyboard.dismiss();
-        if (visitingPreuni.current) {
-          try {
-            router.setParams({ stage: undefined });
-          } catch {
-            // The whole app is closing, so there is no tab to put back.
-          }
-          setFilters((f) => ({ ...DEFAULT_FILTERS, region: f.region }));
-        }
-      };
-    }, [router]),
+      return () => Keyboard.dismiss();
+    }, []),
   );
-
-  // A link to the pre-university tracker (More, or a simplytk.com link) picks the stage.
-  const [linkedStage, setLinkedStage] = useState<string | undefined>(undefined);
-  useEffect(() => {
-    visitingPreuni.current = linkedStage === 'preuni';
-  });
-  if (params.stage !== linkedStage) {
-    setLinkedStage(params.stage);
-    if (params.stage === 'preuni' || params.stage === 'uni') {
-      const next = params.stage;
-      setView('all');
-      setFilters((f) => (f.stage === next ? f : { ...DEFAULT_FILTERS, region: f.region, firm: f.firm, stage: next }));
-    }
-  }
 
   // A link to one of the site's tracker pages (a market, a sector, spring weeks, a firm) sets
   // that filter (src/lib/tracker/seo-pages.ts).
@@ -205,7 +189,7 @@ export default function TrackerScreen() {
 
   const header = (
     <View style={[styles.header, { paddingTop: topInset + Spacing.four }]}>
-      <Title eyebrow="Openings" title="Tracker" />
+      <Title eyebrow="Openings" title={startStage === 'preuni' ? 'Pre-uni tracker' : 'Tracker'} />
 
       <Hero style={styles.hero}>
         <View style={styles.heroHead}>
@@ -222,7 +206,7 @@ export default function TrackerScreen() {
             },
             {
               value: stars.list ? String(closingThisWeek) : '–',
-              label: 'Starred closing in 7 days',
+              label: 'Closing in 7d',
             },
             {
               value: openings ? (openings.length >= PAGE_SIZE ? `${openings.length}+` : String(openings.length)) : '–',

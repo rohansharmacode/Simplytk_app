@@ -624,10 +624,13 @@ describe('boards', () => {
     expect(Applications.saveOpportunity).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://iris-hacks.devpost.com/' }));
   });
 
-  it('opens the pre-uni tracker from More', async () => {
+  it('opens the pre-uni tracker from More, and leaves the Tracker tab on university openings', async () => {
     await launch('/more');
     await press('Pre-uni tracker');
     expect(Queries.fetchOpenings).toHaveBeenLastCalledWith(expect.objectContaining({ stage: 'preuni', types: [] }), 0);
+    jest.mocked(Queries.fetchOpenings).mockClear();
+    await launch('/tracker');
+    expect(Queries.fetchOpenings).toHaveBeenLastCalledWith(expect.not.objectContaining({ stage: 'preuni' }), 0);
   });
 
   it('shows progress', async () => {

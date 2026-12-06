@@ -136,6 +136,7 @@ export default function RootLayout() {
           <Stack.Screen name="applications" options={{ title: '' }} />
           <Stack.Screen name="opening-soon" options={{ title: '' }} />
           <Stack.Screen name="live" options={{ title: '' }} />
+          <Stack.Screen name="pre-uni-tracker" options={{ title: '' }} />
           <Stack.Screen name="opportunities" options={{ title: '' }} />
           <Stack.Screen name="deck" options={{ title: 'New openings' }} />
           <Stack.Screen name="daily" options={{ title: '' }} />
