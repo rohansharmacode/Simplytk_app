@@ -51,6 +51,13 @@ the source of truth. This one records what the app relies on. The calls are in
 | `getCoverLetter`, `draftLetter`, `reviewLetter` | `GET` and `POST /api/app/cover-letter` `{ action: draft\|review, ... }` | `{ quota, sectors, levels, cvs, username }`, a draft or a review |
 | `getPsBuilder`, `reviewStatement`, `brainstormStatement`, `saveStatement` | `GET` and `POST /api/app/ps-builder` `{ action: review\|brainstorm\|save, ... }` | `{ questions, quota, draft, ... }`, a review, ideas, `{ ok }` |
 | `getStudyCoach`, `askStudyCoach`, `markStudyEssay` | `GET` and `POST /api/app/study-coach` `{ action: chat\|mark, level, subject, board, ... }` | `{ levels, subjects, boards, progress }`, `{ reply }`, a mark |
+| `src/lib/written-answers-api.ts` | `GET` and `POST /api/app/written-answers` `{ action: score\|draft\|save\|bank\|delete }` | quota, runs, bank, a score or draft |
+| `src/lib/outreach-api.ts` | `GET` and `POST /api/app/outreach` `{ action: draft\|save\|status\|delete }` | quota, intents, rated CVs, the queue; a drafted email |
+| `src/lib/likely-questions-api.ts` | `GET`, `POST` and `DELETE /api/app/likely-questions` `{ action: read\|predict }` | saved lists, a read document, a list (allow 240 s) |
+| `src/lib/ai-interviewer-api.ts` | `GET` and `POST /api/app/ai-interviewer` `{ action: start\|answer\|finish\|answers }` | the session, marks, the report |
+| `src/lib/quant-interview-api.ts` | `GET` and `POST /api/app/quant-interview` `{ action: start\|maths\|quote\|answer\|finish\|answers }` | the session, marks, the report |
+| `src/lib/case-api.ts` | `GET` and `POST /api/app/case-interview` and `/api/app/case-structure` | cases, stage marks, the debrief; prompts and a structure mark |
+| `src/lib/learn-api.ts` | `GET /api/app/learn` (`?lesson=`, `?review=`), `POST /api/app/learn` | tracks and progress, a lesson, a review; XP after a run |
 | `getCommunity` | `GET /api/app/community?category=&sort=new\|top&offset=` | `{ available, posts, hasMore, viewer, me }`, twenty posts a page |
 | `createPost` | `POST /api/app/community` `{ category, title, body }` | `{ id, held }` |
 | `getPost`, `createComment` | `GET` and `POST /api/app/community/<postId>` `{ body, parentId? }` | `{ available, post, comments, viewer }`, `{ id, held }` |

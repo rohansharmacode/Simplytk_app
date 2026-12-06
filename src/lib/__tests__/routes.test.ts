@@ -56,6 +56,16 @@ describe('hrefForSitePath', () => {
     expect(hrefForSitePath('/study-coach')).toBe('/study-coach');
   });
 
+  it('opens the interview and CV tools natively, keeping the query they read', () => {
+    expect(hrefForSitePath('/written-answers?company=Arup&role=Intern')).toBe('/written-answers?company=Arup&role=Intern');
+    expect(hrefForSitePath('/interview-course?track=ib')).toBe('/course?track=ib');
+    expect(hrefForSitePath('/dashboard/outreach')).toBe('/outreach?view=queue');
+    expect(hrefForSitePath('/learn/lesson/dcf-basics')).toBe('/learn/lesson/dcf-basics');
+    expect(hrefForSitePath('/learn/review/ib')).toBe('/learn/review/ib');
+    expect(hrefForSitePath('/case-structure')).toBe('/case-structure');
+    expect(hrefForSitePath('/cv-review')).toBe('/page?path=%2Fcv-review');
+  });
+
   it('opens everything else as a page', () => {
     expect(hrefForSitePath('/resources')).toBe(page('/resources'));
     expect(hrefForSitePath('spring-week-playbook')).toBe(page('/spring-week-playbook'));

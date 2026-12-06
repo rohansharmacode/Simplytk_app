@@ -733,7 +733,7 @@ describe('practice', () => {
     await press('Linking the three statements');
     expect(screen.getByText('Every IB interview tests the three statements.')).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('Question 1'));
+      fireEvent.press(screen.getByLabelText(/^Question 1,/));
     });
     await flush();
     await act(async () => {
@@ -746,6 +746,8 @@ describe('practice', () => {
 });
 
 const QUOTA = { pass: false, freePerDay: 1, freeLeft: 1, credits: 0, quickPerDay: 2, quickLeft: 3 };
+const MOCK_ANSWER =
+  'I led a team of four on a fundraising project for a local charity. We planned three events, split the work by strength, tracked every pound in a shared sheet and raised two thousand pounds in six weeks.';
 const LONG_ANSWER = 'I led a team of four on a fundraising project and we raised two thousand pounds for charity.';
 
 async function type(label: string, text: string) {
@@ -836,29 +838,34 @@ describe('AI tools', () => {
   it('marks a firm prep answer', async () => {
     await launch('/interview-prep');
     await type('Firm', 'Goldman Sachs');
-    await press('Get my questions');
+    await press('Generate my questions');
     expect(SiteApi.prepQuestions).toHaveBeenCalledWith('Goldman Sachs', 'spring_week', 'investment_banking');
     await act(async () => {
-      fireEvent.press(screen.getAllByLabelText('Question 1')[0]);
+      fireEvent.press(screen.getAllByLabelText(/^Question 1: Why Goldman Sachs\?/)[0]);
     });
     await type('Your answer', LONG_ANSWER);
-    await press('Mark my answer');
+    await press('Get feedback');
     expect(SiteApi.scoreAnswer).toHaveBeenCalledWith('Goldman Sachs', 'Why Goldman Sachs?', LONG_ANSWER);
     expect(screen.getByText('Clear, but generic.')).toBeTruthy();
   });
 
   it('runs a mock interview with its follow-up', async () => {
     await launch('/mock-interview');
-    await type('Firm', 'Goldman Sachs');
+    await type('Firm (optional)', 'Goldman Sachs');
     await press('Start the interview');
     expect(screen.getByText('Why Goldman Sachs?')).toBeTruthy();
-    await type('Your answer', LONG_ANSWER);
-    await press('Submit answer');
+    await press('Answer now');
+    await type('Your answer', MOCK_ANSWER);
+    await press('Finish answer');
+    await press('Score this answer');
+    expect(SiteApi.scoreAnswer).toHaveBeenCalledWith('Goldman Sachs', 'Why Goldman Sachs?', MOCK_ANSWER);
+    await press('Take the follow-up');
     expect(screen.getByText('What did you do yourself?')).toBeTruthy();
-    await press('Finish the interview');
-    await press('Save to my history');
+    await press('Answer now');
+    await press('Finish answer');
+    await press('Skip marking');
     expect(SiteApi.saveMockInterview).toHaveBeenCalledWith(
-      expect.objectContaining({ company: 'Goldman Sachs', rounds: [expect.objectContaining({ score: 7, transcript: LONG_ANSWER })] }),
+      expect.objectContaining({ company: 'Goldman Sachs', rounds: [expect.objectContaining({ score: 7, transcript: MOCK_ANSWER })] }),
     );
   });
 
