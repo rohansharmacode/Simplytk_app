@@ -143,6 +143,8 @@ const SECTIONS: Section[] = [
       {
         label: 'Open simplytk.com in browser',
         onPress: () => void openOutside(SITE_ORIGIN, 'browser'),
+        // Safari shows the whole site, checkout included, so iOS leaves this out.
+        sells: true,
         icon: { ios: 'safari', android: 'open_in_browser' },
       },
       { label: 'Leave a review', href: '/leave-a-review', icon: { ios: 'star', android: 'star' } },
