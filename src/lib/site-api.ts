@@ -1,4 +1,5 @@
 import type { DrillScoreSaved, DrillSession, DrillSessionRequest } from '@/lib/drills/ranked';
+import type { FeedbackBody } from '@/lib/feedback';
 import { getSession } from '@/lib/session';
 import { API_ORIGIN } from '@/lib/site';
 import { supabase } from '@/lib/supabase';
@@ -249,6 +250,18 @@ export const savePushToken = (token: string, platform: 'ios' | 'android') =>
   call<{ ok: true; provider: string }>('POST', '/api/app/push-token', { token, platform });
 
 export const deletePushToken = (token: string) => call<{ ok: true }>('DELETE', '/api/app/push-token', { token });
+
+// ---- Launch week -------------------------------------------------------------------------
+
+/**
+ * The launch offer: the first 100 accounts to claim from the app get a free week of the pass
+ * (src/lib/launch-pass.ts). `expiresAt` is when this account's week ends, or null.
+ */
+export type LaunchPass = { eligible: boolean; claimed: boolean; remaining: number; expiresAt: string | null };
+
+export const getLaunchPass = () => call<LaunchPass>('GET', '/api/app/launch-pass');
+/** Takes a seat when one is left. Safe to repeat: it never takes a second. */
+export const claimLaunchPass = () => call<LaunchPass>('POST', '/api/app/launch-pass');
 
 // ---- Online assessment prep ------------------------------------------------------------------
 
@@ -1038,3 +1051,27 @@ export type ContributionExtract = {
 /** An opening the tracker is missing. `email` falls back to the account's on the site. */
 export const submitContribution = (input: { url: string; notes?: string; email?: string }) =>
   call<{ ok: true; extracted: ContributionExtract | null }>('POST', '/api/app/contributions', input);
+
+// ---- Feedback ----------------------------------------------------------------------------
+
+/** A bug report or feedback for the team (src/lib/feedback.ts builds the body). */
+export const sendFeedback = (input: FeedbackBody) =>
+  call<{ ok: true; id: string; screenshotSaved: boolean }>('POST', '/api/app/feedback', input);
+
+// ---- Study time (preview routes) ---------------------------------------------------------------
+
+/**
+ * Study time on simplytk.com, in the same log as the website's focus timer (/focus). Pure
+ * parsing and the queue's rules are in src/lib/study.ts.
+ */
+export const getStudyStats = () => call<unknown>('GET', withZone('/api/app/study'));
+
+/** One session; `id` is the phone's, so an upload sent twice is one row on the site. */
+export const logStudySession = (body: { id: string; startedAt: string; minutes: number; subject?: string; tz?: string }) =>
+  call<{ session: { id: string; minutes: number; day: string; subject: string } }>('POST', '/api/app/study/sessions', body);
+
+export const getStudyBoard = (period: 'week' | 'all') =>
+  call<unknown>('GET', withZone('/api/app/study/leaderboard', { period }));
+
+/** Show (or stop showing) the student's study time to friends who share theirs. */
+export const setStudySharing = (share: boolean) => call<{ sharing: boolean }>('POST', '/api/app/study/sharing', { share });

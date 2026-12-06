@@ -91,7 +91,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "simplytk uses your photos to set your profile picture.",
+          "photosPermission": "simplytk uses your photos to set your profile picture or attach a screenshot to a bug report.",
           "cameraPermission": "simplytk uses your camera to record your answers in mock interviews.",
           "microphonePermission": "simplytk uses your microphone to record your answers in mock interviews."
         }

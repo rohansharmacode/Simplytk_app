@@ -283,6 +283,7 @@ export default function RootLayout() {
           <Stack.Screen name="diary" options={{ title: '' }} />
           <Stack.Screen name="stacks" options={{ title: '' }} />
           <Stack.Screen name="focus" options={{ title: '' }} />
+          <Stack.Screen name="study" options={{ title: '' }} />
           <Stack.Screen name="tmua-logic" options={{ title: '' }} />
         </Stack.Protected>
         {/* Legal and info pages open signed out too. */}
@@ -291,6 +292,8 @@ export default function RootLayout() {
         <Stack.Screen name="how-we-list" options={{ title: '' }} />
         <Stack.Screen name="why-simplytk" options={{ title: '' }} />
         <Stack.Screen name="contact" options={{ title: '' }} />
+        {/* Signed out it offers the same report as an email. */}
+        <Stack.Screen name="feedback" options={{ title: '' }} />
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>
     </ThemeProvider>

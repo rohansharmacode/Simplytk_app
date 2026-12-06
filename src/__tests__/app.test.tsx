@@ -146,6 +146,10 @@ jest.mock('@/lib/site-api', () => ({
   ...jest.requireActual('@/lib/site-api'),
   getDaily: jest.fn(),
   submitDaily: jest.fn(),
+  getStudyStats: jest.fn(),
+  getStudyBoard: jest.fn(),
+  logStudySession: jest.fn(),
+  setStudySharing: jest.fn(),
   getStreak: jest.fn(),
   getLeaderboards: jest.fn(),
   getLeague: jest.fn(),
@@ -2862,6 +2866,59 @@ describe('Health & Fitness and Self-improvement', () => {
     await flush(30_000);
     await press('Finish now');
     expect(screen.getByText('Under a minute, not logged')).toBeTruthy();
+  });
+
+  it('times a study session through a pause and uploads it on stop', async () => {
+    jest.mocked(SiteApi.getStudyStats).mockResolvedValue({
+      today: '2026-12-06',
+      todayMinutes: 0,
+      weekMinutes: 90,
+      totalMinutes: 600,
+      days: [],
+      streak: 2,
+      sharing: true,
+    });
+    jest.mocked(SiteApi.getStudyBoard).mockResolvedValue({
+      period: 'week',
+      since: '2026-11-30',
+      sharing: true,
+      entries: [
+        { userId: 'f', username: 'ana', minutes: 120, rank: 1, isMe: false },
+        { userId: 'me', username: 'rohan', minutes: 90, rank: 2, isMe: true },
+      ],
+    });
+    jest.mocked(SiteApi.logStudySession).mockResolvedValue({ session: { id: 'x', minutes: 25, day: '2026-12-06', subject: 'Maths' } });
+    await launch('/study');
+    expect(screen.getByText('31m more to pass ana')).toBeTruthy();
+    await act(async () => {
+      fireEvent.changeText(screen.getByLabelText('Subject (optional)'), 'Maths');
+    });
+    await press('Start');
+    jest.setSystemTime(Date.now() + 20 * 60_000);
+    await flush(1000);
+    await press('Pause');
+    // An hour away while paused adds nothing.
+    jest.setSystemTime(Date.now() + 60 * 60_000);
+    await flush(1000);
+    await press('Resume');
+    jest.setSystemTime(Date.now() + 5 * 60_000 + 10_000);
+    await flush(1000);
+    await press('Stop and save');
+    expect(screen.getByText('25m logged')).toBeTruthy();
+    expect(SiteApi.logStudySession).toHaveBeenCalledWith(expect.objectContaining({ minutes: 25, subject: 'Maths' }));
+  });
+
+  it('keeps a study session on the phone while the site is out of reach', async () => {
+    jest.mocked(SiteApi.getStudyStats).mockRejectedValue(new Error('Network request failed'));
+    jest.mocked(SiteApi.getStudyBoard).mockRejectedValue(new Error('Network request failed'));
+    jest.mocked(SiteApi.logStudySession).mockRejectedValue(new TypeError('Network request failed'));
+    await launch('/study');
+    await press('Start');
+    jest.setSystemTime(Date.now() + 15 * 60_000);
+    await flush(1000);
+    await press('Stop and save');
+    expect(screen.getByText('15m logged. It uploads when you are back online')).toBeTruthy();
+    expect(screen.getByText('1 session waiting to upload')).toBeTruthy();
   });
 
   it('logs a focus session by itself when the time is up', async () => {

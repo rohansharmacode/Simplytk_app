@@ -261,7 +261,7 @@ describe('the overall OA leaderboard', () => {
 });
 
 describe('the quest road', () => {
-  it('lists the eight universities with the current one marked', async () => {
+  it('shows the eight universities as worlds with the current one marked', async () => {
     jest.mocked(Api.getProgress).mockResolvedValue({
       journey: { tests: { sessions: 0, dailyPlays: 20, duels: 0 } } as never,
       awards: null,
@@ -269,9 +269,28 @@ describe('the quest road', () => {
     });
     await show(<QuestScreen />);
     // 20 Daily Challenges: 5,000 points, in Oxbrimp, 3,000 short of Woxbridge.
-    expect(screen.getByLabelText('Derbypool, Chancellor. 40,000 points to go.')).toBeTruthy();
-    expect(screen.getByLabelText('Oxbrimp, Scholar. You are here.')).toBeTruthy();
-    expect(screen.getByText('3,000 to go')).toBeTruthy();
-    expect(screen.getAllByText('Reached')).toHaveLength(2);
+    expect(screen.getByLabelText('Derbypool, world 8 of 8, locked. 40,000 points to go, gives the title Chancellor.')).toBeTruthy();
+    expect(screen.getByLabelText(/^Oxbrimp, world 3 of 8, your university, title Scholar\./)).toBeTruthy();
+    expect(screen.getByText('3,000 points to go')).toBeTruthy();
+    // The road opens on your world; the five ahead are locked.
+    expect(screen.getAllByText('You are here').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Locked')).toHaveLength(5);
+    // A first visit records where you are without playing an unlock.
+    expect(screen.queryByText('You got in')).toBeNull();
+  });
+
+  it('plays the unlock moment for a university reached since last time', async () => {
+    Storage.setItemSync(`log:quest-seen-points:${USER}`, JSON.stringify(1_000));
+    jest.mocked(Api.getProgress).mockResolvedValue({
+      journey: { tests: { sessions: 0, dailyPlays: 20, duels: 0 } } as never,
+      awards: null,
+      focus: null,
+    });
+    await show(<QuestScreen />);
+    expect(screen.getByText('You got in')).toBeTruthy();
+    expect(screen.getByText(/^You are now a Scholar\. .* You passed 1 other university on the way\.$/)).toBeTruthy();
+    expect(screen.getByText('Reached at 4,000 quest points')).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByText('Continue the climb')));
+    expect(screen.queryByText('You got in')).toBeNull();
   });
 });

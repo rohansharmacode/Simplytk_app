@@ -320,6 +320,13 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
         icon: { ios: 'pencil.line', android: 'edit_note' },
       },
       {
+        id: 'study',
+        label: 'Study time',
+        line: 'Time your study, race friends',
+        href: '/study',
+        icon: { ios: 'timer', android: 'timer' },
+      },
+      {
         id: 'study-coach',
         label: 'Study coach',
         line: 'Ask about any topic',
@@ -409,6 +416,13 @@ export const FEATURE_SECTIONS: FeatureSection[] = [
         icon: { ios: 'square.grid.2x2', android: 'apps' },
       },
       { id: 'contact', label: 'Contact us', line: 'Ask us anything', href: '/contact', icon: { ios: 'envelope', android: 'mail' } },
+      {
+        id: 'feedback',
+        label: 'Report a bug or send feedback',
+        line: 'With a screenshot if it helps',
+        href: '/feedback',
+        icon: { ios: 'ladybug', android: 'bug_report' },
+      },
       {
         // The community's server; opens in the Discord app, or the browser without it.
         id: 'discord',
