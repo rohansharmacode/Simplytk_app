@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 
+import { BatteryDrill, NeuroDrill } from '@/components/batteries/trading-battery';
+
 import { ArrowsDrill } from './arrows';
 import { ChimpTestDrill } from './chimp-test';
 import { FastFractionsDrill } from './fast-fractions';
@@ -19,4 +21,7 @@ export const NATIVE_DRILLS: Record<string, ComponentType> = {
   'sequence-memory': SequenceMemoryDrill,
   'visual-memory': VisualMemoryDrill,
   'chimp-test': ChimpTestDrill,
+  // The multi-game sittings (src/components/batteries).
+  battery: BatteryDrill,
+  neuro: NeuroDrill,
 };

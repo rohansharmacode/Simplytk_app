@@ -1,0 +1,7 @@
+Photographs for the Faces game in Pymetrics-Style Games.
+
+All are stock portraits from Pexels (https://www.pexels.com), used under the
+Pexels licence, resized for the web. Each file is listed in
+src/lib/faces-bank.ts with its photographer and Pexels photo id; the page
+credits every photographer. The expression each was chosen for is in its
+file name.
