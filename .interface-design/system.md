@@ -9,8 +9,9 @@ Apple's navigation (native tabs, large titles, Liquid Glass buttons) around simp
 look, so the app and the site read as one product. Calm grey ground, flat white cards with no
 outline or shadow, one blue that means "act here". Where the site has a mobile pattern (text
 tabs, stat cards, plain coloured labels, its buttons) the app uses it; where it has none (tab
-bar, large titles, grouped lists, context menus) the app keeps Apple's. The game layer (crests,
-tiers, points) shows in content and motion, never in custom controls.
+bar, large titles, grouped lists, filter menus, form sheets, a type scale on Apple's text
+styles, one primary action per page with the rest in the bar) the app keeps Apple's. The game
+layer (crests, tiers, points) shows in content and motion, never in custom controls.
 
 ## Navigation
 
@@ -39,34 +40,38 @@ corner. Leaderboard medals are
 
 ## Type
 
-Inter through `Text`, at the site's weights: titles, section titles, card titles and figures
-600 (the site's `font-semibold`, never 700 on a tab), row titles, buttons and labels 500, body
-400. Section titles 20/600 (`type-heading`). Labels (`Kicker`) are 13/500 in sentence case,
-grey, or blue when they lead a card (the site's `type-eyebrow`); no small caps anywhere.
-Numbers that change use `Tabular`. Timers only use `MonoFont`.
+Inter through `Text`. Sizes come from one scale and weights from the site: `Type` in
+`src/constants/theme.ts` is Apple's text styles in Inter with simplytk.com's tight heading
+tracking, and every title, section title, card title and figure is 600 (the site's
+`font-semibold`, never 700). Row titles, buttons, chips, unselected text tabs and labels are
+500 (the style plus `fontWeight: '500'`), body 400. Labels (`Kicker`) are `footnote` at 500 in
+sentence case, grey, or blue when they lead a card (the site's `type-eyebrow`); no small caps
+anywhere. Numbers that change use `Tabular`. Timers only use `MonoFont`.
 
-Sizes come from one scale, `Type` in `src/constants/theme.ts`: Apple's text styles in Inter,
-headings with simplytk.com's tight tracking. Pick by role, never by eye: `<Text type="headline">`,
-or `...Type.headline` in a style sheet with only a colour or a weight added.
+Pick by role, never by eye: `<Text type="headline">`, or `...Type.headline` in a style sheet
+with only a colour or a lighter weight added.
 
 | Style | Size / line | Weight | Role |
 | --- | --- | --- | --- |
-| `score` | 64 / 70 | 700 | a drill's result number |
-| `display` | 40 / 46 | 700 | the hero's big number (streak, league points) |
-| `largeTitle` | 34 / 41 | 700 | a title the app draws itself (no navigation bar) |
-| `title1` | 28 / 34 | 700 | a hero's title, a card's big number |
-| `title2` | 22 / 28 | 700 | a section header, a detail page's headline, a hero stat |
-| `title3` | 20 / 25 | 600 | a sheet's title, a profile name |
-| `headline` | 17 / 22 | 600 | a card's title, a button, an empty state's title |
+| `score` | 64 / 70 | 600 | a drill's result number (`ResultCard`) |
+| `display` | 40 / 46 | 600 | the hero's big number (streak, league points) |
+| `largeTitle` | 34 / 41 | 600 | a title the app draws itself (no navigation bar) |
+| `title1` | 28 / 34 | 600 | a hero's title, a card's big number, a stat tile's figure |
+| `title2` | 22 / 28 | 600 | a section header, a detail page's headline, a hero stat |
+| `title3` | 20 / 25 | 600 | a sheet's title, the league card's title |
+| `headline` | 17 / 22 | 600 | a card's title, a profile name, an empty state's title; a button at 500 |
 | `body` | 17 / 24 | 400 | reading text, a sheet's rows |
-| `callout` | 16 / 21 | 400 | a list row's title (semibold), a drill's rules, a field |
-| `subhead` | 15 / 20 | 400 | secondary lines, facts, chips |
-| `footnote` | 13 / 18 | 400 | captions under rows, notes, pills, segment labels |
-| `caption` | 12 / 16 | 400 | kickers (600, uppercase, +0.7), stat labels |
+| `callout` | 16 / 21 | 400 | a list row's title (at 500), a drill's rules, a field |
+| `subhead` | 15 / 20 | 400 | secondary lines, facts, chips and text tabs (500, the chosen tab 600), the Apply link |
+| `footnote` | 13 / 18 | 400 | captions under rows, notes, `Kicker` (500), a `Pill` or deadline (600) |
+| `caption` | 12 / 16 | 400 | stat labels (500), small print |
 | `caption2` | 11 / 13 | 400 | the smallest badge |
 
-The tab screens, the opening page, the deck, the drill shells, a post, clans and the shared
-components are on the scale; `src/__tests__/type-scale.test.ts` fails when one of them writes
+Section titles are `title2` (22/600), a step above the site's 20 pt `type-heading`, because the
+app's scale follows Apple's text styles.
+
+The tab screens, the opening page, the deck, the drill shells and `ResultCard`, a post, clans,
+Ranks, the tier crest and the shared components are on the scale; `src/__tests__/type-scale.test.ts` fails when one of them writes
 its own `fontSize`. Move other screens across when you touch them and add them to that list. A
 text field takes the size only (`fontSize: Type.callout.fontSize`): a line height shifts its
 text on iOS.
@@ -78,9 +83,10 @@ text on iOS.
   boxes 12, full circles only for avatars, icon tiles (45% of their size) and counts.
 - Depth: none on the page. Cards and groups are their `surface` fill on `background`, as the
   site's cards ("no outline, no shadow"). `cardShadow` is only for things that float: the swipe
-  deck's card and round buttons, a thumb.
+  deck's card and round buttons.
 - Rules: no grey line between sections or around cards. The only hairlines are between rows of
-  a `Group` (`border`, `hairlineWidth`), an Apple pattern the site has no phone version of, and
+  a `Group` or a ranking table (`border`, `hairlineWidth`; a `Group` starts them past the icon
+  tile, or at the text with `inset`), an Apple pattern the site has no phone version of, and
   the 1 pt `hair` edge on a `Card` with `onPress`: a phone has no hover to show where a tappable
   card ends, so it wears the site's `border-border`, as the site's standalone tappable cards do.
 
@@ -105,19 +111,23 @@ text on iOS.
   Two or three short choices (labels up to 32 characters in all) share the width equally; a
   longer row scrolls, with a fade at the trailing edge while choices are off screen. A
   scrolling row bleeds to the screen's edges by default; pass `bleed={false}` inside a card, a
-  sheet or a narrow row.
+  sheet or a narrow row. It is drawn the same on iOS, Android and the web (no system segmented
+  control: its grey track and white thumb are not the site's look), and a change ticks
+  (`hapticSelect`).
 - `Group` of `Row`s: inset grouped list with a coloured `IconTile`, title, subtitle, and a
   chevron when it pushes or opens a page. No chevron when it leaves the app.
 - `Card`, `Button`, `Chip`, `Segmented`, `Pill`, `Stat`, `Empty`, `Loading`.
-- `Segmented` is the system control on iOS (@expo/ui's `SegmentedControl`, SwiftUI's
-  segmented `Picker`, in Expo Go). On Android and the web it is drawn to the same look, its
-  white thumb sliding to the new choice in 200 ms ease-out on the UI thread. Both tick
-  (`hapticSelect`) as the choice changes.
-- A filter row is one horizontal `Chip` row. The few filters everybody uses are chips; the
-  rest sit behind one menu chip at its start (`ChipFace` inside @expo/ui's `MenuView`), which
-  names what is set ("UK · This week"), turns blue when it differs from the default and ends
-  with a chevron. The menu holds inline sections with ticks, a submenu for a long list and
-  "Clear filters". A chip that clears a filter has `trailing` `xmark.circle.fill`.
+- A filter row on iOS and Android is one horizontal `Chip` row. The few filters everybody
+  uses are chips; the rest sit behind one menu chip at its start (`ChipFace` inside @expo/ui's
+  `MenuView`), which names what is set ("UK · This week"), turns blue when it differs from the
+  default and ends with a chevron. The menu holds inline sections with ticks, a submenu for a
+  long list and "Clear filters". A chip that clears a filter has `trailing`
+  `xmark.circle.fill`. `MenuView` never fires on the web, so there every filter stays in view:
+  the single-choice ones as text tabs, the multi-choice ones as chips, then "Clear filters".
+- The Tracker's header: the large title with "What's opening soon" as a glass button in the
+  bar, three `StatTiles` (Starred, Closing in 7 days, Shown), the 44 pt firm search, the
+  All or Starred text tabs, then the filter row, so the first opening shows on a 375 by 667
+  phone.
 - Item pickers with a handful of choices (the application stage) open as a system form sheet,
   a route with `presentation: 'formSheet'`, `sheetAllowedDetents: 'fitToContents'` and the
   grabber (`openStageSheet` in `src/components/stage-sheet.tsx`). Its rows are a `Group` of
@@ -125,8 +135,8 @@ text on iOS.
   after a choice that shows an Alert or pushes waits for the slide (`useSheetHandoff`).
 - Detail pages (an opening): the logo (`FirmLogo` 64) beside the firm, a `title2` headline and
   the deadline, then one primary `Button`. Secondary actions go in the bar (Share, star) or in
-  a `Group` row with a chevron (Track application, with its stage as a pill), never as a
-  second full-width button. The bar's title stays empty: the page says what it is.
+  a `Group` row with a chevron (Track application, its stage as a `Pill`, plain tinted text),
+  never as a second full-width button. The bar's title stays empty: the page says what it is.
 - Text boxes: `Field` (`src/components/field.tsx`), the only one. A label above a 44 pt box
   on the `raised` fill and an optional hint under it; `variant="bare"` is the box alone with
   its label as the placeholder, for short forms in a card. Number fields pass
@@ -169,20 +179,24 @@ text on iOS.
 - Progress (`src/components/progress-panels.tsx`): `Bar` (a 6 pt rounded meter, tint by
   default, success or danger for results), `StatTiles` (numbers in a two-column grid of
   small cards), `ReadinessCard`, `BadgeWall`, `QuestCard` and `CvScoreCard`. A dashboard list
-  of dated items is a `Group` of `Row`s under an uppercase bucket label, with the days left
+  of dated items is a `Group` of `Row`s under a `Kicker` bucket label, with the days left
   in a `Pill` coloured by urgency; its actions open in a native alert.
 - Icons: SF Symbols on iOS, Material Symbols on Android, in line form to match the site's
   Lucide icons (`IconTile` drops a symbol's `.fill`).
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue
   and read as selected). A finished run is `ResultCard` (`src/components/drills/result-card.tsx`),
-  the only one: caption, the 64 pt tabular number counting up, the detail lines, then the best
-  or a green "New personal best" badge with a trophy. Never draw a result card by hand.
-- League tiers (`src/components/tier-crest.tsx`): `TierCrest` is the site's medal in the
-  tier's colour on a soft disc of it (`TierColors` in theme.ts, the website's TierBadge
-  colours), read out as "Gold league, tier 3 of 5"; `TierLadder` the five tiers as steps.
-  Use the crest wherever the league's tier shows (Ranks' League board, Progress's league row);
-  its label stays in `text`, never in the tier colour.
+  the only one, on a flat `Card`: a sentence case `Kicker` caption, the `score` number
+  counting up, the detail lines, then the best, or a trophy and "New personal best" in green
+  text (a label, not a pill). Never draw a result card by hand.
+- League tiers (`src/components/tier-crest.tsx`): `TierCrest` is the site's medal as a line
+  icon in the tier's colour on a round tile of its 14% tint, shaped like an `IconTile`, no ring
+  (`TierColors` in theme.ts, the website's TierBadge colours), read out as "Gold league, tier 3
+  of 5"; `TierLadder` the five tiers as steps. Use the crest wherever the league's tier shows
+  (Ranks' League card, Progress's league row, whose tile stays blue elsewhere); its label stays
+  in `text`, never in the tier colour.
+- Ranks: the League card (crest, tier, your place and time left, the ladder) over the table;
+  each board is a flat card with hairlines between rows and your row in `tintSoft`.
 - Tools (calculators, logs, trackers): `src/components/tool-kit.tsx`. `StepCard` numbers
   the inputs, `Field`/`Choice`/`Stepper`/`DayPicker` take them, `BigStat`, `Facts` and
   `Table` give the answer, `Notice` holds a caution, `PrivacyLine` says where a log is kept,
@@ -206,8 +220,12 @@ style swap.
   card's Apply) and unselected text tabs: opacity 0.6.
 - Selection haptic (`haptic` on `PressableScale`, or `hapticSelect()` from
   `src/lib/haptics.ts`): a `Chip`, a `Segmented` change, the star, Like, a stage picked
-  in the sheet, and the deck's drag crossing the line a release files at. Answers, finishes and commits keep their own haptics in `src/lib/haptics.ts`. Gestures (swipe deck, sheets) track the finger 1:1 on the UI
-thread with Reanimated and Gesture Handler, fling by velocity, haptic on commit.
+  in the sheet, and the deck's drag crossing the line a release files at. Answers, finishes
+  and commits keep their own haptics in `src/lib/haptics.ts`.
+- Gestures (swipe deck, sheets) track the finger 1:1 on the UI thread with Reanimated and
+  Gesture Handler, fling by velocity, haptic on commit.
+- Text tabs: the 2 pt line slides and stretches to the new choice (200 ms, ease-out,
+  `translateX` and `scaleX` only); its first placement does not slide.
 
 Game moments (`src/components/motion.tsx`, values in `Moment`), each under 300 ms, ease-out,
 and still (end state at once) under Reduce Motion:
@@ -217,10 +235,11 @@ and still (end state at once) under Reduce Motion:
   off, so a list of starred cards stays still.
 - `CountUpText`: a result's whole number counts up from 0 in 280 ms. The real value stays
   underneath, sized and labelled, so nothing shifts and a screen reader hears the final score.
-- `SettleIn`: fades a badge or mark up from 0.9 (220 ms), after a delay; the new-best badge
-  waits 160 ms for the count, the Daily Challenge's result marks land 20 ms apart.
-- Answers (Daily Challenge): once answered, the right option green with a tick, a wrong pick
-  red with a cross, the rest at 0.5 opacity, as on simplytk.com. A wrong number shakes 6 pt
+- `SettleIn`: fades a new-best line or a mark up from 0.9 (220 ms), after a delay; the
+  new-best line waits 160 ms for the count, the Daily Challenge's result marks land 20 ms apart.
+- Answers (Daily Challenge): each option is an outline button (10 pt corner, `border` edge).
+  Once answered, the right option green with a tick on `successSoft`, a wrong pick red with a
+  cross on `dangerSoft`, the rest at 0.5 opacity, as on simplytk.com. A wrong number shakes 6 pt
   (210 ms). The flash stays short (280 ms) because the clock runs through it.
 - Progress fills that step (the Daily Challenge bar) ease with `scaleX` from the left (200 ms),
   never by animating width.

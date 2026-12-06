@@ -145,9 +145,9 @@ export const Moment = {
 export const MonoFont = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 /**
- * The lift under something that floats over the page: a swipe deck card, its round buttons and
- * a segmented control's thumb. Cards and lists on the page have none, as on simplytk.com ("no
- * outline, no shadow"); dark mode never has one.
+ * The lift under something that floats over the page: a swipe deck card and its round buttons.
+ * Cards and lists on the page have none, as on simplytk.com ("no outline, no shadow"); dark mode
+ * never has one.
  */
 export function cardShadow(color: string) {
   return {

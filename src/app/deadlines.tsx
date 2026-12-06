@@ -142,7 +142,9 @@ export default function DeadlinesScreen() {
       ) : (
         groups.map((group) => (
           <View key={group.bucket} style={styles.group}>
-            <Text style={[styles.bucket, { color: palette.textSecondary }]}>{BUCKET_LABELS[group.bucket].toUpperCase()}</Text>
+            <View style={styles.bucket}>
+              <Kicker>{BUCKET_LABELS[group.bucket]}</Kicker>
+            </View>
             <Group>
               {group.items.map((item) => {
                 const tone = urgency(item.days);
@@ -179,9 +181,6 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   bucket: {
-    fontSize: 12,
-    fontWeight: '600',
-    letterSpacing: 0.6,
     marginLeft: Spacing.four,
   },
   note: {

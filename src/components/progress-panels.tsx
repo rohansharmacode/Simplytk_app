@@ -253,10 +253,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     gap: 4,
   },
+  // A row's tiles are one height, so a label that wraps to two lines ("Closing in 7 days")
+  // pushes no figure out of line with its neighbours: each figure sits on the tile's floor.
   tileThird: {
     width: '30%',
     flexGrow: 1,
     gap: 4,
+    justifyContent: 'space-between',
   },
   tileLabel: {
     fontSize: 13,
