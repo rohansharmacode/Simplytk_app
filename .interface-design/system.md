@@ -209,6 +209,15 @@ text on iOS.
   top left and a blue size toggle at its top right; the bar's checkmark is Done, then a
   primary Add widget and a secondary Reset to default. The Add widget sheet is a page sheet
   of `Group`s titled as in More, each row ending in a blue plus or a green tick.
+- First-launch setup (`src/app/welcome.tsx`, pieces in `src/components/onboarding.tsx`, logic
+  in `src/lib/onboarding/`), after the site's /welcome: a full-screen modal with a 160 pt
+  `StepProgress` line at the top and Skip (Close on a redo) as a text link, a centred blue
+  `Kicker`, `title1` question and `subhead` line, answers as `OptionCard`s (52 pt rows, a
+  check circle, `tintSoft` fill and a 1.5 pt `tint` edge when picked, two to a row for short
+  labels unless the text is large), then Back as a text link beside a primary Continue that
+  stays disabled until the step has an answer. Steps slide in 220 ms ease-out from the side
+  they come from. The last step shows `HomePreview`, Home in miniature, over the cards as
+  `OptionCard`s with their icon tile.
 - Tools (calculators, logs, trackers): `src/components/tool-kit.tsx`. `StepCard` numbers
   the inputs, `Field`/`Choice`/`Stepper`/`DayPicker` take them, `BigStat`, `Facts` and
   `Table` give the answer, `Notice` holds a caution, `PrivacyLine` says where a log is kept,
