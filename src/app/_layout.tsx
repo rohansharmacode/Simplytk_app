@@ -134,6 +134,22 @@ export default function RootLayout() {
           <Stack.Screen name="friends" options={{ title: '' }} />
           <Stack.Screen name="profile/[username]" options={{ title: '' }} />
           <Stack.Screen name="account" options={{ title: '' }} />
+          {/* Guides, resources, legal and info pages, firm pages */}
+          <Stack.Screen name="guides/index" options={{ title: '' }} />
+          <Stack.Screen name="guides/[slug]" options={{ title: '' }} />
+          <Stack.Screen name="resources" options={{ title: '' }} />
+          <Stack.Screen name="playbook-free" options={{ title: '' }} />
+          <Stack.Screen name="privacy" options={{ title: '' }} />
+          <Stack.Screen name="terms" options={{ title: '' }} />
+          <Stack.Screen name="how-we-list" options={{ title: '' }} />
+          <Stack.Screen name="why-simplytk" options={{ title: '' }} />
+          <Stack.Screen name="contact" options={{ title: '' }} />
+          <Stack.Screen name="societies" options={{ title: '' }} />
+          <Stack.Screen name="submit-opening" options={{ title: '' }} />
+          <Stack.Screen name="leave-a-review" options={{ title: '' }} />
+          <Stack.Screen name="explore" options={{ title: '' }} />
+          <Stack.Screen name="company/[slug]" options={{ title: '' }} />
+          <Stack.Screen name="research-internships" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>

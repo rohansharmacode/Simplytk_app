@@ -105,6 +105,17 @@ Among them: `/community` (the Community tab), `/community/<postId>` (the post; a
 `/clans` and `/clans?join=<code>` (Clans, with the invite looked up), `/dashboard/friends`
 (Friends), `/u/<username>` (the public profile), and `/dashboard/settings` and
 `/delete-account` (Account settings).
+Guides and info pages open natively too (`NATIVE_PAGES` and `trackerPageHref`):
+`/guides` and `/guides/<slug>`, `/resources`, `/spring-week-playbook/free`, `/privacy`,
+`/terms`, `/how-we-list`, `/why-simplytk`, `/contact`, `/societies`, `/submit-opening`,
+`/leave-a-review`, `/explore`, `/companies/<slug>` (and `/internship-tracker/firm/<slug>`),
+and the tracker landing pages, which open the Tracker tab with their filter
+(`/internship-tracker/us` sets the region, `/internship-tracker/sector/law` the sector,
+`/internship-tracker/spring-weeks` the type). The app's copies of the guides, the legal pages
+and the free playbook are word for word from the site's source; when those change, copy the
+change into `src/lib/guides/` and `src/lib/pages/`. Submitting an opening, leaving a review and
+the resource downloads still open the site's form, because they run on server functions the app
+has no `/api/app/` route for.
 
 ## 4. App Store review
 

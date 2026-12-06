@@ -79,6 +79,8 @@ export type Filters = {
   /** Firm name search; empty for every firm. */
   firm: string;
   deadline: DeadlineFilter;
+  /** A `companies.sector` value from a sector link (simplytk.com/internship-tracker/sector/law). */
+  sector?: string;
 };
 
 export const DEFAULT_FILTERS: Filters = { region: 'uk', types: [], firm: '', deadline: 'any' };
@@ -88,7 +90,8 @@ export function activeFilterCount(filters: Filters): number {
     (filters.region === DEFAULT_FILTERS.region ? 0 : 1) +
     filters.types.length +
     (filters.firm.trim() ? 1 : 0) +
-    (filters.deadline === 'any' ? 0 : 1)
+    (filters.deadline === 'any' ? 0 : 1) +
+    (filters.sector ? 1 : 0)
   );
 }
 

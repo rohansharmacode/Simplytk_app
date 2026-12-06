@@ -4,10 +4,34 @@ const page = (path: string) => `/page?path=${encodeURIComponent(path)}`;
 const ID = '0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b';
 
 describe('hrefForSitePath', () => {
+  it('opens guides, legal and info pages, firm pages and tracker landing pages natively', () => {
+    expect(hrefForSitePath('/guides')).toBe('/guides');
+    expect(hrefForSitePath('/guides/when-do-spring-weeks-open')).toBe('/guides/when-do-spring-weeks-open');
+    expect(hrefForSitePath('/guides/not-a-guide')).toBe(page('/guides/not-a-guide'));
+    expect(hrefForSitePath('/spring-week-playbook/free')).toBe('/playbook-free');
+    // The paid playbook stays on the web.
+    expect(hrefForSitePath('/spring-week-playbook')).toBe(page('/spring-week-playbook'));
+    for (const path of ['/resources', '/privacy', '/terms', '/how-we-list', '/why-simplytk', '/contact', '/societies', '/submit-opening', '/leave-a-review', '/explore', '/research-internships']) {
+      expect(hrefForSitePath(path)).toBe(path);
+    }
+    expect(hrefForSitePath('/why-simplytk/lucidtrack')).toBe(page('/why-simplytk/lucidtrack'));
+    expect(hrefForSitePath('/companies/goldman-sachs')).toBe('/company/goldman-sachs');
+    expect(hrefForSitePath('/internship-tracker/firm/goldman-sachs')).toBe('/company/goldman-sachs');
+    expect(hrefForSitePath('/internship-tracker/us')).toBe('/tracker?region=us');
+    expect(hrefForSitePath('/internship-tracker/sector/law')).toBe('/tracker?sector=law');
+    expect(hrefForIncomingUrl('https://simplytk.com/internship-tracker/sector/tech')).toBe('/tracker?sector=tech');
+    expect(hrefForIncomingUrl('simplytk://privacy')).toBe('/privacy');
+    expect(hrefForIncomingUrl('/company/goldman-sachs')).toBe('/company/goldman-sachs');
+    expect(hrefForIncomingUrl('/guides/when-do-spring-weeks-open')).toBe('/guides/when-do-spring-weeks-open');
+    // Still the web for pages that need the site's server.
+    expect(hrefForSitePath('/internship-reviews')).toBe(page('/internship-reviews'));
+    expect(hrefForSitePath('/careers')).toBe(page('/careers'));
+  });
+
   it('opens sections the app has natively on their native screen', () => {
     expect(hrefForSitePath('/dashboard')).toBe('/');
     expect(hrefForSitePath('/internship-tracker')).toBe('/tracker');
-    expect(hrefForSitePath('/internship-tracker/spring-weeks')).toBe('/tracker');
+    expect(hrefForSitePath('/internship-tracker/spring-weeks')).toBe('/tracker?type=spring_week');
     expect(hrefForSitePath('/internship-tracker?sector=law')).toBe('/tracker');
     expect(hrefForSitePath('/daily')).toBe('/daily');
     expect(hrefForSitePath('/oa-leaderboard')).toBe('/ranks');
@@ -57,9 +81,9 @@ describe('hrefForSitePath', () => {
   });
 
   it('opens everything else as a page', () => {
-    expect(hrefForSitePath('/resources')).toBe(page('/resources'));
+    expect(hrefForSitePath('/efds-playbook')).toBe(page('/efds-playbook'));
     expect(hrefForSitePath('spring-week-playbook')).toBe(page('/spring-week-playbook'));
-    expect(hrefForSitePath('/companies/optiver')).toBe(page('/companies/optiver'));
+    expect(hrefForSitePath('/companies/optiver/spring-week/2027')).toBe(page('/companies/optiver/spring-week/2027'));
     expect(hrefForSitePath('/dailyish')).toBe(page('/dailyish'));
   });
 
@@ -78,17 +102,17 @@ describe('hrefForSitePath', () => {
 describe('hrefForIncomingUrl', () => {
   it('maps universal links', () => {
     expect(hrefForIncomingUrl('https://simplytk.com/mental-maths')).toBe('/play/mental-maths');
-    expect(hrefForIncomingUrl('https://simplytk.com/internship-tracker/spring-weeks')).toBe('/tracker');
+    expect(hrefForIncomingUrl('https://simplytk.com/internship-tracker/spring-weeks')).toBe('/tracker?type=spring_week');
     expect(hrefForIncomingUrl(`https://simplytk.com/openings/jane-street-trader-${ID}`)).toBe(`/opening/${ID}`);
-    expect(hrefForIncomingUrl('https://simplytk.com/resources?utm_source=email#top')).toBe(
-      page('/resources?utm_source=email#top'),
+    expect(hrefForIncomingUrl('https://simplytk.com/efds-playbook?utm_source=email#top')).toBe(
+      page('/efds-playbook?utm_source=email#top'),
     );
     expect(hrefForIncomingUrl('https://simplytk.com/')).toBe('/');
     expect(hrefForIncomingUrl('https://simplytk.com')).toBe('/');
   });
 
   it('maps custom-scheme links', () => {
-    expect(hrefForIncomingUrl('simplytk://resources')).toBe(page('/resources'));
+    expect(hrefForIncomingUrl('simplytk://resources')).toBe('/resources');
     expect(hrefForIncomingUrl('simplytk://fast-fractions')).toBe('/play/fast-fractions');
     expect(hrefForIncomingUrl('simplytk://more')).toBe('/more');
     expect(hrefForIncomingUrl('simplytk://daily')).toBe('/daily');
@@ -109,8 +133,8 @@ describe('hrefForIncomingUrl', () => {
   });
 
   it('maps bare site paths', () => {
-    expect(hrefForIncomingUrl('/companies/optiver')).toBe(page('/companies/optiver'));
-    expect(hrefForIncomingUrl('/resources')).toBe(page('/resources'));
+    expect(hrefForIncomingUrl('/companies/optiver')).toBe('/company/optiver');
+    expect(hrefForIncomingUrl('/resources')).toBe('/resources');
     expect(hrefForIncomingUrl('/live')).toBe('/live');
     expect(hrefForIncomingUrl('/duels/ab12cd34')).toBe('/duels/ab12cd34');
     expect(hrefForIncomingUrl('/course/accounting-linkage')).toBe('/course/accounting-linkage');

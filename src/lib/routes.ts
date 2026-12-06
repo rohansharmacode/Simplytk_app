@@ -1,6 +1,8 @@
 import { nativeDrillForPath } from './drills/catalogue';
 import { sitePathFromUrl } from './site';
+import { guideBySlug } from './guides/data';
 import { isOpeningId, openingIdFromSlug } from './tracker/openings';
+import { trackerPageHref } from './tracker/seo-pages';
 
 /**
  * The app's tabs are native: Home, Tracker, Community, Progress and More. A simplytk.com
@@ -99,8 +101,43 @@ function isAppRoute(pathname: string) {
   if (post) return POST_ID.test(post[1]);
   const profile = /^\/profile\/([^/]+)$/.exec(pathname);
   if (profile) return USERNAME.test(profile[1]);
+  if (isNativePageRoute(pathname)) return true;
   return APP_ROUTES.includes(pathname);
 }
+
+// ---- Guides, legal and info pages, firm pages and tracker landing pages (native) ----------
+/** Site pages with a native screen of the same path. Exact match only. */
+const NATIVE_PAGES: Record<string, string> = {
+  '/guides': '/guides',
+  '/resources': '/resources',
+  '/spring-week-playbook/free': '/playbook-free',
+  '/privacy': '/privacy',
+  '/terms': '/terms',
+  '/how-we-list': '/how-we-list',
+  '/why-simplytk': '/why-simplytk',
+  '/contact': '/contact',
+  '/societies': '/societies',
+  '/submit-opening': '/submit-opening',
+  '/leave-a-review': '/leave-a-review',
+  '/explore': '/explore',
+  '/research-internships': '/research-internships',
+};
+
+/** The native screen for a guide, info page, firm page or tracker landing page, if any. */
+function nativePageHref(pathname: string): string | null {
+  if (NATIVE_PAGES[pathname]) return NATIVE_PAGES[pathname];
+  const guide = /^\/guides\/([^/]+)$/.exec(pathname);
+  if (guide) return guideBySlug(guide[1]) ? `/guides/${guide[1]}` : null;
+  return trackerPageHref(pathname);
+}
+
+function isNativePageRoute(pathname: string): boolean {
+  if (Object.values(NATIVE_PAGES).includes(pathname)) return true;
+  const guide = /^\/guides\/([^/]+)$/.exec(pathname);
+  if (guide) return !!guideBySlug(guide[1]);
+  return /^\/company\/[a-z0-9][a-z0-9-]{0,80}$/.test(pathname);
+}
+// ---------------------------------------------------------------------------------------------
 
 const SCHEME = 'simplytk:';
 
@@ -109,6 +146,8 @@ function pathnameOf(path: string) {
 }
 
 function nativeHrefFor(pathname: string): string | null {
+  const nativePage = nativePageHref(pathname);
+  if (nativePage) return nativePage;
   const opening = /^\/openings\/([^/]+)$/.exec(pathname);
   if (opening) {
     const id = openingIdFromSlug(opening[1]);
