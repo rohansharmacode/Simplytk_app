@@ -1,6 +1,17 @@
 import { KINGDOMS } from '../dashboard/kingdoms';
 import { questSky } from '../dashboard/kingdom-worlds';
-import { arcPath, ISLAND_FRAMES, islandAt, islandLabel, islandStatus, questHeadline } from '../dashboard/quest-islands';
+import {
+  arcPath,
+  ISLAND_FRAMES,
+  islandAt,
+  islandLabel,
+  islandStatus,
+  questHeadline,
+  SPIN_FRAMES,
+  SPIN_STEP,
+  spinFrame,
+  wrapFrame,
+} from '../dashboard/quest-islands';
 
 describe('quest islands', () => {
   it('says how far the next university is, as the site does', () => {
@@ -62,5 +73,27 @@ describe('quest islands', () => {
     expect(day.stars).toBe(false);
     expect(day.glows.some((glow) => glow.colour === '#5f93d8')).toBe(true);
     expect(questSky('#5f93d8', 'dark').stars).toBe(true);
+  });
+
+  it('wraps a spin picture round both ways', () => {
+    expect(SPIN_FRAMES).toBe(24);
+    expect(wrapFrame(0)).toBe(0);
+    expect(wrapFrame(23)).toBe(23);
+    expect(wrapFrame(24)).toBe(0);
+    expect(wrapFrame(-1)).toBe(23);
+    expect(wrapFrame(-25)).toBe(23);
+    expect(wrapFrame(49)).toBe(1);
+    expect(wrapFrame(Number.NaN)).toBe(0);
+  });
+
+  it('turns the island a picture for every step the finger moves', () => {
+    expect(spinFrame(0, 0)).toBe(0);
+    expect(spinFrame(0, SPIN_STEP - 1)).toBe(0);
+    expect(spinFrame(0, SPIN_STEP)).toBe(1);
+    expect(spinFrame(0, -SPIN_STEP)).toBe(23);
+    expect(spinFrame(0, -(SPIN_STEP - 1))).toBe(0);
+    expect(spinFrame(22, SPIN_STEP * 3)).toBe(1);
+    expect(spinFrame(5, SPIN_STEP * SPIN_FRAMES)).toBe(5);
+    expect(spinFrame(5, Number.POSITIVE_INFINITY)).toBe(5);
   });
 });

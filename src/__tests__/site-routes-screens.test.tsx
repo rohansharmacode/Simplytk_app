@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import Storage from 'expo-sqlite/kv-store';
 import type { ReactElement } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import DiaryScreen from '@/app/diary';
@@ -15,6 +16,11 @@ import { openWebPage } from '@/lib/web-pages';
 
 /** The screens on the site's preview routes: habits, the diary, submitting, the OA board, the road. */
 
+// Gesture Handler binds its gestures to the UI runtime, which the test environment does not have.
+jest.mock('react-native-worklets', () => ({
+  ...jest.requireActual('react-native-worklets'),
+  getUIRuntimeHolder: () => ({}),
+}));
 jest.mock('expo-router', () => ({
   useFocusEffect: jest.fn(),
   useLocalSearchParams: jest.fn(() => ({})),
@@ -87,7 +93,7 @@ function phoneLog(log: object) {
 async function show(element: ReactElement) {
   await render(
     <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
-      {element}
+      <GestureHandlerRootView>{element}</GestureHandlerRootView>
     </SafeAreaProvider>,
   );
   await settle();

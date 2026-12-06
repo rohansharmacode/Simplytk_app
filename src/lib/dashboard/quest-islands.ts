@@ -68,6 +68,30 @@ export function islandAt(offset: number, step: number): number {
   return Math.min(KINGDOMS.length - 1, Math.max(0, Math.round(offset / step)));
 }
 
+/** How many pictures each reached island has around its turn (assets/images/quest/spin). */
+export const SPIN_FRAMES = 24;
+/** How far a finger moves, in points, to turn the island on by one picture. */
+export const SPIN_STEP = 12;
+
+/** A picture's number brought round into 0 to SPIN_FRAMES - 1, either way. */
+export function wrapFrame(frame: number): number {
+  'worklet';
+  if (!Number.isFinite(frame)) return 0;
+  const whole = Math.round(frame);
+  return ((whole % SPIN_FRAMES) + SPIN_FRAMES) % SPIN_FRAMES;
+}
+
+/**
+ * The picture an island shows while a finger turns it: the one it showed when the drag
+ * began, moved on a picture for every SPIN_STEP points across (right turns it the way the
+ * site's drag does), wrapping round past the last.
+ */
+export function spinFrame(start: number, translationX: number): number {
+  'worklet';
+  if (!Number.isFinite(translationX)) return wrapFrame(start);
+  return wrapFrame(wrapFrame(start) + Math.trunc(translationX / SPIN_STEP));
+}
+
 /**
  * The dotted arc from island `index` to the next, as an SVG path in the row's own space:
  * islands `step` apart with their centres at `step / 2 + index * step` across, each picture

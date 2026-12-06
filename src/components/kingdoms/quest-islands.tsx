@@ -1,6 +1,7 @@
-import { Image } from 'expo-image';
+import { Image, type ImageRef } from 'expo-image';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type ScrollViewInstance, type NativeSyntheticEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type NativeScrollEvent, type ScrollViewInstance, type NativeSyntheticEvent } from 'react-native';
+import { GestureDetector, ScrollView, usePanGesture, type NativeGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -10,8 +11,10 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { SPIN } from '@/components/kingdoms/island-spin-frames';
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { Radius, Spacing, Tabular, Type } from '@/constants/theme';
@@ -19,7 +22,7 @@ import { usePalette, useScheme } from '@/hooks/use-palette';
 import { hapticSelect } from '@/lib/haptics';
 import { mixHex, questSky, STARS } from '@/lib/dashboard/kingdom-worlds';
 import { KINGDOMS, kingdomIndexFor, type KingdomId } from '@/lib/dashboard/kingdoms';
-import { arcPath, ISLAND_FRAMES, islandAt, islandLabel, islandStatus } from '@/lib/dashboard/quest-islands';
+import { arcPath, ISLAND_FRAMES, islandAt, islandLabel, islandStatus, spinFrame } from '@/lib/dashboard/quest-islands';
 
 /**
  * The quest as islands, after simplytk.com's QuestIslands in its quest sky: one floating
@@ -27,7 +30,8 @@ import { arcPath, ISLAND_FRAMES, islandAt, islandLabel, islandStatus } from '@/l
  * over it and the next peeking in at the edge, dotted arcs joining them, the name and
  * points of the island in view under it and the site's row of dots under that. The islands
  * are pictures rendered from the site's own three.js scene, in colour once reached and in
- * stone while ahead.
+ * stone while ahead. A sideways drag that starts on the island in view turns it, through
+ * pictures rendered 15 degrees apart; one that starts beside it moves along the row.
  */
 
 const LIT: Record<KingdomId, number> = {
@@ -82,6 +86,7 @@ export function QuestIslands({ points }: { points: number }) {
   const [width, setWidth] = useState(0);
   const [shown, setShown] = useState(here);
   const scroller = useRef<ScrollViewInstance>(null);
+  const [rowGesture, setRowGesture] = useState<NativeGesture | null>(null);
   const step = Math.round(width * STEP_SHARE);
   const pad = (width - step) / 2;
 
@@ -110,6 +115,7 @@ export function QuestIslands({ points }: { points: number }) {
 
   const kingdom = KINGDOMS[shown];
   const reached = shown <= here;
+  const turn = useSpin(reached ? kingdom.id : null, rowGesture);
 
   return (
     <View testID="quest-islands" style={styles.box} onLayout={(event) => setWidth(Math.round(event.nativeEvent.layout.width))}>
@@ -117,6 +123,7 @@ export function QuestIslands({ points }: { points: number }) {
       {step > 0 ? (
         <ScrollView
           ref={scroller}
+          onGestureUpdate_CAN_CAUSE_INFINITE_RERENDER={setRowGesture}
           horizontal
           showsHorizontalScrollIndicator={false}
           snapToInterval={step}
@@ -135,7 +142,19 @@ export function QuestIslands({ points }: { points: number }) {
               accessibilityRole="button"
               accessibilityLabel={islandLabel(item, points)}
               style={{ width: step, height: STAGE }}>
-              <Island id={item.id} locked={index > here} current={index === here} step={step} still={reduceMotion} />
+              <Island
+                id={item.id}
+                locked={index > here}
+                current={index === here}
+                step={step}
+                still={reduceMotion}
+                turned={index === shown ? turn.source : undefined}
+              />
+              {index === shown && reached ? (
+                <GestureDetector gesture={turn.pan}>
+                  <View style={[styles.picture, { left: (step - PICTURE) / 2 }]} />
+                </GestureDetector>
+              ) : null}
             </Pressable>
           ))}
         </ScrollView>
@@ -176,8 +195,84 @@ export function QuestIslands({ points }: { points: number }) {
   );
 }
 
+/**
+ * Turning the island in view: a sideways drag on it moves on a picture every few points and
+ * wraps round. The row's own scroll waits for this drag to fail, so a swipe that starts on
+ * the island turns it, and one beside it pages. The island's pictures are decoded up front
+ * so the turn never shows a blank frame; until they are, the bundled files stand in.
+ */
+function useSpin(id: KingdomId | null, row: NativeGesture | null) {
+  const [turned, setTurned] = useState<{ id: KingdomId | null; frame: number }>({ id, frame: 0 });
+  const [decoded, setDecoded] = useState<{ id: KingdomId; refs: ImageRef[] } | null>(null);
+  const frame = turned.id === id ? turned.frame : 0;
+  const at = useSharedValue(0);
+  const start = useSharedValue(0);
+  useEffect(() => {
+    at.set(frame);
+  }, [at, frame]);
+
+  useEffect(() => {
+    if (!id) return;
+    let live = true;
+    let refs: ImageRef[] = [];
+    Promise.all(SPIN[id].map((asset) => Image.loadAsync(asset)))
+      .then((loaded) => {
+        refs = loaded.filter(Boolean);
+        if (refs.length !== loaded.length) return;
+        if (live) setDecoded({ id, refs });
+        else refs.forEach((ref) => ref.release());
+      })
+      .catch(() => {
+        // The bundled files still turn the island, a little less smoothly.
+      });
+    return () => {
+      live = false;
+      refs.forEach((ref) => ref.release());
+    };
+  }, [id]);
+
+  const show = (next: number) => setTurned({ id, frame: next });
+  const pan = usePanGesture({
+    enabled: id !== null,
+    activeOffsetX: [-8, 8],
+    failOffsetY: [-12, 12],
+    block: row ?? undefined,
+    onActivate: () => {
+      'worklet';
+      start.set(at.get());
+    },
+    onUpdate: (event) => {
+      'worklet';
+      const next = spinFrame(start.get(), event.translationX);
+      if (next !== at.get()) {
+        at.set(next);
+        scheduleOnRN(show, next);
+      }
+    },
+  });
+
+  // At rest the island shows its full-size picture; turned, the frame it has reached.
+  const source = !id || frame === 0 ? undefined : ((decoded?.id === id ? decoded.refs[frame] : undefined) ?? SPIN[id][frame]);
+  return { pan, source };
+}
+
 /** One island's picture, the current one bobbing gently with its diamond above it. */
-function Island({ id, locked, current, step, still }: { id: KingdomId; locked: boolean; current: boolean; step: number; still: boolean }) {
+function Island({
+  id,
+  locked,
+  current,
+  step,
+  still,
+  turned,
+}: {
+  id: KingdomId;
+  locked: boolean;
+  current: boolean;
+  step: number;
+  still: boolean;
+  /** The picture the island has been turned to, if it has been. */
+  turned?: ImageRef | number;
+}) {
   const frame = ISLAND_FRAMES[id];
   const bob = useSharedValue(0);
   const beaconBob = useSharedValue(0);
@@ -199,7 +294,7 @@ function Island({ id, locked, current, step, still }: { id: KingdomId; locked: b
   }, [current, still, bob, beaconBob]);
   const floating = useAnimatedStyle(() => ({ transform: [{ translateY: -3 + bob.value * 6 }] }));
   const hovering = useAnimatedStyle(() => ({ transform: [{ translateY: -3.5 + beaconBob.value * 7 }] }));
-  const source = locked ? (LOCKED[id] ?? LIT[id]) : LIT[id];
+  const source = turned ?? (locked ? (LOCKED[id] ?? LIT[id]) : LIT[id]);
   const beacon = frame.beaconSize * PICTURE;
   return (
     <Animated.View
