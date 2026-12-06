@@ -89,6 +89,14 @@
       "expo-apple-authentication",
       "expo-asset",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "simplytk uses your photos to set your profile picture.",
+          "cameraPermission": "simplytk uses your camera to record your answers in mock interviews.",
+          "microphonePermission": "simplytk uses your microphone to record your answers in mock interviews."
+        }
+      ],
+      [
         "expo-widgets",
         {
           "groupIdentifier": "group.com.simplytk.app",
