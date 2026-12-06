@@ -35,7 +35,6 @@ the source of truth. This one records what the app relies on. The calls are in
 | `getLeague` | `GET /api/app/league` | `{ weekStart, endsAt, tier, cohort, members, you, lastWeek }` |
 | `savePushToken` | `POST /api/app/push-token` `{ token, platform }` | `{ ok, provider }` |
 | `deletePushToken` | `DELETE /api/app/push-token` `{ token }` | `{ ok }` |
-| `getLaunchPass`, `claimLaunchPass` | `GET` and `POST /api/app/launch-pass` | `{ eligible, claimed, remaining, expiresAt }` |
 | `getOaPrep` | `GET /api/app/oa-prep` (no token needed) | `{ since, firms, providers, assessments, plan, faqs }` |
 | `getDuels` | `GET /api/app/duels` | `{ games, duels }` |
 | `createDuel` | `POST /api/app/duels` `{ game }` | `{ code }` |
@@ -213,12 +212,10 @@ Notes:
 - **Account deletion.** Account settings deletes the account after the student types
   DELETE, then signs out. A 409 (a plan bought on the site could not be cancelled) keeps
   the account and its message is shown. Nothing about plans is shown otherwise.
-- **Launch week.** The first 100 accounts to claim from the app get a free week of the pass
-  (simplytk+). Home posts `/api/app/launch-pass` once per account each run after sign-in (a
-  repeat never takes a second seat) and, while the week runs, shows a card with the day it
-  ends (`src/lib/launch-pass/`). The card has no price, no plan and no link, on iOS or
-  Android; when the week ends it goes. With no seat left the site answers `claimed: false`
-  and Home shows nothing.
+- **Pass (simplytk+).** The app sells nothing and has no code entry, on iOS or Android
+  (App Store 3.1.1). The pass is bought, or a launch trial code redeemed, on simplytk.com; the
+  site's routes then give that account its pass features (for example the AI tools' allowance).
+  The app does not call `/api/app/launch-pass`.
 - **Push token.** The app registers its Expo push token after every sign-in and on the
   first star, and deletes it on sign-out. Registering it retires the old Capacitor shell's
   APNs rows for that student.

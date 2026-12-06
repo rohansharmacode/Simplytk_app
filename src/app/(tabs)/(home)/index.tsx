@@ -6,7 +6,6 @@ import { AccountButton } from '@/components/avatar';
 import { GestureScrollView } from '@/components/gesture-scroll-view';
 import { EditGrid } from '@/components/home-widgets/edit-grid';
 import { HomeWidget, type HomeData } from '@/components/home-widgets/widgets';
-import { LaunchPassCard } from '@/components/launch-pass-card';
 import { Button, Empty, GlassButton, Screen, Title, useLargeText } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { refreshDaily, useDaily } from '@/lib/daily/store';
@@ -21,7 +20,6 @@ import {
   type WidgetSize,
 } from '@/lib/home-widgets/layout';
 import { editLayout, finishEditing, startEditing, useHomeLayout } from '@/lib/home-widgets/store';
-import { ensureLaunchPass, useLaunchPass } from '@/lib/launch-pass/store';
 import { markOnboardingOffered, shouldOfferOnboarding } from '@/lib/onboarding/store';
 import { refreshProfileSometimes, useProfile } from '@/lib/profile-store';
 import { useSession } from '@/lib/session';
@@ -104,13 +102,6 @@ export default function HomeScreen() {
   // A new account on this phone answers a few questions first, once, and gets a Home built
   // from them (src/app/welcome.tsx). Skipping keeps this one.
   const userId = session?.user.id ?? null;
-  const launchPass = useLaunchPass(userId);
-  // The launch week: the first 100 accounts on the app get one, claimed here once signed in.
-  useFocusEffect(
-    useCallback(() => {
-      void ensureLaunchPass(userId);
-    }, [userId]),
-  );
   useFocusEffect(
     useCallback(() => {
       if (!shouldOfferOnboarding(userId)) return;
@@ -189,7 +180,6 @@ export default function HomeScreen() {
         }
       />
 
-      <LaunchPassCard pass={launchPass} now={now} />
 
       {items.length === 0 ? (
         <Empty
