@@ -27,6 +27,10 @@ const ON_THE_SCALE = [
   'src/app/home-widgets.tsx',
   'src/components/home-widgets/widgets.tsx',
   'src/components/home-widgets/edit-grid.tsx',
+  'src/components/uni-badge.tsx',
+  'src/components/avatar.tsx',
+  'src/app/account.tsx',
+  'src/app/oa-leaderboard.tsx',
 ];
 
 describe('type scale', () => {

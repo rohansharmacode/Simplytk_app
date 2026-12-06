@@ -2,6 +2,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { AccountButton } from '@/components/avatar';
 import { GestureScrollView } from '@/components/gesture-scroll-view';
 import { EditGrid } from '@/components/home-widgets/edit-grid';
 import { HomeWidget, type HomeData } from '@/components/home-widgets/widgets';
@@ -20,6 +21,7 @@ import {
 } from '@/lib/home-widgets/layout';
 import { editLayout, finishEditing, startEditing, useHomeLayout } from '@/lib/home-widgets/store';
 import { markOnboardingOffered, shouldOfferOnboarding } from '@/lib/onboarding/store';
+import { refreshProfileSometimes, useProfile } from '@/lib/profile-store';
 import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
 import { loadStars, useStars } from '@/lib/stars';
@@ -73,6 +75,7 @@ function confirmReset() {
  */
 export default function HomeScreen() {
   const session = useSession();
+  const profile = useProfile();
   const stars = useStars();
   const daily = useDaily();
   const { saved, draft } = useHomeLayout();
@@ -88,6 +91,8 @@ export default function HomeScreen() {
     useCallback(() => {
       hideSplash();
       void refreshDaily();
+      // A picture or name changed on the website shows here too.
+      refreshProfileSometimes();
     }, []),
   );
 
@@ -111,7 +116,7 @@ export default function HomeScreen() {
 
   const now = new Date();
   const upcoming = useMemo(() => upcomingStarred(stars.list ?? [], new Date()), [stars.list]);
-  const name = (session?.user.user_metadata?.full_name as string | undefined)?.split(' ')[0];
+  const name = profile.displayName?.split(' ')[0];
 
   if (draft) {
     const editItems = visibleItems(draft, Platform.OS);
@@ -165,11 +170,7 @@ export default function HomeScreen() {
               onPress={() => router.navigate(`/tracker?search=${Date.now()}`)}
             />
             <GlassButton icon={{ ios: 'slider.horizontal.3', android: 'tune' }} label="Edit Home" onPress={startEditing} />
-            <GlassButton
-              icon={{ ios: 'person.crop.circle', android: 'account_circle' }}
-              label="Account"
-              onPress={() => router.push('/account')}
-            />
+            <AccountButton onPress={() => router.push('/account')} />
           </>
         }
       />

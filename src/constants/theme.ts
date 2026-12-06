@@ -131,6 +131,25 @@ export const GoogleButtonColors = {
 } as const;
 
 /**
+ * The colours a profile picture can be, as the website's AVATAR_COLORS
+ * (src/components/profile-avatar.tsx): fixed two-stop gradients, the same in both schemes,
+ * with the initial or emoji in white on top.
+ */
+export const AvatarGradients = {
+  blue: ['#3b82f6', '#4f46e5'],
+  violet: ['#8b5cf6', '#c026d3'],
+  rose: ['#f43f5e', '#db2777'],
+  amber: ['#fbbf24', '#f97316'],
+  emerald: ['#34d399', '#0d9488'],
+  sky: ['#38bdf8', '#0891b2'],
+  slate: ['#64748b', '#334155'],
+  lime: ['#a3e635', '#16a34a'],
+} as const;
+
+/** White on an avatar's gradient, as the site draws it. */
+export const AvatarInk = '#FFFFFF';
+
+/**
  * The weekly league's tier colours, as the website's TierBadge (src/components/league-card.tsx):
  * Tailwind's amber-800, slate-600, the site's gold-deep, sky-700 and violet-700 in light mode,
  * their 300 tints (and the dark gold-deep) in dark mode. For crests and the tier ladder; a

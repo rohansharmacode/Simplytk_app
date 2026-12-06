@@ -279,6 +279,11 @@ export function Title({
 /** Tells a GlassButton it sits in the navigation bar, which draws its own glass on iOS 26. */
 const InHeaderContext = createContext(false);
 
+/** True inside a `Title`'s actions when they sit in the navigation bar. */
+export function useInHeader(): boolean {
+  return useContext(InHeaderContext);
+}
+
 /**
  * A round toolbar button. On iOS 26 it is real Liquid Glass; elsewhere a frosted circle
  * with a soft shadow.
