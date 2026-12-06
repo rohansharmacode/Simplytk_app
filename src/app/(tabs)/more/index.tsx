@@ -35,7 +35,7 @@ const SECTIONS: Section[] = [
       { label: 'Live feed', href: '/live', icon: { ios: 'dot.radiowaves.left.and.right', android: 'sensors' } },
       { label: 'Startup opportunities', href: '/opportunities', icon: { ios: 'lightbulb', android: 'lightbulb' } },
       { label: 'Pre-uni tracker', href: '/tracker?stage=preuni', icon: { ios: 'graduationcap', android: 'school' } },
-      { label: 'Submit an opening', path: '/submit-opening', icon: { ios: 'plus.circle', android: 'add_circle' } },
+      { label: 'Submit an opening', href: '/submit-opening', icon: { ios: 'plus.circle', android: 'add_circle' } },
     ],
   },
   {
@@ -80,11 +80,11 @@ const SECTIONS: Section[] = [
       { label: '1:1 mentoring', path: '/', icon: { ios: 'person.2', android: 'group' } },
       {
         label: 'Spring Week Playbook',
-        path: '/spring-week-playbook',
-        sells: true,
+        href: '/playbook-free',
         icon: { ios: 'book.closed', android: 'auto_stories' },
       },
-      { label: 'Resources', path: '/resources', icon: { ios: 'tray.and.arrow.down', android: 'download' } },
+      { label: 'Guides', href: '/guides', icon: { ios: 'book', android: 'menu_book' } },
+      { label: 'Resources', href: '/resources', icon: { ios: 'tray.and.arrow.down', android: 'download' } },
       { label: 'Pricing', path: '/pricing', sells: true, icon: { ios: 'tag', android: 'sell' } },
     ],
   },
@@ -98,6 +98,8 @@ const SECTIONS: Section[] = [
         href: '/account',
         icon: { ios: 'person.crop.circle', android: 'account_circle' },
       },
+      { label: 'Explore everything', href: '/explore', icon: { ios: 'square.grid.2x2', android: 'apps' } },
+      { label: 'Contact us', href: '/contact', icon: { ios: 'envelope', android: 'mail' } },
       {
         label: 'Share simplytk',
         onPress: () => void shareLink({ title: 'simplytk', url: SITE_ORIGIN }),
@@ -108,9 +110,9 @@ const SECTIONS: Section[] = [
         onPress: () => void openOutside(SITE_ORIGIN, 'browser'),
         icon: { ios: 'safari', android: 'open_in_browser' },
       },
-      { label: 'Leave a review', path: '/leave-a-review', icon: { ios: 'star', android: 'star' } },
-      { label: 'Privacy', path: '/privacy', icon: { ios: 'hand.raised', android: 'privacy_tip' } },
-      { label: 'Terms', path: '/terms', icon: { ios: 'doc.plaintext', android: 'gavel' } },
+      { label: 'Leave a review', href: '/leave-a-review', icon: { ios: 'star', android: 'star' } },
+      { label: 'Privacy', href: '/privacy', icon: { ios: 'hand.raised', android: 'privacy_tip' } },
+      { label: 'Terms', href: '/terms', icon: { ios: 'doc.plaintext', android: 'gavel' } },
       {
         label: 'Sign out',
         onPress: () =>

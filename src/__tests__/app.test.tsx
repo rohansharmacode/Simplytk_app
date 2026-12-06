@@ -1469,10 +1469,9 @@ describe('Progress tab', () => {
 describe('More tab', () => {
   it('opens menu entries as pages', async () => {
     const { app } = await launch('/more');
-    await press('Resources');
+    await press('1:1 mentoring');
     expect(app.getPathname()).toBe('/page');
-    expect(app.getSearchParams()).toMatchObject({ path: '/resources', title: 'Resources' });
-    expect(uris()).toContain('https://simplytk.com/resources');
+    expect(app.getSearchParams()).toMatchObject({ path: '/', title: '1:1 mentoring' });
   });
 
   it('opens account settings natively, where accounts can be deleted', async () => {
@@ -1857,10 +1856,10 @@ describe('notifications', () => {
   it('opens the linked page when a notification launched the app', async () => {
     jest
       .mocked(Notifications.getLastNotificationResponse)
-      .mockReturnValueOnce(tap({ url: 'https://simplytk.com/resources' }) as never);
+      .mockReturnValueOnce(tap({ url: 'https://simplytk.com/efds-playbook' }) as never);
     const { app } = await launch();
     expect(app.getPathname()).toBe('/page');
-    expect(uris()).toContain('https://simplytk.com/resources');
+    expect(uris()).toContain('https://simplytk.com/efds-playbook');
     expect(Notifications.clearLastNotificationResponse).toHaveBeenCalled();
   });
 

@@ -55,6 +55,10 @@ Inter (400 to 800) through `Text`. Numbers that change use `Tabular`. Timers onl
   chevron and a line on what it does, for links to tools), `Article` (heading and paragraphs
   for guides), `OfficialLink` (an outside source, opened in the browser sheet, with an
   arrow), and the ESAT and TMUA `OptionList` (lettered tiles; green and red only once marked).
+- Text pages (`src/components/doc-view.tsx`): `DocBody` draws a website page kept as data
+  (`src/lib/pages/doc.ts`): intro in secondary text, each section a `Card` with a `DocHeading`
+  (numbered on legal pages), `RichText` paragraphs with bold words and tint-coloured links.
+  Links to simplytk.com open the native screen when there is one (`openDocLink`).
 - Icons: SF Symbols on iOS, Material Symbols on Android.
 - Drills: `DrillShell` for a score against the clock, `LevelShell` (+ `LevelStatus`) for a
   game that runs until you miss, `TileGrid` for the memory games' squares (lit tiles blue

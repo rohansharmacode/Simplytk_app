@@ -44,6 +44,7 @@ export async function fetchOpenings(filters: Filters, page: number, now = new Da
   }
   const firm = firmSearchTerm(filters.firm);
   if (firm) query = query.ilike('companies.name', `%${firm}%`);
+  if (filters.sector) query = query.eq('companies.sector', filters.sector);
   // Deadlines are often a bare date (midnight), so anything due from the start of today shows;
   // yesterday's have closed.
   const since = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();

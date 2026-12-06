@@ -40,6 +40,7 @@ import {
   type Stage,
 } from '@/lib/tracker/openings';
 import { fetchOpenings, PAGE_SIZE, type Opening } from '@/lib/tracker/queries';
+import { filtersFromLink, hasTrackerLink, SECTOR_NAMES } from '@/lib/tracker/seo-pages';
 
 type View_ = 'all' | 'starred';
 
@@ -51,7 +52,14 @@ export default function TrackerScreen() {
   const insets = useSafeAreaInsets();
   const topInset = Platform.OS === 'android' ? insets.top : 0;
   const router = useRouter();
-  const params = useLocalSearchParams<{ stage?: string; search?: string }>();
+  const params = useLocalSearchParams<{
+    stage?: string;
+    search?: string;
+    region?: string;
+    type?: string;
+    sector?: string;
+    firm?: string;
+  }>();
   const searchInput = useRef<React.ComponentRef<typeof NativeTextInput>>(null);
   const [view, setView] = useState<View_>('all');
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
@@ -89,6 +97,20 @@ export default function TrackerScreen() {
       const next = params.stage;
       setView('all');
       setFilters((f) => (f.stage === next ? f : { ...DEFAULT_FILTERS, region: f.region, firm: f.firm, stage: next }));
+    }
+  }
+
+  // A link to one of the site's tracker pages (a market, a sector, spring weeks, a firm) sets
+  // that filter (src/lib/tracker/seo-pages.ts).
+  const link = { region: params.region, type: params.type, sector: params.sector, firm: params.firm };
+  const linkKey = [link.region, link.type, link.sector, link.firm].join('|');
+  const [linkedKey, setLinkedKey] = useState('|||');
+  if (linkKey !== linkedKey) {
+    setLinkedKey(linkKey);
+    if (hasTrackerLink(link)) {
+      setView('all');
+      setFirmInput(link.firm ?? '');
+      setFilters((f) => filtersFromLink(link, f));
     }
   }
 
@@ -246,6 +268,15 @@ export default function TrackerScreen() {
               />
             ))}
           </ChipRow>
+          {filters.sector ? (
+            <ChipRow>
+              <Chip
+                label={`${SECTOR_NAMES[filters.sector] ?? filters.sector} ✕`}
+                selected
+                onPress={() => setFilters((f) => ({ ...f, sector: undefined }))}
+              />
+            </ChipRow>
+          ) : null}
           <ChipRow>
             {DEADLINE_FILTERS.map((deadline) => (
               <Chip
