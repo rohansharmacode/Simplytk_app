@@ -14,6 +14,7 @@ import * as SiteApi from '@/lib/site-api';
 import { supabase } from '@/lib/supabase';
 import * as Applications from '@/lib/applications/queries';
 import * as Boards from '@/lib/openings/queries';
+import * as Deck from '@/lib/deck/queries';
 import * as Queries from '@/lib/tracker/queries';
 import { mountedWebViews, resetWebViews, type MockWebView } from '@/test/mock-webview';
 
@@ -87,6 +88,11 @@ jest.mock('@/lib/applications/queries', () => ({
   fetchSavedOpportunityUrls: jest.fn(),
   saveOpportunity: jest.fn(() => Promise.resolve()),
   unsaveOpportunity: jest.fn(() => Promise.resolve()),
+}));
+jest.mock('@/lib/deck/queries', () => ({
+  fetchDeck: jest.fn(),
+  recordDecision: jest.fn((jobId: string, decision: string) => Promise.resolve({ id: 'd-1', jobId, decision })),
+  undoDecision: jest.fn(() => Promise.resolve()),
 }));
 jest.mock('@/lib/openings/queries', () => ({
   fetchExpected: jest.fn(),
@@ -265,6 +271,7 @@ beforeEach(() => {
   jest.mocked(Queries.fetchOpenings).mockResolvedValue([OPENING] as never);
   jest.mocked(Queries.fetchOpening).mockResolvedValue(OPENING as never);
   jest.mocked(Queries.fetchStarred).mockResolvedValue([]);
+  jest.mocked(Deck.fetchDeck).mockResolvedValue([OPENING] as never);
   jest.mocked(Applications.fetchApplications).mockResolvedValue([APPLICATION] as never);
   jest.mocked(Applications.fetchApplicationForJob).mockResolvedValue(null);
   jest.mocked(Applications.fetchSavedOpportunityUrls).mockResolvedValue(new Set());
@@ -971,6 +978,33 @@ describe('deep links', () => {
     expect(app.getPathname()).toBe(`/opening/${ID}`);
     expect(screen.getByText('Apply on the firm’s site')).toBeTruthy();
     expect(Queries.fetchOpening).toHaveBeenCalledWith(ID);
+  });
+});
+
+describe('New openings deck', () => {
+  it('saves with the button: the tracker, the star and the log', async () => {
+    await launch('/deck');
+    expect(screen.getByText('1 of 1')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Save'));
+    });
+    await flush(400);
+    expect(Deck.recordDecision).toHaveBeenCalledWith(ID, 'saved', 0);
+    expect(Queries.star).toHaveBeenCalledWith(ID);
+    expect(screen.getByText('You’re up to date')).toBeTruthy();
+    await press('Undo');
+    expect(Deck.undoDecision).toHaveBeenCalled();
+    expect(Queries.unstar).toHaveBeenCalledWith(ID);
+  });
+
+  it('opens the apply link and saves', async () => {
+    await launch('/deck');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Apply'));
+    });
+    await flush(400);
+    expect(openOutside).toHaveBeenCalledWith(OPENING.apply_url, 'browser');
+    expect(Deck.recordDecision).toHaveBeenCalledWith(ID, 'saved', 0);
   });
 });
 

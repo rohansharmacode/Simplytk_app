@@ -54,7 +54,7 @@ The notification payload's `data`:
   `/oa-leaderboard` and `/league` the Leaderboards, `/dashboard` Home,
   `/dashboard/applications` My applications, `/pre-uni-tracker` the Tracker's pre-uni view,
   `/expected-openings` Opening soon, `/1v1` and `/1v1/<code>` the 1v1 screens,
-  `/interview-course` the course, and `/live`, `/opportunities`, `/progress`, `/oa-prep`,
+  `/interview-course` the course, `/deck` the new openings deck, and `/live`, `/opportunities`, `/progress`, `/oa-prep`,
   `/cv-rater`, `/cover-letter`, `/interview-prep`, `/mock-interview`, `/ps-builder` and
   `/study-coach` their own screens. Native drills open their drill, and any other page opens in a web view. A link to another site opens the Tracker.
 

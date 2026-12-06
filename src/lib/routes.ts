@@ -31,6 +31,7 @@ const NATIVE_SECTIONS: [prefix: string, href: string][] = [
   ['/ps-builder', '/ps-builder'],
   ['/study-coach', '/study-coach'],
   ['/daily', '/daily'],
+  ['/deck', '/deck'],
   ['/oa-leaderboard', '/ranks'],
   ['/league', '/ranks?board=league'],
 ];
@@ -48,6 +49,7 @@ const APP_ROUTES = [
   '/daily',
   '/ranks',
   '/community',
+  '/deck',
   '/more',
   '/drills',
   '/page',

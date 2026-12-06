@@ -10,6 +10,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { headerOptions } from '@/components/header-options';
 import { Colors, type Scheme } from '@/constants/theme';
@@ -89,6 +90,7 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <ThemeProvider value={navigationTheme(scheme)}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <Stack screenOptions={headerOptions(palette, false)}>
@@ -112,6 +114,7 @@ export default function RootLayout() {
           <Stack.Screen name="opening-soon" options={{ title: '' }} />
           <Stack.Screen name="live" options={{ title: '' }} />
           <Stack.Screen name="opportunities" options={{ title: '' }} />
+          <Stack.Screen name="deck" options={{ title: 'New openings' }} />
           <Stack.Screen name="daily" options={{ title: '' }} />
           <Stack.Screen name="ranks" options={{ title: '' }} />
           <Stack.Screen name="oa-prep" options={{ title: '' }} />
@@ -129,5 +132,6 @@ export default function RootLayout() {
         <Stack.Screen name="page" options={{ title: '' }} />
       </Stack>
     </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

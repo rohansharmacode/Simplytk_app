@@ -1,0 +1,104 @@
+/**
+ * The opening deck: a short stack of new openings, one card at a time. Right saves, left
+ * skips, up opens the apply link (and saves). Ported from the website's src/lib/deck.ts,
+ * so both deal the same cards in the same order; the up swipe is the app's own.
+ *
+ * Twelve cards, not a feed: judgement worsens after about a dozen swipes, and the
+ * website's research found every endless "Tinder for jobs" feed is gone.
+ */
+
+export const DECK_SIZE = 12;
+
+/** How far back "new" reaches: a fortnight covers a missed week and a half. */
+export const DECK_LOOKBACK_DAYS = 14;
+
+export type DeckDecision = 'saved' | 'skipped';
+
+/** What a swipe asks for. `apply` opens the apply link and saves the opening. */
+export type SwipeOutcome = DeckDecision | 'apply';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Enough of a job row to rank it. */
+export type DeckCandidate = {
+  id: string;
+  deadline?: string | null;
+  first_seen_at?: string | null;
+  status?: string | null;
+};
+
+function daysUntil(deadline: string | null | undefined, now: number): number | null {
+  if (!deadline) return null;
+  const at = Date.parse(deadline);
+  if (Number.isNaN(at)) return null;
+  return Math.floor((at - now) / DAY_MS);
+}
+
+/**
+ * The order a deck is dealt in: closing soon first, then the newest. Anything already
+ * decided, closed or past its deadline is left out, and the stack is capped.
+ */
+export function rankDeck<T extends DeckCandidate>(
+  jobs: T[],
+  options: { now: number; exclude?: Set<string>; size?: number },
+): T[] {
+  const { now, exclude, size = DECK_SIZE } = options;
+  const scored = jobs
+    .filter((job) => !exclude?.has(job.id))
+    .filter((job) => (job.status ?? 'open') === 'open')
+    .map((job) => {
+      const days = daysUntil(job.deadline, now);
+      const seen = job.first_seen_at ? Date.parse(job.first_seen_at) : NaN;
+      const ageDays = Number.isNaN(seen) ? Number.POSITIVE_INFINITY : (now - seen) / DAY_MS;
+      let score = 0;
+      if (days != null && days <= 7) score += 3;
+      else if (days != null && days <= 14) score += 2;
+      else if (days != null && days <= 30) score += 1;
+      if (ageDays <= 2) score += 2;
+      else if (ageDays <= 7) score += 1;
+      return { job, days, score, seen: Number.isNaN(seen) ? 0 : seen };
+    })
+    .filter((entry) => entry.days == null || entry.days >= 0);
+  scored.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    const aDays = a.days ?? Number.POSITIVE_INFINITY;
+    const bDays = b.days ?? Number.POSITIVE_INFINITY;
+    if (aDays !== bDays) return aDays - bDays;
+    return b.seen - a.seen;
+  });
+  return scored.slice(0, size).map((entry) => entry.job);
+}
+
+/**
+ * Whether a released drag files the card. Sideways needs a third of the card's width or a
+ * quick flick away from the start; up needs a quarter of its height or a quick flick up.
+ * Anything less springs back, so a brush never files anything. Distances in points,
+ * speeds in points per millisecond. Runs on the UI thread.
+ */
+export function swipeOutcome(input: {
+  dx: number;
+  dy: number;
+  vx: number;
+  vy: number;
+  width: number;
+  height: number;
+}): SwipeOutcome | null {
+  'worklet';
+  const { dx, dy, vx, vy, width, height } = input;
+  if (-dy > Math.abs(dx)) {
+    const up = Math.max(80, height * 0.25);
+    const flick = vy <= -0.6 && dy <= -24;
+    return -dy >= up || flick ? 'apply' : null;
+  }
+  const distance = Math.max(80, width * 0.35);
+  const flick = Math.abs(vx) >= 0.6 && Math.abs(dx) >= 24 && Math.sign(vx) === Math.sign(dx);
+  if (Math.abs(dx) < distance && !flick) return null;
+  return dx > 0 ? 'saved' : 'skipped';
+}
+
+/** The tilt of a card mid-drag, in degrees; capped so it never reads as spinning. */
+export function dragRotation(dx: number, width: number): number {
+  'worklet';
+  if (width <= 0) return 0;
+  return Math.max(-14, Math.min(14, (dx / width) * 24));
+}

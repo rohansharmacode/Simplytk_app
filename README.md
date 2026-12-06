@@ -30,7 +30,7 @@ the same in both places:
 
 | Tab | What it is |
 | --- | --- |
-| Home | Starred openings closing soonest, today's challenge with a Start button, the streak and the league place. |
+| Home | Starred openings closing soonest, today's challenge with a Start button, the streak and the league place, and the way into New openings: this fortnight's openings one card at a time (right saves, left skips, up opens the apply link), the same deck as simplytk.com/deck. |
 | Tracker | Every opening, filtered by firm, type, deadline and region, for university or pre-uni. Star one for its deadline alerts. Tapping an opening shows it with its apply link and a Track application button. |
 | Community | The website's forum, weekly workshops (not on iOS, they are part of simplytk+) and WhatsApp group. The forum opens as a web page until it has an /api/app route. |
 | Progress | The streak, the league place, applications so far, and the way into the Daily Challenge (the website's questions, a clock, a big number pad, a review afterwards) and the Leaderboards (player and university boards and the weekly league, with your own row pinned). |

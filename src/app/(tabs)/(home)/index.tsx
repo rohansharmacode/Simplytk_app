@@ -183,6 +183,20 @@ export default function HomeScreen() {
         </>
       ) : null}
 
+      <Group>
+        {[
+          <Row
+            key="deck"
+            icon={{ ios: 'rectangle.stack.fill', android: 'swipe' }}
+            tone="blue"
+            title="New openings"
+            subtitle="Swipe this fortnight’s openings: save, skip or apply"
+            chevron
+            onPress={() => router.push('/deck')}
+          />,
+        ]}
+      </Group>
+
       <SectionHeader title="At a glance" icon={{ ios: 'chart.bar.fill', android: 'bar_chart' }} tone="green" />
       <View style={styles.glance}>
         <Card style={styles.glanceCard} onPress={() => router.push('/daily')} accessibilityLabel="Streak">
