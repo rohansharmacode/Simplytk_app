@@ -94,7 +94,11 @@ export default function TrackerScreen() {
       return () => {
         Keyboard.dismiss();
         if (visitingPreuni.current) {
-          router.setParams({ stage: undefined });
+          try {
+            router.setParams({ stage: undefined });
+          } catch {
+            // The whole app is closing, so there is no tab to put back.
+          }
           setFilters((f) => ({ ...DEFAULT_FILTERS, region: f.region }));
         }
       };
