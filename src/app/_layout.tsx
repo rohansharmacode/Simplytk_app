@@ -141,7 +141,7 @@ export default function RootLayout() {
           <Stack.Screen name="playbook" options={{ title: '' }} />
         </Stack.Protected>
         <Stack.Screen name="page" options={{ title: '' }} />
-        {/* Readable signed out too: the sign-in screen and App Review link to them. */}
+        {/* Readable signed out too, for App Review and signed-out links. */}
         <Stack.Screen name="privacy" options={{ title: '' }} />
         <Stack.Screen name="terms" options={{ title: '' }} />
       </Stack>
