@@ -197,7 +197,7 @@ export default function TrackerScreen() {
             },
             {
               value: stars.list ? String(closingThisWeek) : '–',
-              label: 'Close this week',
+              label: 'Starred closing in 7 days',
             },
             {
               value: openings ? (openings.length >= PAGE_SIZE ? `${openings.length}+` : String(openings.length)) : '–',

@@ -17,7 +17,7 @@ export const DRILL_GROUPS: DrillGroup[] = [
   {
     title: 'Speed and numeracy',
     drills: [
-      { slug: 'daily', title: 'Daily Challenge', blurb: 'Eight sequences a day, the same for everyone, with a streak.' },
+      { slug: 'daily', title: 'Daily Challenge', blurb: 'Twenty mixed questions a day, the same for everyone, with a streak.' },
       { slug: 'mental-maths', title: 'Mental Maths', blurb: 'Four operations against the clock. A right answer submits itself.', native: true },
       { slug: 'sequences', title: 'Sequences', blurb: 'Find the next number in the pattern, against the clock.', native: true },
       { slug: 'sequences-hard', title: 'Sequences (Hard)', blurb: 'The hard tier of the sequences bank only.', native: true },
