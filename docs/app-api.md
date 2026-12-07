@@ -75,7 +75,7 @@ the source of truth. This one records what the app relies on. The calls are in
 | `saveHeadline` | `POST /api/app/profile/headline` `{ headline }` | `{ headline }` |
 | `saveProfileLink`, `deleteProfileLink` | `POST /api/app/profile/links` `{ platform, url }`, `DELETE ...?platform=` | `{ platform, url }`, `{ platform }` |
 | `getAccount`, `saveUsername` | `GET` and `POST /api/app/account` `{ username }` | `{ username, university, usernameChangedAt, ... }` |
-| `getProgress` | `GET /api/app/progress` | `{ journey, awards, focus }`: the journey snapshot, quest awards and focus that /progress and /rewards read |
+| `getProgress` | `GET /api/app/progress` | `{ journey, awards, questDays, focus }`: the journey snapshot, quest awards, quest days by London day (the quest total is `questLedger` over them: 600 a day cap, idle-day losses) and focus that /progress and /rewards read |
 | `saveWeeklyTarget` | `POST /api/app/progress/target` `{ weeklyTarget }` (1 to 20, or null) | `{ saved }`; the Progress tab's "This week" card (`src/lib/dashboard/weekly-target.ts`) |
 | `startDrillSession` | `POST /api/app/drills/session` `{ game, durationSeconds?, operations?, extraTime? }` | `{ sessionId, problems }`: a verified drill's problems, which the app plays as issued |
 | `submitDrillAnswers`, `submitDrillScore` | `POST /api/app/drills/score` `{ game, sessionId, answers }` or `{ game, score }` | `{ best, scored, unranked, ranked, improved?, earnedBack?, extraTime? }` |

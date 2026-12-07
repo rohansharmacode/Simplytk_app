@@ -93,7 +93,7 @@ export const KINGDOMS: readonly Kingdom[] = [
   {
     id: "koxbridge",
     name: "Koxbridge",
-    min: 1_500,
+    min: 2_500,
     colour: "#46a36c",
     emblem: "portico",
     title: "Undergrad",
@@ -102,7 +102,7 @@ export const KINGDOMS: readonly Kingdom[] = [
   {
     id: "oxbrimp",
     name: "Oxbrimp",
-    min: 4_000,
+    min: 7_500,
     colour: "#22a3b4",
     emblem: "glass-tower",
     title: "Scholar",
@@ -111,7 +111,7 @@ export const KINGDOMS: readonly Kingdom[] = [
   {
     id: "woxbridge",
     name: "Woxbridge",
-    min: 8_000,
+    min: 16_000,
     colour: "#d0762f",
     emblem: "arts-block",
     title: "Fellow",
@@ -120,7 +120,7 @@ export const KINGDOMS: readonly Kingdom[] = [
   {
     id: "mimperial",
     name: "Mimperial",
-    min: 14_000,
+    min: 30_000,
     colour: "#c0559f",
     emblem: "great-dome",
     title: "Don",
@@ -129,7 +129,7 @@ export const KINGDOMS: readonly Kingdom[] = [
   {
     id: "stanbridge",
     name: "Stanbridge",
-    min: 22_000,
+    min: 50_000,
     colour: "#c8434f",
     emblem: "palm-chapel",
     title: "Dean",
@@ -138,7 +138,7 @@ export const KINGDOMS: readonly Kingdom[] = [
   {
     id: "harvford",
     name: "Harvford",
-    min: 32_000,
+    min: 80_000,
     colour: "#7b55d6",
     emblem: "rotunda",
     title: "Vice-Chancellor",
@@ -147,7 +147,7 @@ export const KINGDOMS: readonly Kingdom[] = [
   {
     id: "derbypool",
     name: "Derbypool",
-    min: 45_000,
+    min: 125_000,
     colour: "#d9a21f",
     emblem: "trophy",
     title: "Chancellor",
@@ -296,6 +296,144 @@ export function questPointsFromAwards(counts: AwardCounts | null | undefined): n
   return shown + scalePoints(safeCount(counts.clanRaw));
 }
 
+/* ---------- the ledger: a hard climb that slips when you stop ---------- */
+
+/**
+ * The rules that make the road hard to climb and hard to hold.
+ *
+ *   dailyCap     shown points a London day can add from games and community
+ *                actions, however many are played: the road is climbed by
+ *                turning up most days, not by one long session.
+ *   graceDays    whole idle days in a row that cost nothing.
+ *   decayRate    after the grace, the share of your total lost each idle day.
+ *   decayMin     the least an idle day past the grace costs.
+ *   from         the first London day the cap and the losses apply. Days
+ *                before it count in full and cost nothing, so nobody opens
+ *                the page already drained by a quiet month under the old
+ *                rules.
+ *
+ * Clan tournament prizes are won against other clans, so they land in full
+ * on top of the cap. Points never fall below zero, and dropping under a
+ * university's line loses it (and its title) until you climb back.
+ */
+export const QUEST_RULES = {
+  dailyCap: 600,
+  graceDays: 2,
+  decayRate: 0.05,
+  decayMin: 100,
+  from: "2026-12-07",
+} as const;
+
+/** One London day of quest activity, in raw (stored) units. */
+export interface QuestDay {
+  /** "YYYY-MM-DD", London time. */
+  day: string;
+  /** Games and community actions that day, before the daily cap. */
+  raw: number;
+  /** Clan prizes that day, never capped. */
+  bonusRaw?: number;
+}
+
+export interface QuestLedger {
+  /** Shown points now, after the cap and every idle day's loss. */
+  points: number;
+  /** The most shown points ever held. */
+  peak: number;
+  /** Shown points lost to idle days, all time. */
+  lost: number;
+  /** Shown points the daily cap held back, all time. */
+  capped: number;
+  /** Shown points counted today so far, at most the daily cap. */
+  today: number;
+  /** Whole idle days in a row before today (0 if you played today). */
+  idleDays: number;
+  /** Idle days left before points start to drop; 0 while dropping. */
+  safeDays: number;
+  /** What the next idle day past the grace would cost, in shown points. */
+  nextLoss: number;
+  /** The last day with activity, or null with none. */
+  lastActive: string | null;
+}
+
+function dayNumber(day: string): number {
+  const [y, m, d] = day.split("-").map(Number);
+  return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
+}
+
+/** What one idle day past the grace costs a total. */
+export function idleDayLoss(points: number): number {
+  if (points <= 0) return 0;
+  return Math.min(
+    points,
+    Math.max(QUEST_RULES.decayMin, Math.round(points * QUEST_RULES.decayRate)),
+  );
+}
+
+/**
+ * Replays every day from the first game to today: each active day adds its
+ * points up to the cap, and each finished idle day past the grace takes its
+ * loss. Today only ever adds, since it is not over yet.
+ */
+export function questLedger(days: readonly QuestDay[], today: string): QuestLedger {
+  const byDay = new Map<number, { raw: number; bonus: number }>();
+  for (const entry of days) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.day)) continue;
+    const n = dayNumber(entry.day);
+    const slot = byDay.get(n) ?? { raw: 0, bonus: 0 };
+    slot.raw += safeCount(entry.raw);
+    slot.bonus += safeCount(entry.bonusRaw);
+    byDay.set(n, slot);
+  }
+  const end = dayNumber(today);
+  const from = dayNumber(QUEST_RULES.from);
+  const active = [...byDay.keys()].filter((n) => n <= end).sort((a, b) => a - b);
+  let points = 0;
+  let peak = 0;
+  let lost = 0;
+  let capped = 0;
+  let todayPoints = 0;
+  let idle = 0;
+  let lastActive: number | null = null;
+  if (active.length > 0) {
+    for (let n = active[0]; n <= end; n++) {
+      const slot = byDay.get(n);
+      const earned = slot ? scalePoints(slot.raw) : 0;
+      const bonus = slot ? scalePoints(slot.bonus) : 0;
+      const ruled = n >= from;
+      if (earned > 0 || bonus > 0) {
+        const counted = ruled ? Math.min(earned, QUEST_RULES.dailyCap) : earned;
+        capped += earned - counted;
+        points += counted + bonus;
+        if (n === end) todayPoints = counted;
+        idle = 0;
+        lastActive = n;
+      } else if (n < end) {
+        // Idle days before the rules began never count towards a run.
+        idle = ruled ? idle + 1 : 0;
+        if (idle > QUEST_RULES.graceDays) {
+          const loss = idleDayLoss(points);
+          points -= loss;
+          lost += loss;
+        }
+      }
+      peak = Math.max(peak, points);
+    }
+  }
+  const idleDays = lastActive === end ? 0 : idle;
+  return {
+    points,
+    peak,
+    lost,
+    capped,
+    today: todayPoints,
+    idleDays,
+    safeDays: Math.max(0, QUEST_RULES.graceDays - idleDays),
+    nextLoss: idleDayLoss(points),
+    lastActive:
+      lastActive === null ? null : new Date(lastActive * 86_400_000).toISOString().slice(0, 10),
+  };
+}
+
 /* ---------- the preview ---------- */
 
 /**
@@ -303,4 +441,4 @@ export function questPointsFromAwards(counts: AwardCounts | null | undefined): n
  * to Mimperial, so the road shows lit universities behind and dim ones
  * ahead.
  */
-export const QUEST_SAMPLE_POINTS = 12_650;
+export const QUEST_SAMPLE_POINTS = 27_400;

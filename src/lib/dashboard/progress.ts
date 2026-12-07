@@ -1,5 +1,14 @@
 import { parseFocus } from './focus';
-import { kingdomFor, nextKingdomFor, progressInKingdom, questPointsFromAwards, questPointsFromSnapshot } from './kingdoms';
+import { londonDay } from '../learn/record';
+import {
+  kingdomFor,
+  nextKingdomFor,
+  progressInKingdom,
+  questLedger,
+  questPointsFromAwards,
+  questPointsFromSnapshot,
+  type QuestDay,
+} from './kingdoms';
 import { nextStageFor, progressInStage, stageFor } from './rewards';
 import { emptySnapshot, type JourneySnapshot } from './snapshot';
 import { readinessBandLabel, readinessFrom, trackBadges } from './weekly';
@@ -9,13 +18,20 @@ import { readinessBandLabel, readinessFrom, trackBadges } from './weekly';
  * snapshot (GET /api/app/progress): the readiness score and its tracks, the badge wall, the
  * reward stage and the quest road, worked out the same way the site's pages do.
  */
-export function progressFrom(view: { journey?: JourneySnapshot | null; awards?: unknown; focus?: unknown } | null) {
+export function progressFrom(
+  view: { journey?: JourneySnapshot | null; awards?: unknown; questDays?: unknown; focus?: unknown } | null,
+  now: Date = new Date(),
+) {
   const snapshot = completeSnapshot(view?.journey);
   const focus = parseFocus(view?.focus ?? null);
   const readiness = readinessFrom(snapshot, focus);
   const badges = trackBadges(snapshot);
-  const points =
-    questPointsFromSnapshot(snapshot) + questPointsFromAwards((view?.awards ?? null) as Parameters<typeof questPointsFromAwards>[0]);
+  // The site replays quest days with a daily cap and idle-day losses (questLedger). An
+  // older site answer has no questDays, so the plain total stands in.
+  const points = Array.isArray(view?.questDays)
+    ? questLedger(view.questDays as QuestDay[], londonDay(now)).points
+    : questPointsFromSnapshot(snapshot) +
+      questPointsFromAwards((view?.awards ?? null) as Parameters<typeof questPointsFromAwards>[0]);
   const kingdom = kingdomFor(points);
   const nextKingdom = nextKingdomFor(points);
   return {

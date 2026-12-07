@@ -269,24 +269,24 @@ describe('the overall OA leaderboard', () => {
 describe('the quest road', () => {
   it('shows the eight universities as islands, opening on yours', async () => {
     jest.mocked(Api.getProgress).mockResolvedValue({
-      journey: { tests: { sessions: 0, dailyPlays: 20, duels: 0 } } as never,
+      journey: { tests: { sessions: 0, dailyPlays: 40, duels: 0 } } as never,
       awards: null,
       focus: null,
     });
     await show(<QuestScreen />);
-    // 20 Daily Challenges: 5,000 points, in Oxbrimp, 3,000 short of Woxbridge.
-    expect(screen.getByText('3,000 points to Woxbridge')).toBeTruthy();
+    // 40 Daily Challenges: 10,000 points, in Oxbrimp, 6,000 short of Woxbridge.
+    expect(screen.getByText('6,000 points to Woxbridge')).toBeTruthy();
     // Under the islands: the one in view (yours) and what it took.
-    expect(screen.getByText('4,000 points')).toBeTruthy();
+    expect(screen.getByText('7,500 points')).toBeTruthy();
     await act(async () => {
       fireEvent(screen.getByTestId('quest-islands'), 'layout', { nativeEvent: { layout: { width: 340, height: 400 } } });
     });
-    expect(screen.getByLabelText('Derbypool, locked, 40,000 points to go, gives the title Chancellor')).toBeTruthy();
+    expect(screen.getByLabelText('Derbypool, locked, 115,000 points to go, gives the title Chancellor')).toBeTruthy();
     expect(screen.getByLabelText('Oxbrimp, your university, title Scholar')).toBeTruthy();
     expect(screen.getByLabelText('Oxbridge, unlocked, title Fresher')).toBeTruthy();
     // Tapping an island ahead brings it into view, with the points still to go.
-    await act(async () => fireEvent.press(screen.getByLabelText('Woxbridge, locked, 3,000 points to go, gives the title Fellow')));
-    expect(screen.getByText('3,000 points to go')).toBeTruthy();
+    await act(async () => fireEvent.press(screen.getByLabelText('Woxbridge, locked, 6,000 points to go, gives the title Fellow')));
+    expect(screen.getByText('6,000 points to go')).toBeTruthy();
     // A first visit records where you are without playing an unlock.
     expect(screen.queryByText('You got in')).toBeNull();
   });
@@ -294,14 +294,14 @@ describe('the quest road', () => {
   it('plays the unlock moment for a university reached since last time', async () => {
     Storage.setItemSync(`log:quest-seen-points:${USER}`, JSON.stringify(1_000));
     jest.mocked(Api.getProgress).mockResolvedValue({
-      journey: { tests: { sessions: 0, dailyPlays: 20, duels: 0 } } as never,
+      journey: { tests: { sessions: 0, dailyPlays: 40, duels: 0 } } as never,
       awards: null,
       focus: null,
     });
     await show(<QuestScreen />);
     expect(screen.getByText('You got in')).toBeTruthy();
     expect(screen.getByText(/^You are now a Scholar\. .* You passed 1 other university on the way\.$/)).toBeTruthy();
-    expect(screen.getByText('Reached at 4,000 quest points')).toBeTruthy();
+    expect(screen.getByText('Reached at 7,500 quest points')).toBeTruthy();
     await act(async () => fireEvent.press(screen.getByText('Continue the climb')));
     expect(screen.queryByText('You got in')).toBeNull();
   });

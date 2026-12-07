@@ -175,6 +175,16 @@ describe('progress and rewards', () => {
     expect(formatPoints(summary.quest.points)).toBe('3,250');
   });
 
+  it('replays quest days with the daily cap when the site sends them', () => {
+    const now = new Date('2026-12-08T12:00:00Z');
+    const questDays = [
+      { day: '2026-12-07', raw: 100 },
+      { day: '2026-12-08', raw: 20, bonusRaw: 15 },
+    ];
+    // Day one: 1,000 shown, capped at 600. Day two: 200 plus a 150 clan prize, never capped.
+    expect(progressFrom({ journey: emptySnapshot(), awards: null, questDays, focus: null }, now).quest.points).toBe(950);
+  });
+
   it('reads an empty or partial answer as nothing done yet', () => {
     expect(progressFrom(null).readiness.score).toBe(0);
     expect(completeSnapshot({ cv: { ratings: 1 } } as never).cv).toMatchObject({ ratings: 1, tailored: 0 });
