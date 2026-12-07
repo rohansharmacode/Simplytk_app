@@ -909,11 +909,14 @@ export const deleteAccount = () => call<{ ok: true }>('POST', '/api/app/account/
 /**
  * What simplytk.com/progress and /rewards read, in one call: `journey` is the site's
  * JourneySnapshot, `awards` the quest awards counted by action (null before the table
- * exists), `focus` the student's stated focus (null until they answer).
+ * exists), `questDays` the quest activity by London day that questLedger replays into the
+ * total (null when unreadable, missing on an older site), `focus` the student's stated focus
+ * (null until they answer).
  */
 export type ProgressView = {
   journey: import('@/lib/dashboard/snapshot').JourneySnapshot;
   awards: import('@/lib/dashboard/kingdoms').AwardCounts | null;
+  questDays?: import('@/lib/dashboard/kingdoms').QuestDay[] | null;
   focus: unknown;
 };
 export const getProgress = () => call<ProgressView>('GET', '/api/app/progress');

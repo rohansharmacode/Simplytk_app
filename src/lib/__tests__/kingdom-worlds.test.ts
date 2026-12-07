@@ -68,12 +68,12 @@ describe('kingdom worlds', () => {
 
   it('words each world', () => {
     const [oxbridge, koxbridge, oxbrimp] = KINGDOMS;
-    expect(worldStatus(oxbridge, 'reached', 2_000)).toBe('Reached at 0 points');
-    expect(worldStatus(koxbridge, 'current', 2_000)).toBe('You are here');
-    expect(worldStatus(oxbrimp, 'ahead', 2_000)).toBe('2,000 points to go');
-    expect(worldStatus(oxbrimp, 'ahead', Number.NaN)).toBe('4,000 points to go');
-    expect(worldLabel(oxbrimp, 2, 'ahead', 2_000)).toBe('Oxbrimp, world 3 of 8, locked. 2,000 points to go, gives the title Scholar.');
-    expect(worldLabel(koxbridge, 1, 'current', 2_000)).toContain('your university, title Undergrad');
+    expect(worldStatus(oxbridge, 'reached', 4_000)).toBe('Reached at 0 points');
+    expect(worldStatus(koxbridge, 'current', 4_000)).toBe('You are here');
+    expect(worldStatus(oxbrimp, 'ahead', 4_000)).toBe('3,500 points to go');
+    expect(worldStatus(oxbrimp, 'ahead', Number.NaN)).toBe('7,500 points to go');
+    expect(worldLabel(oxbrimp, 2, 'ahead', 4_000)).toBe('Oxbrimp, world 3 of 8, locked. 3,500 points to go, gives the title Scholar.');
+    expect(worldLabel(koxbridge, 1, 'current', 4_000)).toContain('your university, title Undergrad');
   });
 
   it('picks the article', () => {
@@ -83,9 +83,9 @@ describe('kingdom worlds', () => {
 
   it('celebrates the highest university reached, never on a first visit', () => {
     expect(unlockFor(null, 20_000)).toBeNull();
-    expect(unlockFor(4_500, 4_600)).toBeNull();
-    expect(unlockFor(1_000, 4_500)).toMatchObject({ kingdom: { name: 'Oxbrimp' }, skipped: 1 });
-    expect(unlockFor(1_000, 2_000)).toMatchObject({ kingdom: { name: 'Koxbridge' }, skipped: 0 });
+    expect(unlockFor(9_000, 9_100)).toBeNull();
+    expect(unlockFor(1_000, 9_000)).toMatchObject({ kingdom: { name: 'Oxbrimp' }, skipped: 1 });
+    expect(unlockFor(1_000, 3_000)).toMatchObject({ kingdom: { name: 'Koxbridge' }, skipped: 0 });
   });
 
   it('words the unlock moment as the site does', () => {
@@ -94,7 +94,7 @@ describe('kingdom worlds', () => {
       eyebrow: 'You got in',
       title: 'Koxbridge',
       body: 'You are now an Undergrad. Columns from the Strand, a spire from the fens and a very long commute.',
-      reachedAt: 'Reached at 1,500 quest points',
+      reachedAt: 'Reached at 2,500 quest points',
     });
     expect(unlockCopy({ kingdom: KINGDOMS[3], skipped: 2 }).body).toMatch(/You passed 2 other universities on the way\.$/);
     expect(unlockCopy({ kingdom: KINGDOMS[3], skipped: 1 }).body).toMatch(/You passed 1 other university on the way\.$/);
