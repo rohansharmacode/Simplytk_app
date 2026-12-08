@@ -119,14 +119,22 @@ describe('TMUA Logic items', () => {
 describe('result lines', () => {
   it('says a ranked run counted, and a new best', () => {
     expect(savedLine({ best: 30, scored: 28, unranked: false })).toBe('Counted on simplytk.com: 28. Your best on the board is 30.');
-    expect(savedLine({ best: 31, scored: 31, unranked: false, improved: true, earnedBack: true })).toBe(
-      'Counted on simplytk.com: 31, your new best on the board. A personal best earns a ranked run back.',
+    expect(savedLine({ best: 31, scored: 31, unranked: false, improved: true })).toBe(
+      'Counted on simplytk.com: 31, your new best on the board.',
     );
   });
 
   it('says a run over the day’s ranked runs was kept as practice, and never offers to buy one', () => {
     const line = savedLine({ best: 30, scored: 12, unranked: true });
     expect(line).toContain('practice');
+    expect(line).not.toMatch(/buy|£|price|credit/i);
+  });
+
+  it('says a run past the day’s free runs was not saved, and when they come back', () => {
+    const line = savedLine({ best: 30, scored: 12, unranked: true, overLimit: true, ranked: { left: 0, capped: true, runsPerDay: 2, runsLeft: 0 } });
+    expect(line).toBe(
+      'Not saved to simplytk.com: today’s 2 free runs on this drill are used. They come back at midnight UK time. Your run is kept on this phone.',
+    );
     expect(line).not.toMatch(/buy|£|price|credit/i);
   });
 
