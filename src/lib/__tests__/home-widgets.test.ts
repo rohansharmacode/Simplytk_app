@@ -213,8 +213,9 @@ describe('the grid on a wide window', () => {
   it('has four columns from an iPad in full screen, two on a phone or a narrow split', () => {
     expect(gridColumns(393)).toBe(2);
     expect(gridColumns(507)).toBe(2);
-    expect(gridColumns(699)).toBe(2);
-    expect(gridColumns(700)).toBe(4);
+    expect(gridColumns(639)).toBe(2);
+    expect(gridColumns(640)).toBe(4);
+    expect(gridColumns(690)).toBe(4); // Galaxy Z Fold, open
     expect(gridColumns(834)).toBe(4);
     expect(gridColumns(1194)).toBe(4);
   });
