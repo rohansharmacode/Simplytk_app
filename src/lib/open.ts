@@ -48,6 +48,26 @@ export async function openOutside(
   }
 }
 
+/**
+ * Open a simplytk.com redirect that leads to another app, such as the WhatsApp group link.
+ * On iOS a simplytk.com link would open in the app's web view, which loaded, handed the
+ * group to WhatsApp and was left spinning. So follow the redirect here and hand its
+ * target straight to the OS; if that fails, the browser sheet opens the redirect.
+ */
+export async function openRedirect(url: string) {
+  try {
+    const response = await fetch(url, { method: 'GET' });
+    const target = response.url;
+    if (target && target !== url && /^https:/i.test(target)) {
+      await Linking.openURL(target);
+      return;
+    }
+  } catch {
+    // Offline or refused: the browser sheet below says so.
+  }
+  await WebBrowser.openBrowserAsync(url, { dismissButtonStyle: 'close', controlsColor: BRAND_BLUE }).catch(() => {});
+}
+
 /** Native share sheet. Android has no separate URL field, so it goes in the message. */
 export async function shareLink({ title, text, url }: { title?: string; text?: string; url?: string }) {
   const content: ShareContent =

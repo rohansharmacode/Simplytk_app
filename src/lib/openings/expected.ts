@@ -126,3 +126,21 @@ export function groupExpected<T extends ExpectedRow>(rows: readonly T[], now: Da
     { key: 'overdue' as const, title: STATUS_LABELS.overdue, rows: late },
   ].filter((group) => group.rows.length > 0);
 }
+
+/**
+ * The groups cut to their first `limit` rows in all, in order, each with its full count as
+ * `total`, and how many rows that hides.
+ * The list can hold thousands of predictions, and drawing them all at once froze the phone.
+ */
+export function limitGroups<G extends { rows: readonly unknown[] }>(groups: readonly G[], limit: number) {
+  let left = limit;
+  const shown: (G & { total: number })[] = [];
+  let hidden = 0;
+  for (const group of groups) {
+    const take = Math.min(left, group.rows.length);
+    if (take > 0) shown.push({ ...group, rows: group.rows.slice(0, take), total: group.rows.length });
+    hidden += group.rows.length - take;
+    left -= take;
+  }
+  return { groups: shown, hidden };
+}

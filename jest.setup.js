@@ -54,3 +54,12 @@ jest.mock('@expo/ui/community/menu', () => {
   }
   return { __esModule: true, MenuView };
 });
+// The tracker's filter menu draws SwiftUI on iOS; in Jest it is the stand-in menu above.
+jest.mock('@/components/filter-menu', () => {
+  const { createElement } = require('react');
+  const { MenuView } = require('@expo/ui/community/menu');
+  function FilterMenu({ actions, onPressAction, children }) {
+    return createElement(MenuView, { actions, onPressAction: (event) => onPressAction(event.nativeEvent.event) }, children);
+  }
+  return { __esModule: true, FilterMenu };
+});

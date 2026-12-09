@@ -7,6 +7,7 @@ import {
   formatWindow,
   groupExpected,
   lastOpened,
+  limitGroups,
   matchesSearch,
   type ExpectedRow,
 } from '@/lib/openings/expected';
@@ -126,5 +127,28 @@ describe('live feed', () => {
   it('marks detections from the last day as new', () => {
     expect(isNew(new Date(2026, 10, 11, 10).toISOString(), now)).toBe(true);
     expect(isNew(new Date(2026, 10, 10, 10).toISOString(), now)).toBe(false);
+  });
+});
+
+describe('limitGroups', () => {
+  const groups = [
+    { key: 'due', rows: [1, 2, 3] },
+    { key: 'upcoming', rows: [4, 5] },
+    { key: 'overdue', rows: [6] },
+  ];
+
+  it('keeps the first rows in order across groups and counts the rest', () => {
+    const { groups: shown, hidden } = limitGroups(groups, 4);
+    expect(shown.map((g) => [g.key, g.rows, g.total])).toEqual([
+      ['due', [1, 2, 3], 3],
+      ['upcoming', [4], 2],
+    ]);
+    expect(hidden).toBe(2);
+  });
+
+  it('shows everything when the limit is larger', () => {
+    const { groups: shown, hidden } = limitGroups(groups, 50);
+    expect(shown.map((g) => g.rows)).toEqual(groups.map((g) => g.rows));
+    expect(hidden).toBe(0);
   });
 });
