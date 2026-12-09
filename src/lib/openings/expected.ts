@@ -17,7 +17,15 @@ export type ExpectedRow = {
   expected_from: string;
   expected_to: string;
   confidence: ExpectedConfidence;
+  /** The firm's row, for its page; null when the prediction's firm isn't in the companies table. */
+  companies?: { slug: string | null } | null;
 };
+
+/** The firm page's slug, when the prediction is tied to a firm the site has a page for. */
+export function firmSlug(row: Pick<ExpectedRow, 'companies'>): string | null {
+  const slug = row.companies?.slug?.trim();
+  return slug ? slug : null;
+}
 
 export const PROGRAMME_LABELS: Record<string, string> = {
   spring_week: 'Spring week',
@@ -117,4 +125,22 @@ export function groupExpected<T extends ExpectedRow>(rows: readonly T[], now: Da
     { key: 'upcoming' as const, title: STATUS_LABELS.upcoming, rows: upcoming },
     { key: 'overdue' as const, title: STATUS_LABELS.overdue, rows: late },
   ].filter((group) => group.rows.length > 0);
+}
+
+/**
+ * The groups cut to their first `limit` rows in all, in order, each with its full count as
+ * `total`, and how many rows that hides.
+ * The list can hold thousands of predictions, and drawing them all at once froze the phone.
+ */
+export function limitGroups<G extends { rows: readonly unknown[] }>(groups: readonly G[], limit: number) {
+  let left = limit;
+  const shown: (G & { total: number })[] = [];
+  let hidden = 0;
+  for (const group of groups) {
+    const take = Math.min(left, group.rows.length);
+    if (take > 0) shown.push({ ...group, rows: group.rows.slice(0, take), total: group.rows.length });
+    hidden += group.rows.length - take;
+    left -= take;
+  }
+  return { groups: shown, hidden };
 }

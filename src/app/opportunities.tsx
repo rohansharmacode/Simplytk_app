@@ -3,8 +3,9 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text } from '@/components/text';
-import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Pill, Screen, Title } from '@/components/ui';
+import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, Pill, Screen, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -20,13 +21,12 @@ export default function OpportunitiesScreen() {
   const palette = usePalette();
   const [region, setRegion] = useState<Region>('uk');
   const [kind, setKind] = useState<OpportunityKind | null>(null);
-  const { data, error, refreshing, refresh } = useLoad(() => fetchOpportunities(region), region);
+  const { data, error, refreshing, refresh, loadedAt: now } = useLoad(() => fetchOpportunities(region), region);
   const saved = useLoad(() => fetchSavedOpportunityUrls().catch(() => new Set<string>()));
 
   useFocusEffect(useCallback(() => hideSplash(), []));
 
   const shown = useMemo(() => (data ?? []).filter((row) => !kind || row.kind === kind), [data, kind]);
-  const now = useMemo(() => new Date(), [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const closingSoon = (data ?? []).filter((row) => {
     if (!row.deadline) return false;
     const days = (new Date(row.deadline).getTime() - now.getTime()) / 86_400_000;
@@ -54,8 +54,8 @@ export default function OpportunitiesScreen() {
       <Title eyebrow="Founders" title="Startup opportunities" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>For student founders</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>For student founders</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           Accelerators, fellowships, VC programmes, hackathons and events. Saved ones go to My applications.
         </Text>
         <HeroStats
@@ -82,7 +82,7 @@ export default function OpportunitiesScreen() {
       </View>
 
       {error && !data ? (
-        <Empty title="Couldn’t load opportunities" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load opportunities" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : shown.length === 0 ? (
@@ -91,7 +91,18 @@ export default function OpportunitiesScreen() {
         shown.map((row) => {
           const isSaved = saved.data?.has(row.url) ?? false;
           return (
-            <Card key={row.id} style={styles.card} onPress={() => void openOutside(row.url, 'browser')} accessibilityLabel={row.name}>
+            <Card
+              key={row.id}
+              style={styles.card}
+              onPress={() => void openOutside(row.url, 'browser')}
+              accessibilityLabel={[row.organiser, row.name, opportunityMeta(row)].filter(Boolean).join(', ')}
+              actions={[
+                {
+                  name: 'save',
+                  label: isSaved ? 'Remove from your tracker' : 'Save to your tracker',
+                  onPress: () => void toggleSave(row),
+                },
+              ]}>
               <View style={styles.head}>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.organiser, { color: palette.textSecondary }]} numberOfLines={1}>
@@ -105,8 +116,9 @@ export default function OpportunitiesScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={isSaved ? `Remove ${row.name} from your tracker` : `Save ${row.name}`}
                   accessibilityState={{ selected: isSaved }}
-                  hitSlop={10}
-                  onPress={() => void toggleSave(row)}>
+                  hitSlop={12}
+                  onPress={() => void toggleSave(row)}
+                  style={({ pressed }) => pressed && { opacity: 0.5 }}>
                   <SymbolView
                     name={
                       isSaved
@@ -139,7 +151,6 @@ export default function OpportunitiesScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

@@ -2,7 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Field, Note, Picker, Points, ScoreBadge } from '@/components/ai-tool';
+import { Note, Picker, Points, ScoreBadge } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
 import { Button, Card, Group, Kicker, Row, Screen, Segmented, SectionHeader, Title } from '@/components/ui';
@@ -93,7 +94,7 @@ export default function StudyCoachScreen() {
                       ? [styles.mine, { backgroundColor: palette.tint }]
                       : [styles.theirs, { backgroundColor: palette.surface, borderColor: palette.hair }],
                   ]}>
-                  <Text selectable style={[styles.bubbleText, { color: turn.role === 'user' ? '#FFFFFF' : palette.text }]}>
+                  <Text selectable style={[styles.bubbleText, { color: turn.role === 'user' ? palette.onTint : palette.text }]}>
                     {turn.content}
                   </Text>
                 </View>

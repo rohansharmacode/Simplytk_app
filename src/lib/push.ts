@@ -49,11 +49,26 @@ export async function syncPushToken({ ask }: { ask: boolean }): Promise<PushResu
 
 let lastSaved: string | null = null;
 
-/** On sign-out: stop this device getting the previous student's alerts. */
+/**
+ * On sign-out: stop this device getting the previous student's alerts. Call it while still
+ * signed in, since the request says whose token it is. Never throws.
+ */
 export async function forgetPushToken() {
-  const token = lastSaved;
+  const saved = lastSaved;
   lastSaved = null;
+  const token = saved ?? (await allowedToken().catch(() => null));
   if (token) await deletePushToken(token).catch(() => {});
+}
+
+/**
+ * This install's token when alerts are already allowed, so no prompt appears. Used when this
+ * run never saved it (the launch sync failed offline), though an earlier run may have.
+ */
+async function allowedToken(): Promise<string | null> {
+  const { status } = await Notifications.getPermissionsAsync();
+  if (status !== 'granted') return null;
+  const result = await requestPushToken();
+  return result.status === 'granted' ? result.token : null;
 }
 
 async function register(): Promise<PushResult> {

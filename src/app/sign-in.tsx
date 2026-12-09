@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
 import { Button, Chip, Segmented } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import { GoogleButtonColors, Radius, Spacing } from '@/constants/theme';
 import { usePalette, useScheme } from '@/hooks/use-palette';
 import { GOOGLE_RETURN_URL, googleSignInUrl, googleSessionError, readOAuthReturn } from '@/lib/google';
 import { openOutside } from '@/lib/open';
@@ -18,13 +18,12 @@ import { hideSplash } from '@/lib/splash';
 import { supabase } from '@/lib/supabase';
 
 /**
- * iOS 17.4 is the first that lets an auth session catch an https return address, which
- * Google sign-in needs (src/lib/google.ts).
+ * Google comes back through the app's own scheme (src/lib/google.ts). The iOS auth session
+ * catches it on every iOS version; on Android, expo-web-browser's Custom Tab hands it back
+ * through the app's simplytk:// intent filter. Expo Go has neither scheme, so test on a build.
  */
 function canSignInWithGoogle(): boolean {
-  if (Platform.OS !== 'ios') return false;
-  const [major = 0, minor = 0] = String(Platform.Version).split('.').map(Number);
-  return major > 17 || (major === 17 && minor >= 4);
+  return Platform.OS === 'ios' || Platform.OS === 'android';
 }
 
 /**
@@ -115,9 +114,10 @@ export default function SignInScreen() {
     setNotice(null);
     const state = Crypto.randomUUID();
     try {
-      const result = await WebBrowser.openAuthSessionAsync(googleSignInUrl(state), GOOGLE_RETURN_URL, {
-        preferUniversalLinks: true,
-      });
+      // A custom-scheme callback, not an https one: it needs no associated-domain check,
+      // which an https callback (iOS 17.4+) does and is the likeliest reason Google did
+      // nothing on devices.
+      const result = await WebBrowser.openAuthSessionAsync(googleSignInUrl(state), GOOGLE_RETURN_URL);
       if (result.type !== 'success') {
         // iOS reports a session that couldn't open as a cancel with an error, so show it
         // rather than leave the button looking dead.
@@ -180,7 +180,9 @@ export default function SignInScreen() {
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: palette.background }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      // Android apps are edge to edge, so the window no longer resizes for the keyboard:
+      // padding on both platforms keeps the inputs above it.
+      behavior="padding">
       <View style={[styles.head, { paddingTop: insets.top }]}>
         <Image source={require('@/assets/images/icon.png')} style={styles.icon} accessibilityIgnoresInvertColors />
         <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>
@@ -200,6 +202,7 @@ export default function SignInScreen() {
         {formOpen ? (
           <>
             <Segmented
+              bleed={false}
               options={[
                 ['email', 'Email'],
                 ['phone', 'Phone'],
@@ -328,7 +331,7 @@ export default function SignInScreen() {
               />
             ) : null}
             {canSignInWithGoogle() ? (
-              <OutlineButton label="Continue with Google" onPress={signInWithGoogle} />
+              <GoogleButton onPress={signInWithGoogle} />
             ) : null}
             <OutlineButton label="Use email or phone" onPress={() => { setShowForm(true); setError(null); }} />
             <View style={[styles.links, styles.centred]}>
@@ -358,11 +361,35 @@ function OutlineButton({ label, onPress }: { label: string; onPress: () => void 
   );
 }
 
+/**
+ * Google's own button, as its sign-in branding asks: the multicolour "G" on a white button
+ * with a grey edge (dark fill in dark mode), "Continue with Google" beside it, the same height
+ * and corners as the Sign in with Apple button above it.
+ */
+function GoogleButton({ onPress }: { onPress: () => void }) {
+  const colors = GoogleButtonColors[useScheme()];
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Continue with Google"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.outline,
+        styles.google,
+        { borderColor: colors.edge, backgroundColor: colors.fill },
+        pressed && { opacity: 0.6 },
+      ]}>
+      <Image source={require('@/assets/images/google-g.png')} style={styles.googleMark} accessibilityIgnoresInvertColors />
+      <Text style={[styles.outlineLabel, { color: colors.text }]}>Continue with Google</Text>
+    </Pressable>
+  );
+}
+
 /** A small text button for the two links under the sign-in buttons. */
 function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   const palette = usePalette();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={10}>
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={13}>
       {({ pressed }) => (
         <Text style={[styles.link, { color: palette.tint, opacity: pressed ? 0.5 : 1 }]}>{label}</Text>
       )}
@@ -391,6 +418,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  google: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+  },
+  googleMark: {
+    width: 20,
+    height: 20,
   },
   outlineLabel: {
     fontSize: 17,

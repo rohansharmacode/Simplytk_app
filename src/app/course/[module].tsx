@@ -1,14 +1,28 @@
+import { SymbolView } from 'expo-symbols';
 import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LoadState } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
-import { Button, Card, Kicker, Pill, Screen, SectionHeader } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { courseDrillIcon, courseModuleIcon } from '@/components/tools/course-icons';
+import { Button, Card, Group, IconTile, Kicker, Pill, Row, Screen, SectionHeader } from '@/components/ui';
+import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
-import { bandLabel, bandsByQuestion, bandTone, canAsk, coursePathFor, DIFFICULTY_LABELS, moduleProgress } from '@/lib/course';
+import { useRun } from '@/hooks/use-run';
+import {
+  bandLabel,
+  bandsByQuestion,
+  bandTone,
+  canAsk,
+  coursePathFor,
+  DIFFICULTY_LABELS,
+  drillKey,
+  moduleProgress,
+  withBand,
+} from '@/lib/course';
+import { courseCopyFor, type CourseCopy } from '@/lib/interviews/university';
 import { askTutor, getCourse, getCourseModule, revealSolution, type CourseModule, type TutorResult } from '@/lib/site-api';
 import { hideSplash } from '@/lib/splash';
 import { openSitePath } from '@/lib/web-pages';
@@ -18,7 +32,9 @@ async function loadModule(id: string) {
   return { module, progress: course.progress };
 }
 
-/** One course module: the explainer, then each question with its answer box and tutor. */
+const DIFFICULTY_TONES = { easy: 'green', medium: 'amber', hard: 'red' } as const;
+
+/** One course module: the concept, the questions with an answer box and the tutor, then the drills. */
 export default function CourseModuleScreen() {
   const palette = usePalette();
   const { module: moduleId } = useLocalSearchParams<{ module: string }>();
@@ -27,13 +43,15 @@ export default function CourseModuleScreen() {
 
   useFocusEffect(hideSplash);
 
+  const copy = courseCopyFor(moduleId);
   const bands = useMemo(() => bandsByQuestion(data?.progress ?? []), [data]);
   const module: CourseModule | undefined = data?.module;
   const progress = module ? moduleProgress(module.questions.map((q) => q.id), bands) : null;
 
+  // The site keeps one mark per question, the latest, so a new one replaces the old.
   const marked = useCallback(
     (questionId: string, band: number) =>
-      setData((current) => current && { ...current, progress: [...current.progress, { questionId, band }] }),
+      setData((current) => current && { ...current, progress: withBand(current.progress, questionId, band) }),
     [setData],
   );
 
@@ -46,55 +64,77 @@ export default function CourseModuleScreen() {
         error={error}
         missing={missing}
         retry={refresh}
-        web={{ path: '/interview-course', title: 'Interview course' }}
+        web={copy.web}
       />
 
       {module && progress ? (
         <>
           <View style={styles.head}>
-            <Text style={[styles.title, { color: palette.text }]}>{module.title}</Text>
-            <Text style={[styles.meta, { color: palette.textSecondary }]}>
-              {`${progress.answered} of ${progress.total} answered · ${progress.ready} interview-ready`}
-            </Text>
+            <IconTile icon={courseModuleIcon(module.id)} size={44} />
+            <View style={styles.flex}>
+              <Text accessibilityRole="header" style={[styles.title, { color: palette.text }]}>
+                {module.title}
+              </Text>
+              <Text style={[styles.meta, Tabular, { color: palette.textSecondary }]}>
+                {`${progress.answered} of ${progress.total} answered · ${progress.ready} interview-ready`}
+              </Text>
+            </View>
           </View>
 
           <Card style={styles.card}>
-            <Kicker>What interviewers test</Kicker>
-            <Text style={[styles.body, { color: palette.text }]}>{module.explainer}</Text>
-            {module.objectives.length ? (
-              <View style={styles.objectives}>
-                {module.objectives.map((objective) => (
-                  <Text key={objective} style={[styles.objective, { color: palette.textSecondary }]}>
-                    {`• ${objective}`}
-                  </Text>
-                ))}
-              </View>
-            ) : null}
-            {module.drills.length ? (
-              <View style={styles.pills}>
-                {module.drills.map((drill) => (
-                  <Pill
-                    key={`${drill.to}-${drill.practiceTopic ?? ''}`}
-                    label={drill.label}
-                    onPress={() => openSitePath(coursePathFor(drill), drill.label)}
-                  />
-                ))}
-              </View>
-            ) : null}
+            <Kicker>Concept</Kicker>
+            <Text selectable style={[styles.body, { color: palette.text }]}>
+              {module.explainer}
+            </Text>
           </Card>
 
-          <SectionHeader title="Questions" icon={{ ios: 'questionmark.bubble.fill', android: 'quiz' }} count={module.questions.length} />
+          {module.objectives.length ? (
+            <Card style={styles.card}>
+              <Kicker>You will be able to</Kicker>
+              {module.objectives.map((objective) => (
+                <View key={objective} style={styles.objective}>
+                  <SymbolView
+                    name={{ ios: 'checkmark', android: 'check', web: 'check' }}
+                    tintColor={palette.tint}
+                    size={13}
+                    style={styles.objectiveIcon}
+                  />
+                  <Text style={[styles.objectiveText, { color: palette.textSecondary }]}>{objective}</Text>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
+          <SectionHeader title="Questions" count={module.questions.length} />
           {module.questions.map((question, index) => (
             <QuestionCard
               key={question.id}
               index={index + 1}
               question={question}
+              copy={copy}
               band={bands.get(question.id) ?? null}
               open={open === question.id}
               onToggle={() => setOpen((current) => (current === question.id ? null : question.id))}
               onMarked={(band) => marked(question.id, band)}
             />
           ))}
+
+          {module.drills.length ? (
+            <>
+              <SectionHeader title="Train the skill" />
+              <Group>
+                {module.drills.map((drill) => (
+                  <Row
+                    key={drillKey(drill)}
+                    icon={courseDrillIcon(drill.to)}
+                    title={drill.label}
+                    chevron
+                    onPress={() => openSitePath(coursePathFor(drill), drill.label)}
+                  />
+                ))}
+              </Group>
+            </>
+          ) : null}
         </>
       ) : null}
     </Screen>
@@ -104,6 +144,7 @@ export default function CourseModuleScreen() {
 function QuestionCard({
   index,
   question,
+  copy,
   band,
   open,
   onToggle,
@@ -111,6 +152,7 @@ function QuestionCard({
 }: {
   index: number;
   question: CourseModule['questions'][number];
+  copy: CourseCopy;
   band: number | null;
   open: boolean;
   onToggle: () => void;
@@ -120,68 +162,66 @@ function QuestionCard({
   const [answer, setAnswer] = useState('');
   const [result, setResult] = useState<TutorResult | null>(null);
   const [solution, setSolution] = useState<string | null>(null);
-  const [asking, setAsking] = useState(false);
-  const [revealing, setRevealing] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const tutor = useRun();
+  const reveal = useRun();
   const attempted = result !== null || band !== null;
 
   async function ask() {
-    setAsking(true);
-    setFailure(null);
-    try {
-      const marked = await askTutor(question.id, answer);
-      setResult(marked);
-      onMarked(marked.band);
-    } catch (thrown) {
-      setFailure(thrown instanceof Error ? thrown.message : String(thrown));
-    } finally {
-      setAsking(false);
-    }
+    const marked = await tutor.run(() => askTutor(question.id, answer));
+    if (!marked) return;
+    setResult(marked);
+    onMarked(marked.band);
   }
 
-  async function reveal() {
-    setRevealing(true);
-    setFailure(null);
-    try {
-      setSolution((await revealSolution(question.id, !attempted)).solution);
-    } catch (thrown) {
-      setFailure(thrown instanceof Error ? thrown.message : String(thrown));
-    } finally {
-      setRevealing(false);
-    }
+  async function show() {
+    const shown = await reveal.run(() => revealSolution(question.id, !attempted));
+    if (shown) setSolution(shown.solution);
   }
 
   return (
-    <Card accessibilityLabel={`Question ${index}`} onPress={open ? undefined : onToggle} style={styles.card}>
-      <View style={styles.questionHead}>
-        <Pill label={DIFFICULTY_LABELS[question.difficulty]} tone={question.difficulty === 'hard' ? 'red' : question.difficulty === 'medium' ? 'amber' : 'green'} />
-        {band !== null ? <Pill label={bandLabel(band)} tone={bandTone(band)} /> : null}
-      </View>
-      <Text style={[styles.prompt, { color: palette.text }]} onPress={open ? onToggle : undefined}>
-        {`${index}. ${question.prompt}`}
-      </Text>
+    <Card style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Question ${index}, ${DIFFICULTY_LABELS[question.difficulty]}${band !== null ? `, ${bandLabel(band)}` : ''}: ${question.prompt}`}
+        accessibilityHint={open ? 'Closes the answer box' : 'Opens a box to answer it'}
+        accessibilityState={{ expanded: open }}
+        onPress={onToggle}
+        style={({ pressed }) => [styles.questionHead, pressed && { opacity: 0.7 }]}>
+        <View style={styles.pills}>
+          <Pill label={DIFFICULTY_LABELS[question.difficulty]} tone={DIFFICULTY_TONES[question.difficulty]} />
+          {band !== null ? <Pill label={bandLabel(band)} tone={bandTone(band)} /> : null}
+        </View>
+        <Text style={[styles.prompt, { color: palette.text }]}>{`${index}. ${question.prompt}`}</Text>
+      </Pressable>
 
       {open ? (
         <>
           <TextInput
             accessibilityLabel={`Your answer to question ${index}`}
-            placeholder="Talk through your reasoning like you would to an interviewer..."
+            placeholder={copy.answerPlaceholder}
             placeholderTextColor={palette.faint}
             multiline
             value={answer}
             onChangeText={setAnswer}
             style={[styles.answer, { color: palette.text, backgroundColor: palette.raised }]}
           />
-          <Button label="Get AI feedback" icon={{ ios: 'sparkles', android: 'auto_awesome' }} busy={asking} disabled={!canAsk(answer)} onPress={() => void ask()} />
+          <Button
+            label="Get AI feedback"
+            icon={{ ios: 'sparkles', android: 'auto_awesome' }}
+            busy={tutor.busy}
+            disabled={!canAsk(answer)}
+            onPress={() => void ask()}
+          />
           {!solution ? (
             <Button
               variant="secondary"
               label={attempted ? 'Show solution' : 'Give up, show solution'}
-              busy={revealing}
-              onPress={() => void reveal()}
+              busy={reveal.busy}
+              onPress={() => void show()}
             />
           ) : null}
-          {failure ? <Text style={[styles.body, { color: palette.danger }]}>{failure}</Text> : null}
+          {tutor.error ? <Text style={[styles.body, { color: palette.danger }]}>{tutor.error}</Text> : null}
+          {reveal.error ? <Text style={[styles.body, { color: palette.danger }]}>{reveal.error}</Text> : null}
 
           {result ? (
             <View style={[styles.feedback, { backgroundColor: palette.tintSoft }]}>
@@ -196,8 +236,10 @@ function QuestionCard({
 
           {solution ? (
             <View style={[styles.feedback, { backgroundColor: palette.raised }]}>
-              <Text style={[styles.band, { color: palette.text }]}>Model answer</Text>
-              <Text style={[styles.body, { color: palette.text }]}>{solution}</Text>
+              <Text style={[styles.band, { color: palette.text }]}>{copy.solutionHeading}</Text>
+              <Text selectable style={[styles.body, { color: palette.text }]}>
+                {solution}
+              </Text>
             </View>
           ) : null}
         </>
@@ -208,7 +250,12 @@ function QuestionCard({
 
 const styles = StyleSheet.create({
   head: {
-    gap: Spacing.one,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  flex: {
+    flex: 1,
   },
   title: {
     fontSize: 26,
@@ -229,12 +276,18 @@ const styles = StyleSheet.create({
   strong: {
     fontWeight: '600',
   },
-  objectives: {
-    gap: 4,
-  },
   objective: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: Spacing.two,
+  },
+  objectiveIcon: {
+    marginTop: 4,
+  },
+  objectiveText: {
+    flex: 1,
     fontSize: 14,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   pills: {
     flexDirection: 'row',
@@ -242,8 +295,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   questionHead: {
-    flexDirection: 'row',
-    gap: Spacing.two,
+    gap: Spacing.three,
   },
   prompt: {
     fontSize: 16,

@@ -1,10 +1,11 @@
 import { SymbolView } from 'expo-symbols';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
-import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, onHero, Pill, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Chip, Empty, Hero, HeroStats, Kicker, Loading, Pill, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -13,9 +14,11 @@ import {
   daysUntil,
   evidenceCopy,
   expectedStatus,
+  firmSlug,
   formatWindow,
   groupExpected,
   lastOpened,
+  limitGroups,
   matchesSearch,
   programmeLabel,
   STATUS_LABELS,
@@ -26,6 +29,8 @@ import { hideSplash } from '@/lib/splash';
 import { PRE_UNI_TYPES, TYPES } from '@/lib/tracker/openings';
 
 const UNI_PROGRAMMES = [...TYPES];
+/** Rows drawn at first, and added by each "Show more": thousands at once froze the phone. */
+const PAGE = 40;
 const SCHOOL_PROGRAMMES = [...PRE_UNI_TYPES];
 
 /**
@@ -38,29 +43,43 @@ export default function OpeningSoonScreen() {
   const school = params.stage === 'preuni';
   const [query, setQuery] = useState('');
   const [type, setType] = useState<string | null>(null);
+  const [limit, setLimit] = useState(PAGE);
   const programmes = school ? SCHOOL_PROGRAMMES : UNI_PROGRAMMES;
-  const { data, error, refreshing, refresh } = useLoad(() => fetchExpected(programmes), school ? 'preuni' : 'uni');
+  const { data, error, refreshing, refresh, loadedAt: now } = useLoad(() => fetchExpected(programmes), school ? 'preuni' : 'uni');
 
   useFocusEffect(hideSplash);
 
-  const now = useMemo(() => new Date(), [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = useMemo(
     () => (data ?? []).filter((row) => (!type || row.programme_type === type) && matchesSearch(row, query)),
     [data, type, query],
   );
-  const groups = groupExpected(shown, now);
-  const thisWeek = (data ?? []).filter((row) => {
-    const days = daysUntil(row, now);
-    return expectedStatus(row, now) === 'due' || (days >= 0 && days <= 7);
-  }).length;
+  const { groups, hidden } = useMemo(() => limitGroups(groupExpected(shown, now), limit), [shown, now, limit]);
+  const thisWeek = useMemo(
+    () =>
+      (data ?? []).filter((row) => {
+        const days = daysUntil(row, now);
+        return expectedStatus(row, now) === 'due' || (days >= 0 && days <= 7);
+      }).length,
+    [data, now],
+  );
+
+  // A new search or programme starts again from the top rows.
+  function search(text: string) {
+    setQuery(text);
+    setLimit(PAGE);
+  }
+  function pick(next: string | null) {
+    setType(next);
+    setLimit(PAGE);
+  }
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Title eyebrow={`${currentCycle(now)} cycle`} title="Opening soon" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>{school ? 'School-age programmes' : 'Before they open'}</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>{school ? 'School-age programmes' : 'Before they open'}</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           When each programme is expected to open, from when it opened last time. Get your CV ready before the window.
         </Text>
         <HeroStats
@@ -80,25 +99,25 @@ export default function OpeningSoonScreen() {
           autoCorrect={false}
           clearButtonMode="while-editing"
           value={query}
-          onChangeText={setQuery}
+          onChangeText={search}
           style={[styles.searchInput, { color: palette.text }]}
         />
       </View>
 
       <View style={styles.chips}>
-        <Chip label="All" selected={type === null} onPress={() => setType(null)} />
+        <Chip label="All" selected={type === null} onPress={() => pick(null)} />
         {programmes.map((programme) => (
           <Chip
             key={programme}
             label={programmeLabel(programme)}
             selected={type === programme}
-            onPress={() => setType(type === programme ? null : programme)}
+            onPress={() => pick(type === programme ? null : programme)}
           />
         ))}
       </View>
 
       {error && !data ? (
-        <Empty title="Couldn’t load the predictions" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load the predictions" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : groups.length === 0 ? (
@@ -107,25 +126,34 @@ export default function OpeningSoonScreen() {
           body={data.length ? 'Try another firm or programme.' : 'Everything we expected this cycle has opened. It’s all in the Tracker.'}
         />
       ) : (
-        groups.map((group) => (
-          <View key={group.key} style={styles.section}>
-            <SectionHeader
-              title={group.title}
-              icon={
-                group.key === 'due'
-                  ? { ios: 'bell.badge.fill', android: 'notifications_active' }
-                  : group.key === 'upcoming'
-                    ? { ios: 'calendar', android: 'calendar_month' }
-                    : { ios: 'hourglass', android: 'hourglass_top' }
-              }
-              tone={group.key === 'due' ? 'blue' : group.key === 'upcoming' ? 'green' : 'amber'}
-              count={group.rows.length}
+        <>
+          {groups.map((group) => (
+            <View key={group.key} style={styles.section}>
+              <SectionHeader
+                title={group.title}
+                icon={
+                  group.key === 'due'
+                    ? { ios: 'bell.badge.fill', android: 'notifications_active' }
+                    : group.key === 'upcoming'
+                      ? { ios: 'calendar', android: 'calendar_month' }
+                      : { ios: 'hourglass', android: 'hourglass_top' }
+                }
+                tone={group.key === 'due' ? 'blue' : group.key === 'upcoming' ? 'green' : 'amber'}
+                count={group.total}
+              />
+              {group.rows.map((row) => (
+                <Prediction key={row.id} row={row} now={now} />
+              ))}
+            </View>
+          ))}
+          {hidden > 0 ? (
+            <Button
+              variant="secondary"
+              label={`Show ${Math.min(PAGE, hidden)} more of ${hidden}`}
+              onPress={() => setLimit((n) => n + PAGE)}
             />
-            {group.rows.map((row) => (
-              <Prediction key={row.id} row={row} now={now} />
-            ))}
-          </View>
-        ))
+          ) : null}
+        </>
       )}
     </Screen>
   );
@@ -133,10 +161,16 @@ export default function OpeningSoonScreen() {
 
 function Prediction({ row, now }: { row: ExpectedRow; now: Date }) {
   const palette = usePalette();
+  const router = useRouter();
   const status = expectedStatus(row, now);
   const days = daysUntil(row, now);
+  // The firm's page, as the site's card links its logo there; a firm without a page stays plain.
+  const slug = firmSlug(row);
   return (
-    <Card style={styles.card}>
+    <Card
+      style={styles.card}
+      accessibilityLabel={slug ? `${row.company_name}, ${programmeLabel(row.programme_type)}` : undefined}
+      onPress={slug ? () => router.push({ pathname: '/company/[slug]', params: { slug } }) : undefined}>
       <View style={styles.cardHead}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.firm, { color: palette.text }]} numberOfLines={1}>
@@ -166,7 +200,6 @@ function Prediction({ row, now }: { row: ExpectedRow; now: Date }) {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

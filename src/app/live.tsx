@@ -1,12 +1,14 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { LOAD_ERROR_BODY } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
 import { Text } from '@/components/text';
-import { Button, Empty, Hero, HeroStats, Kicker, Loading, onHero, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Empty, Hero, HeroStats, Kicker, Loading, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
+import { usePalette } from '@/hooks/use-palette';
 import { detectedAt, groupByDay, isNew } from '@/lib/openings/live';
 import { fetchLiveFeed } from '@/lib/openings/queries';
 import { hideSplash } from '@/lib/splash';
@@ -16,7 +18,8 @@ const REFRESH_MS = 60_000;
 
 /** Every opening the moment the website's scrapers detect it, newest first. */
 export default function LiveScreen() {
-  const { data, error, refreshing, refresh, reload } = useLoad(fetchLiveFeed);
+  const palette = usePalette();
+  const { data, error, refreshing, refresh, reload, loadedAt: now } = useLoad(fetchLiveFeed);
 
   useFocusEffect(
     useCallback(() => {
@@ -26,7 +29,6 @@ export default function LiveScreen() {
     }, [reload]),
   );
 
-  const now = useMemo(() => new Date(), [data]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = data ? groupByDay(data, now) : [];
   const today = data?.filter((row) => row.first_seen_at && isNew(row.first_seen_at, now)).length;
 
@@ -36,10 +38,10 @@ export default function LiveScreen() {
 
       <Hero>
         <View style={styles.live}>
-          <View style={styles.dot} />
-          <Kicker color={onHero.secondary}>Live · refreshes every minute</Kicker>
+          <View style={[styles.dot, { backgroundColor: palette.success }]} />
+          <Kicker color={palette.tint}>Live · refreshes every minute</Kicker>
         </View>
-        <Text style={styles.heroBody}>Every opening the moment our scrapers spot it, newest first.</Text>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>Every opening the moment our scrapers spot it, newest first.</Text>
         <HeroStats
           stats={[
             { value: today == null ? '–' : String(today), label: 'In the last day' },
@@ -52,7 +54,7 @@ export default function LiveScreen() {
       </Hero>
 
       {error && !data ? (
-        <Empty title="Couldn’t load the feed" body={error} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
+        <Empty title="Couldn’t load the feed" body={LOAD_ERROR_BODY} action={<Button variant="secondary" label="Try again" onPress={refresh} />} />
       ) : !data ? (
         <Loading />
       ) : groups.length === 0 ? (
@@ -89,10 +91,8 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#34D399',
   },
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

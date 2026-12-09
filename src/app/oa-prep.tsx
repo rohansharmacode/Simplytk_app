@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { LoadState } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
-import { Card, Hero, HeroStats, Kicker, onHero, Pill, Screen, Segmented, Title } from '@/components/ui';
+import { Card, Hero, HeroStats, Kicker, Pill, Screen, Segmented, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -52,8 +52,8 @@ export default function OaPrepScreen() {
       <Title eyebrow="Online assessment prep" title="OA prep" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>What the firms send</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>What the firms send</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           Pick your firm to see the test it sends, who builds it, and the drills that train it, in the order to play them.
         </Text>
         <HeroStats
@@ -196,6 +196,7 @@ function Games({ games }: { games: GameLink[] }) {
           key={`${game.to}-${index}`}
           accessibilityRole="button"
           onPress={() => openSitePath(game.to, game.label)}
+          hitSlop={{ top: 6, bottom: 6 }}
           style={({ pressed }) => [styles.game, { backgroundColor: palette.tintSoft }, pressed && { opacity: 0.6 }]}>
           <Text style={[styles.gameLabel, { color: palette.tint }]}>{`${index + 1}. ${game.label}`}</Text>
         </Pressable>
@@ -206,7 +207,6 @@ function Games({ games }: { games: GameLink[] }) {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },
@@ -258,6 +258,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 7,
+    // With the 6 pt hitSlop above and below, the touch area is 44 pt.
+    minHeight: 32,
+    justifyContent: 'center',
   },
   gameLabel: {
     fontSize: 13,

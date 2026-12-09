@@ -4,7 +4,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
-import { Button, Card, Hero, Kicker, onHero, Pill, Screen } from '@/components/ui';
+import { Button, Card, Hero, Kicker, Pill, Screen } from '@/components/ui';
 import { Spacing, Tabular } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -31,13 +31,14 @@ export default function DuelScreen() {
 
   async function act(action: 'accept' | 'cancel') {
     setBusy(true);
-    try {
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       setData(await actOnDuel(code, action));
-    } catch (failure) {
-      Alert.alert('Couldn’t do that', failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setBusy(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t do that', failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setBusy(false));
   }
 
   function share(duel: Duel) {
@@ -55,11 +56,11 @@ export default function DuelScreen() {
         <>
           <Hero>
             <View style={styles.heroHead}>
-              <Kicker color={onHero.secondary}>{`1v1 · ${duel.label}`}</Kicker>
-              <Text style={styles.heroNote}>{duel.status === 'open' || duel.status === 'live' ? duelDeadline(duel.expiresAt, now) : ''}</Text>
+              <Kicker color={palette.tint}>{`1v1 · ${duel.label}`}</Kicker>
+              <Text style={[styles.heroNote, { color: palette.textSecondary }]}>{duel.status === 'open' || duel.status === 'live' ? duelDeadline(duel.expiresAt, now) : ''}</Text>
             </View>
-            <Text style={styles.headline}>{duelHeadline(duel)}</Text>
-            <Text style={styles.heroBody}>{`One ranked run each, ${duel.lowerIsBetter ? 'lowest' : 'highest'} score wins.`}</Text>
+            <Text style={[styles.headline, { color: palette.text }]}>{duelHeadline(duel)}</Text>
+            <Text style={[styles.heroBody, { color: palette.textSecondary }]}>{`One ranked run each, ${duel.lowerIsBetter ? 'lowest' : 'highest'} score wins.`}</Text>
           </Hero>
 
           <View style={styles.sides}>
@@ -137,19 +138,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   heroNote: {
-    color: onHero.secondary,
     fontSize: 13,
     fontWeight: '600',
   },
   headline: {
-    color: onHero.text,
     fontSize: 22,
     lineHeight: 28,
     fontWeight: '700',
     letterSpacing: -0.4,
   },
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

@@ -1,4 +1,4 @@
-import type { AiQuota, AiTier, MockRound } from '@/lib/site-api';
+import type { AiQuota, AiTier } from '@/lib/site-api';
 
 /** CVs over this size are refused by the site, so the app refuses them first. */
 export const CV_MAX_BYTES = 5 * 1024 * 1024;
@@ -30,9 +30,11 @@ export function quotaLine(quota: AiQuota | null | undefined, noun: string): stri
   if (quota.pass) return `Your pass covers every ${noun} at full depth.`;
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
   if (quota.freeLeft > 0) {
+    // The CV rater and the cover letter tool have no quick runs after the full-depth ones.
+    if (quota.quickPerDay <= 0) return `${plural(quota.freeLeft, `full-depth ${noun}`)} left today.`;
     return `${plural(quota.freeLeft, `full-depth ${noun}`)} left today, then ${plural(quota.quickPerDay, 'quick one')}.`;
   }
-  const quick = Math.max(0, quota.quickLeft);
+  const quick = quota.quickPerDay > 0 ? Math.max(0, quota.quickLeft) : 0;
   if (quick > 0) return `Today's full-depth ${noun} is used. ${plural(quick, `quick ${noun}`)} left.`;
   if (quota.credits > 0) return `${plural(quota.credits, `saved ${noun}`)} left.`;
   return `Today's ${noun}s are used. They come back tomorrow.`;
@@ -54,22 +56,12 @@ export function formatClock(seconds: number): string {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-/** The mock interview's mark: the mean of the rounds that were scored, one decimal. */
-export function averageScore(rounds: Pick<MockRound, 'score'>[]): number | null {
-  const scored = rounds.map((r) => r.score).filter((s): s is number => s != null);
-  if (!scored.length) return null;
-  return Math.round((scored.reduce((a, b) => a + b, 0) / scored.length) * 10) / 10;
-}
-
 /** The site wants 40 characters before it marks an interview answer. */
 export const MIN_ANSWER_CHARS = 40;
 
 export function canScore(answer: string): boolean {
   return answer.trim().length >= MIN_ANSWER_CHARS;
 }
-
-/** Seconds a mock interview gives each answer. */
-export const MOCK_ANSWER_SECONDS = 120;
 
 /** Characters of the 4,000 the UCAS form allows, across the three answers. */
 export function statementLength(answers: string[]): number {

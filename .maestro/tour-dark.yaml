@@ -21,11 +21,11 @@ appId: com.simplytk.app
 - tapOn:
     point: 50%, 95%
 - waitForAnimationToEnd
-- takeScreenshot: d04-daily
+- takeScreenshot: d04-community
 - tapOn:
     point: 67%, 95%
 - waitForAnimationToEnd
-- takeScreenshot: d05-ranks
+- takeScreenshot: d05-progress
 - tapOn:
     point: 84%, 95%
 - waitForAnimationToEnd

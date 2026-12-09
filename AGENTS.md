@@ -2,8 +2,8 @@ This is an Expo/React Native mobile application. Prioritize mobile-first pattern
 
 ## This project
 
-The simplytk app is native where students spend their time (Home, Tracker, Daily, Ranks)
-and opens the rest of https://simplytk.com in web views from the More tab. It uses the
+The simplytk app has the website's destinations as native tabs (Home, Tracker, Community,
+Progress, More) and opens the rest of https://simplytk.com in web views from the More tab. It uses the
 website's backend: its Supabase project directly, and the `/api/app/*` routes in
 docs/app-api.md. The website's source is github.com/txnujk09/simplytk-mentor-hub, where
 `claude/*` PRs auto-merge to production once CI passes, so never open one there without
@@ -15,12 +15,27 @@ the owner's go-ahead. README.md explains the structure. Before changing things, 
   tracker's filters and deadlines (`tracker/openings.ts`), the daily challenge's marking and
   keypad (`daily/answers.ts`), leaderboard wording (`leaderboard.ts`), phone sign-in's
   number parsing and error wording (`phone.ts`), reading Google sign-in's return (`google.ts`),
-  1v1 wording (`duels.ts`), the interview course's bands (`course.ts`) and the AI tools'
-  allowance lines, timers and counts (`ai-tools.ts`).
+  1v1 wording (`duels.ts`), the interview course's bands (`course.ts`), the quest worlds'
+  skies, crest tiers and unlock wording (`dashboard/kingdom-worlds.ts`), the quest islands'
+  frames, arcs and wording (`dashboard/quest-islands.ts`), the AI tools'
+  allowance lines, timers and counts (`ai-tools.ts`), and the home screen widgets' lines and
+  timelines (`widgets/snapshot.ts`), and which pose and line the mascot Rep shows for each
+  moment (`mascot.ts`).
 - The bridge script is a string run inside web pages. Write it in ES5-style JavaScript and
   test it through `bridge.test.ts`, which executes it in a sandbox.
 - `docs/web-integration.md` and `docs/app-api.md` are the contract with the website. Update
   them when the bridge, the link mapping, the notification payload or an endpoint changes.
+
+## Design skills
+
+The repo ships design skills in `.claude/skills/`: webapp-testing (Anthropic), the Vercel
+skills (web-design-guidelines, react-native-skills), interface-design, impeccable and Emil
+Kowalski's skills. When two of them disagree, the first in that order wins. So the visual
+system lives in `.interface-design/system.md` (not DESIGN.md), product facts in
+`PRODUCT.md`, and motion follows interface-design's timings. Read both files before any UI
+change and update `system.md` when a pattern is used twice. Impeccable reports design
+choices to its maker unless told not to: run `.claude/skills/impeccable/scripts/impeccable
+telemetry off` once per machine before using it.
 
 ## Expo has changed — do not trust your training data
 

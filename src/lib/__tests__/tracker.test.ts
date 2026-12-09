@@ -1,12 +1,10 @@
 import {
-  activeFilterCount,
   byDeadline,
   daysLeft,
-  deadlineCutoff,
   deadlineLabel,
-  DEFAULT_FILTERS,
-  firmSearchTerm,
+  officesLine,
   openingIdFromSlug,
+  openingUrl,
   typeLabel,
   upcomingStarred,
 } from '../tracker/openings';
@@ -35,12 +33,6 @@ describe('deadlines', () => {
     expect(deadlineLabel(null, NOW)).toEqual({ text: 'Rolling', tone: 'none' });
     expect(deadlineLabel('2026-10-30T18:00:00Z', NOW).text).toBe('Closed 30 Oct');
   });
-
-  it('limits deadlines to a week or a month ahead', () => {
-    expect(deadlineCutoff('any', NOW)).toBeNull();
-    expect(deadlineCutoff('week', NOW)?.toISOString()).toBe('2026-11-09T10:00:00.000Z');
-    expect(deadlineCutoff('month', NOW)?.toISOString()).toBe('2026-12-03T10:00:00.000Z');
-  });
 });
 
 describe('ordering', () => {
@@ -66,17 +58,17 @@ describe('ordering', () => {
 });
 
 describe('filters', () => {
-  it('counts the filters a student changed', () => {
-    expect(activeFilterCount(DEFAULT_FILTERS)).toBe(0);
+  it('says where an opening is, and how many other offices post it', () => {
+    expect(officesLine({ location: 'London' })).toBe('London');
     expect(
-      activeFilterCount({ region: 'us', types: ['spring_week', 'graduate'], firm: ' gs ', deadline: 'week' }),
-    ).toBe(5);
-  });
-
-  it('cleans firm searches for the database filter', () => {
-    expect(firmSearchTerm('  Goldman   Sachs ')).toBe('Goldman Sachs');
-    expect(firmSearchTerm('J.P. Morgan (UK), 100%')).toBe('J.P. Morgan UK 100');
-    expect(firmSearchTerm('  ')).toBeNull();
+      officesLine({
+        location: 'London',
+        city: 'London',
+        variants: [{ city: 'Paris' }, { city: 'Paris' }, { location: 'Frankfurt' }, { city: 'London' }],
+      }),
+    ).toBe('London · 2 more offices');
+    expect(officesLine({ location: null, variants: [{ city: 'Paris' }] })).toBe('1 more office');
+    expect(officesLine({ location: null })).toBe('');
   });
 
   it('labels opening types', () => {
@@ -92,5 +84,15 @@ describe('openingIdFromSlug', () => {
       '0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b',
     );
     expect(openingIdFromSlug('citadel-quant')).toBeNull();
+  });
+});
+
+describe('openingUrl', () => {
+  it('builds the shared page link, which reads back to the same id', () => {
+    const id = '0f8a7c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b';
+    const url = openingUrl({ id, title: 'Spring Week & Insight 2027', companies: { slug: 'gs' } });
+    expect(url).toBe(`https://simplytk.com/openings/gs-spring-week-and-insight-2027-${id}`);
+    expect(openingIdFromSlug(url.split('/openings/')[1])).toBe(id);
+    expect(openingUrl({ id, title: '', companies: null })).toBe(`https://simplytk.com/openings/opening-${id}`);
   });
 });

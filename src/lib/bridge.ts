@@ -66,7 +66,16 @@ type BridgeConfig = {
   platform: string;
   appVersion: string;
   siteHosts: string[];
+  /**
+   * The student signed in to the app, or null when nobody is. A simplytk.com sign-in the web
+   * view kept for anyone else (the previous student on a shared phone) is wiped before the
+   * site's scripts read it. Left out, the check is skipped.
+   */
+  userId?: string | null;
 };
+
+/** The site's Supabase project, whose session lives in localStorage under `sb-<ref>-auth-token`. */
+const AUTH_KEY = /^sb-.+-auth-token$/;
 
 /** Injected before any page script runs, in the main frame only. */
 export function bridgeScript(config: BridgeConfig): string {
@@ -77,6 +86,34 @@ export function bridgeScript(config: BridgeConfig): string {
 
   function post(message) {
     try { window.ReactNativeWebView.postMessage(JSON.stringify(message)); } catch (e) {}
+  }
+
+  // The web view's sign-in belongs to the app's student. One kept for someone else (or any,
+  // once the app is signed out) is wiped with the rest of the site's storage, keeping only
+  // the theme, so the next student never sees the previous one's account or data.
+  if (onSite && config.userId !== undefined) {
+    try {
+      var owner = function (key) {
+        var stored = JSON.parse(localStorage.getItem(key) || 'null');
+        if (stored && stored.user && stored.user.id) return stored.user.id;
+        var user = JSON.parse(localStorage.getItem(key + '-user') || 'null');
+        return user && user.user && user.user.id;
+      };
+      var stale = false;
+      for (var k = 0; k < localStorage.length; k++) {
+        var key = localStorage.key(k) || '';
+        if (!${AUTH_KEY}.test(key)) continue;
+        var id = null;
+        try { id = owner(key); } catch (e) {}
+        if (!config.userId || id !== config.userId) { stale = true; break; }
+      }
+      if (stale) {
+        var theme = localStorage.getItem('simplytk-theme');
+        localStorage.clear();
+        try { sessionStorage.clear(); } catch (e) {}
+        if (theme) localStorage.setItem('simplytk-theme', theme);
+      }
+    } catch (e) {}
   }
 
   // First launch in the app follows the phone's light/dark setting rather than the
@@ -250,7 +287,7 @@ export function bridgeScript(config: BridgeConfig): string {
     var signedIn = false;
     try {
       for (var i = 0; i < localStorage.length; i++) {
-        if (/^sb-.+-auth-token$/.test(localStorage.key(i) || '')) { signedIn = true; break; }
+        if (${AUTH_KEY}.test(localStorage.key(i) || '')) { signedIn = true; break; }
       }
     } catch (e) {}
     var message = {

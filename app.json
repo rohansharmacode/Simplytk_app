@@ -2,7 +2,7 @@
   "expo": {
     "name": "simplytk",
     "slug": "simplytk",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "simplytk",
@@ -14,7 +14,8 @@
     ],
     "ios": {
       "bundleIdentifier": "com.simplytk.app",
-      "supportsTablet": false,
+      "supportsTablet": true,
+      "requireFullScreen": false,
       "associatedDomains": [
         "applinks:simplytk.com",
         "webcredentials:simplytk.com"
@@ -22,6 +23,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "simplytk uses your camera to record your answers in mock interviews.",
         "NSMicrophoneUsageDescription": "simplytk uses your microphone to record your answers in mock interviews.",
+        "NSPhotoLibraryAddUsageDescription": "simplytk saves your share cards and the images you choose to Photos.",
         "ITSAppUsesNonExemptEncryption": false
       },
       "usesAppleSignIn": true
@@ -85,7 +87,59 @@
       "expo-sharing",
       "expo-sqlite",
       "expo-apple-authentication",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "simplytk uses your photos to set your profile picture or attach a screenshot to a bug report.",
+          "cameraPermission": "simplytk uses your camera to record your answers in mock interviews.",
+          "microphonePermission": "simplytk uses your microphone to record your answers in mock interviews."
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.simplytk.app",
+          "widgets": [
+            {
+              "name": "NextDeadline",
+              "displayName": "Next deadline",
+              "description": "The soonest deadline among your starred openings.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/NextDeadline.tsx"
+              }
+            },
+            {
+              "name": "Streak",
+              "displayName": "Daily streak",
+              "description": "Your daily challenge streak and whether today's is done.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/Streak.tsx"
+              }
+            },
+            {
+              "name": "League",
+              "displayName": "League",
+              "description": "Your weekly league and your place in it.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "initialLayout": "./src/widgets/League.tsx"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

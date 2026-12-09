@@ -2,7 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { useRouter, type Href } from 'expo-router';
 import { useEffect } from 'react';
 
-import { hrefForNotificationData } from '@/lib/routes';
+import { hrefForNotificationData, TAB_ROOTS } from '@/lib/routes';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -12,8 +12,6 @@ Notifications.setNotificationHandler({
     shouldShowList: true,
   }),
 });
-
-const TAB_ROOTS = ['/', '/tracker', '/daily', '/ranks', '/more'];
 
 type Router = ReturnType<typeof useRouter>;
 

@@ -2,10 +2,11 @@ import { useFocusEffect } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Field, Note, Points, ScoreBadge } from '@/components/ai-tool';
+import { Note, Points, ScoreBadge } from '@/components/ai-tool';
+import { Field } from '@/components/field';
 import { LoadState } from '@/components/load-state';
 import { Text } from '@/components/text';
-import { Button, Card, Hero, HeroStats, Kicker, onHero, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Hero, HeroStats, Kicker, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -74,8 +75,8 @@ export default function PsBuilderScreen() {
       {data && form ? (
         <>
           <Hero>
-            <Kicker color={onHero.secondary}>The three UCAS questions</Kicker>
-            <Text style={styles.heroBody}>
+            <Kicker color={palette.tint}>The three UCAS questions</Kicker>
+            <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
               Write each answer here, then have an admissions tutor review the whole statement: what works, what repeats and
               how well it fits the course.
             </Text>
@@ -125,14 +126,14 @@ export default function PsBuilderScreen() {
           {review ? (
             <>
               <Hero>
-                <Kicker color={onHero.secondary}>Tutor’s review</Kicker>
+                <Kicker color={palette.tint}>Tutor’s review</Kicker>
                 <HeroStats
                   stats={[
                     { value: `${review.overallScore}`, label: 'Overall /10' },
                     ...(review.cohesion ? [{ value: `${review.cohesion.score}`, label: 'Flows /10' }] : []),
                   ]}
                 />
-                <Text style={styles.heroBody}>{review.tutorSummary}</Text>
+                <Text style={[styles.heroBody, { color: palette.textSecondary }]}>{review.tutorSummary}</Text>
               </Hero>
               <Note text={tierNote(review.tier)} />
               {review.questionFeedback.map((feedback) => (
@@ -186,7 +187,6 @@ export default function PsBuilderScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

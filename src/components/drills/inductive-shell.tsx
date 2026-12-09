@@ -1,0 +1,280 @@
+import { useCallback, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { ResultCard } from '@/components/drills/result-card';
+import { Text } from '@/components/text';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
+import { useLeaveGuard } from '@/hooks/use-leave-guard';
+import { usePalette } from '@/hooks/use-palette';
+import { useHeaderInset } from '@/hooks/use-header-inset';
+import { getBestScore, recordScore } from '@/lib/best-scores';
+import { formatRunClock } from '@/lib/drills/inductive-reasoning';
+import { hapticFinished } from '@/lib/haptics';
+
+/**
+ * The frame the shape drills share (Operators, Inductive Reasoning, Figure Series): a ready
+ * screen with the rules and an example, a timed run of items the board drives itself, and a
+ * result out of a maximum with the run's review underneath. LevelShell has no room for the
+ * review of missed items, which is the point of these drills, so they have their own.
+ * Runs are practice runs kept on the device (see src/lib/best-scores.ts).
+ */
+
+type Phase = 'ready' | 'playing' | 'done';
+
+export type ItemRunResult = {
+  score: number;
+  /** The line under the score, like "3 wrong, 1 skipped". */
+  detail: string;
+  /** An extra line under the detail, when the run earned one. */
+  note?: string;
+  /** Shown under the result card: the items missed, with their rules. */
+  review?: ReactNode;
+};
+
+export type ItemRun = {
+  /** End the run and show its result. */
+  finish: (result: ItemRunResult) => void;
+};
+
+type Props = {
+  slug: string;
+  intro: string;
+  rules: string[];
+  /** A worked example under the rules, on the ready screen only. */
+  example?: ReactNode;
+  /** The caption over the result, like "Result". */
+  resultLabel: string;
+  /** The most a run can score, shown after the score as "/20". */
+  outOf: number;
+  /** The board, shown while a run is playing. Remounted for every run. */
+  children: (run: ItemRun) => ReactNode;
+};
+
+const VARIANT = 'best';
+
+export function ItemRunShell({ slug, intro, rules, example, resultLabel, outOf, children }: Props) {
+  const palette = usePalette();
+  const [phase, setPhase] = useState<Phase>('ready');
+  // Back mid-run asks first; the run's score would be thrown away.
+  useLeaveGuard(phase === 'playing');
+  const [run, setRun] = useState(0);
+  const [result, setResult] = useState<(ItemRunResult & { newBest: boolean }) | null>(null);
+  const best = getBestScore(slug, VARIANT);
+
+  const start = () => {
+    setRun((n) => n + 1);
+    setPhase('playing');
+  };
+
+  const finish = useCallback(
+    (outcome: ItemRunResult) => {
+      const newBest = recordScore(slug, VARIANT, outcome.score);
+      setResult({ ...outcome, newBest });
+      hapticFinished();
+      setPhase('done');
+    },
+    [slug],
+  );
+
+  if (phase === 'playing') {
+    return (
+      <View key={run} style={[styles.flex, { backgroundColor: palette.background }]}>
+        <View style={[styles.flex, Readable]}>{children({ finish })}</View>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: palette.background }}
+      contentContainerStyle={[styles.content, Readable]}
+      contentInsetAdjustmentBehavior="automatic">
+      {phase === 'done' && result ? (
+        <ResultCard
+          caption={resultLabel}
+          value={result.score}
+          suffix={`/${outOf}`}
+          accessibilityLabel={`Final score ${result.score} out of ${outOf}`}
+          lines={[result.detail, result.note]}
+          best={best !== null ? `Your best: ${best}` : 'No score this time'}
+          newBest={result.newBest}
+        />
+      ) : (
+        <View style={styles.intro}>
+          <Text style={[styles.body, { color: palette.text }]}>{intro}</Text>
+          {rules.map((rule) => (
+            <View key={rule} style={styles.rule}>
+              <Text style={[styles.body, { color: palette.tint }]}>•</Text>
+              <Text style={[styles.body, styles.flex, { color: palette.textSecondary }]}>{rule}</Text>
+            </View>
+          ))}
+          {example ?? null}
+          <Text style={[styles.note, { color: palette.textSecondary }]}>
+            {best !== null ? `Your best: ${best}/${outOf}` : 'No score yet'}
+          </Text>
+        </View>
+      )}
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={start}
+        style={({ pressed }) => [
+          styles.start,
+          { backgroundColor: palette.tint },
+          pressed && { transform: [{ scale: 0.97 }] },
+        ]}>
+        <Text style={[styles.startLabel, { color: palette.onTint }]}>
+          {phase === 'done' ? 'Play again' : 'Start'}
+        </Text>
+      </Pressable>
+
+      <Text style={[styles.note, { color: palette.textSecondary }]}>
+        Practice run: your best is saved on this phone. Ranked runs and leaderboards are on
+        simplytk.com for now.
+      </Text>
+
+      {phase === 'done' && result?.review ? result.review : null}
+    </ScrollView>
+  );
+}
+
+/** The bar over a running board: what to track on the left, the clock on the right, a time track. */
+export function RunStatus({
+  items,
+  remaining,
+  total,
+}: {
+  /** Labelled numbers, like [{ label: 'Item', value: '3 / 20' }]. */
+  items: { label: string; value: string }[];
+  remaining: number;
+  total: number;
+}) {
+  const palette = usePalette();
+  const headerInset = useHeaderInset();
+  const fraction = Math.max(0, Math.min(1, remaining / total));
+  return (
+    <View style={{ paddingTop: headerInset }}>
+      <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
+        {items.map((item) => (
+          <View key={item.label} accessible accessibilityLabel={`${item.label} ${item.value}`}>
+            <Text style={[styles.statusLabel, { color: palette.textSecondary }]}>{item.label.toUpperCase()}</Text>
+            <Text style={[styles.status, { color: palette.text }]}>{item.value}</Text>
+          </View>
+        ))}
+        <View style={styles.statusEnd} accessible accessibilityLabel={`Time left ${formatRunClock(remaining)}`}>
+          <Text style={[styles.statusLabel, { color: palette.textSecondary }]}>TIME</Text>
+          <Text style={[styles.status, { color: palette.text }]}>{formatRunClock(remaining)}</Text>
+        </View>
+      </View>
+      <View style={[styles.track, { backgroundColor: palette.muted }]}>
+        <View style={[styles.track, { backgroundColor: palette.tint, width: `${fraction * 100}%` }]} />
+      </View>
+    </View>
+  );
+}
+
+/** A heading over the review of missed items, under the result. */
+export function ReviewHeading({ children }: { children: string }) {
+  const palette = usePalette();
+  return (
+    <Text accessibilityRole="header" style={[styles.reviewHeading, { color: palette.text }]}>
+      {children}
+    </Text>
+  );
+}
+
+/** A quiet text button, like Skip. */
+export function TextButton({
+  label,
+  onPress,
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}) {
+  const palette = usePalette();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [styles.textButton, { opacity: disabled ? 0.4 : pressed ? 0.6 : 1 }]}>
+      <Text style={[styles.textButtonLabel, { color: palette.tint }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  content: {
+    padding: Spacing.four,
+    paddingBottom: Spacing.six,
+    gap: Spacing.five,
+  },
+  intro: {
+    gap: Spacing.two,
+  },
+  rule: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  body: {
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  note: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  start: {
+    alignItems: 'center',
+    paddingVertical: Spacing.four,
+    borderRadius: Radius.pill,
+  },
+  startLabel: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  statusBar: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: Spacing.five,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  statusEnd: {
+    marginLeft: 'auto',
+    alignItems: 'flex-end',
+  },
+  statusLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.4,
+  },
+  status: {
+    fontSize: 20,
+    fontWeight: '700',
+    ...Tabular,
+  },
+  track: {
+    height: 3,
+  },
+  reviewHeading: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  textButton: {
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  textButtonLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});

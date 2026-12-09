@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import {
   StyleSheet,
   Text as NativeText,
@@ -6,6 +7,8 @@ import {
   type TextProps,
   type TextStyle,
 } from 'react-native';
+
+import { Type, type TypeStyle } from '@/constants/theme';
 
 /**
  * Text in Inter, simplytk.com's typeface. A custom font picks its weight by family, not by
@@ -45,8 +48,20 @@ function withInter<S extends TextStyle>(style: S | undefined): TextStyle {
   return { ...rest, fontFamily: interFor(fontWeight) };
 }
 
-export function Text({ style, ...props }: TextProps) {
-  return <NativeText {...props} style={withInter(style as TextStyle)} />;
+/**
+ * Inside a centred block (the hero card), text centres itself unless its style says otherwise.
+ */
+export const CenteredText = createContext(false);
+
+/**
+ * `type` picks a style from the type scale (`Type` in src/constants/theme.ts); `style` adds a
+ * colour or overrides it.
+ */
+export function Text({ style, type, ...props }: TextProps & { type?: TypeStyle }) {
+  const centered = useContext(CenteredText);
+  const flat = type ? StyleSheet.flatten([Type[type], style]) : style;
+  const inter = withInter(flat as TextStyle);
+  return <NativeText {...props} style={centered && !inter.textAlign ? { textAlign: 'center', ...inter } : inter} />;
 }
 
 export function TextInput({ style, ...props }: TextInputProps & { ref?: React.Ref<React.ComponentRef<typeof NativeTextInput>> }) {

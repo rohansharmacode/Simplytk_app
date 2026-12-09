@@ -5,7 +5,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { LoadState } from '@/components/load-state';
 import { Text, TextInput } from '@/components/text';
-import { Button, Card, Chip, Group, Hero, HeroStats, Kicker, onHero, Row, Screen, SectionHeader, Title } from '@/components/ui';
+import { Button, Card, Chip, Group, Hero, HeroStats, Kicker, Row, Screen, SectionHeader, Title } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
@@ -35,14 +35,15 @@ export default function DuelsScreen() {
   async function start() {
     if (!chosen) return;
     setCreating(true);
-    try {
+    // A promise chain, not try/finally: the React Compiler skips any function with a finally.
+    await (async () => {
       const { code: created } = await createDuel(chosen.key);
       router.push({ pathname: '/duels/[code]', params: { code: created } });
-    } catch (failure) {
-      Alert.alert('Couldn’t start the 1v1', failure instanceof Error ? failure.message : String(failure));
-    } finally {
-      setCreating(false);
-    }
+    })()
+      .catch((failure: unknown) => {
+        Alert.alert('Couldn’t start the 1v1', failure instanceof Error ? failure.message : String(failure));
+      })
+      .finally(() => setCreating(false));
   }
 
   function open() {
@@ -64,8 +65,8 @@ export default function DuelsScreen() {
       <Title eyebrow="Practice" title="1v1 challenge" />
 
       <Hero>
-        <Kicker color={onHero.secondary}>One run each</Kicker>
-        <Text style={styles.heroBody}>
+        <Kicker color={palette.tint}>One run each</Kicker>
+        <Text style={[styles.heroBody, { color: palette.textSecondary }]}>
           Pick a game and send the link. Whoever accepts is your opponent, and the best ranked run wins.
         </Text>
         <HeroStats
@@ -77,7 +78,7 @@ export default function DuelsScreen() {
         />
       </Hero>
 
-      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} web={{ path: '/1v1', title: '1v1 challenge' }} />
+      <LoadState loaded={!!data} error={error} missing={missing} retry={refresh} />
 
       {data ? (
         <>
@@ -154,7 +155,6 @@ export default function DuelsScreen() {
 
 const styles = StyleSheet.create({
   heroBody: {
-    color: onHero.secondary,
     fontSize: 15,
     lineHeight: 21,
   },

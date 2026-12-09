@@ -3,8 +3,10 @@ import { NativeTabs } from 'expo-router/native-tabs';
 import { usePalette } from '@/hooks/use-palette';
 
 /**
- * The app's five native tabs. Home, Tracker, Daily and Ranks are native screens; More
- * lists everything else on simplytk.com, which opens in a web view.
+ * The app's five native tabs, the website's own destinations: Home, Tracker, Community,
+ * Progress and More. The site has six; Explore's tools and Account live under More here,
+ * because a tab bar holds five at most. The daily challenge and the leaderboards open
+ * from Home and Progress.
  *
  * This is the system tab bar, so on iOS 26 it is Liquid Glass and shrinks while you
  * scroll down, as in Music and the App Store. The colours below only apply on iOS 18 and
@@ -35,13 +37,16 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: 'star', selected: 'star.fill' }} md="star" />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="daily" contentStyle={{ backgroundColor: palette.background }}>
-        <NativeTabs.Trigger.Label>Daily</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'flame', selected: 'flame.fill' }} md="local_fire_department" />
+      <NativeTabs.Trigger name="community" contentStyle={{ backgroundColor: palette.background }}>
+        <NativeTabs.Trigger.Label>Community</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          sf={{ default: 'bubble.left.and.bubble.right', selected: 'bubble.left.and.bubble.right.fill' }}
+          md="forum"
+        />
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="ranks" contentStyle={{ backgroundColor: palette.background }}>
-        <NativeTabs.Trigger.Label>Ranks</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="progress" contentStyle={{ backgroundColor: palette.background }}>
+        <NativeTabs.Trigger.Label>Progress</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'trophy', selected: 'trophy.fill' }} md="emoji_events" />
       </NativeTabs.Trigger>
 

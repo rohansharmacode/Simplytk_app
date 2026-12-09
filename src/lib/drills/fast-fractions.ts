@@ -3,8 +3,8 @@
  * three decimal places. A wrong pick voids the question: the right answer still moves on,
  * but only questions answered first time score.
  *
- * The site doesn't publish its clock, so the durations here are a guess to align with
- * simplytk.com's version once its code is available.
+ * simplytk.com's game is the 2 minute run on questions it issues (src/lib/drills/ranked.ts);
+ * these are the phone's own questions, for the 1 minute run and for playing offline.
  */
 export const FAST_FRACTIONS = {
   durations: [60, 120] as const,

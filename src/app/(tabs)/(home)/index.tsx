@@ -1,40 +1,34 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { OpeningCard } from '@/components/opening-card';
-import { StreakStrip } from '@/components/streak-strip';
-import { Text } from '@/components/text';
-import {
-  Button,
-  Card,
-  Carousel,
-  Empty,
-  GlassButton,
-  Group,
-  Hero,
-  HeroStats,
-  Kicker,
-  onHero,
-  Row,
-  Screen,
-  SectionHeader,
-  Title,
-} from '@/components/ui';
-import { Spacing, Tabular } from '@/constants/theme';
-import { usePalette } from '@/hooks/use-palette';
-import { formatDuration } from '@/lib/daily/answers';
+import { AccountButton } from '@/components/avatar';
+import { GestureScrollView } from '@/components/gesture-scroll-view';
+import { EditGrid } from '@/components/home-widgets/edit-grid';
+import { HomeWidget, type HomeData } from '@/components/home-widgets/widgets';
+import { Button, Empty, GlassButton, Screen, Title, useLargeText } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { refreshDaily, useDaily } from '@/lib/daily/store';
-import { TIER_LABELS, timeLeft, zoneLabel } from '@/lib/leaderboard';
-import { openOutside } from '@/lib/open';
+import {
+  defaultLayout,
+  gridColumns,
+  moveWidget,
+  packRows,
+  removeWidget,
+  resizeWidget,
+  visibleItems,
+  type WidgetSize,
+} from '@/lib/home-widgets/layout';
+import { editLayout, finishEditing, startEditing, useHomeLayout } from '@/lib/home-widgets/store';
+import { markOnboardingOffered, shouldOfferOnboarding } from '@/lib/onboarding/store';
+import { refreshProfileSometimes, useProfile } from '@/lib/profile-store';
 import { useSession } from '@/lib/session';
 import { hideSplash } from '@/lib/splash';
 import { loadStars, useStars } from '@/lib/stars';
-import { daysLeft, deadlineLabel, upcomingStarred } from '@/lib/tracker/openings';
-import { openWebPage } from '@/lib/web-pages';
+import { daysLeft, upcomingStarred } from '@/lib/tracker/openings';
 
-/** How many starred openings Home lists before "See all". */
-const STARRED_ON_HOME = 8;
+/** Between cards side by side, as in the edit grid. */
+const GAP = Spacing.three;
 
 function greeting(now: Date) {
   const hour = Number(now.toLocaleString('en-GB', { hour: 'numeric', hour12: false, timeZone: 'Europe/London' }));
@@ -47,51 +41,132 @@ function today(now: Date) {
   return now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
+// The screen reader's moves and the drag both work on the order Home shows; map them back to
+// the saved one, which can hold a card this platform hides.
+function moveShown(from: number, to: number) {
+  editLayout((layout) => {
+    const shown = visibleItems(layout, Platform.OS);
+    if (from < 0 || from >= shown.length || to < 0 || to >= shown.length) return layout;
+    const indexOf = (index: number) => layout.items.findIndex((item) => item.id === shown[index].id);
+    return moveWidget(layout, indexOf(from), indexOf(to));
+  });
+}
+
+function removeCard(id: string) {
+  editLayout((layout) => removeWidget(layout, id));
+}
+
+function resizeCard(id: string, size: WidgetSize) {
+  editLayout((layout) => resizeWidget(layout, id, size));
+}
+
+function confirmReset() {
+  Alert.alert('Reset Home?', 'Home goes back to the cards it started with.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Reset', style: 'destructive', onPress: () => editLayout(() => defaultLayout()) },
+  ]);
+}
+
 /**
- * Home, laid out like Orbit's: today's challenge on the blue card with the numbers that
- * matter under it, then what needs doing (starred openings about to close, a streak at
- * risk), the week at a glance, and the starred openings.
+ * Home: the student's own cards, in their order. By default today's challenge on the app's one
+ * blue card with the numbers that matter under it, then what needs doing (starred openings about
+ * to close, a streak at risk), the week at a glance, and the starred openings. "Edit Home"
+ * reorders, resizes, adds and removes cards, and any feature in More can be one.
  */
 export default function HomeScreen() {
-  const palette = usePalette();
   const session = useSession();
+  const profile = useProfile();
   const stars = useStars();
-  const { daily, streak, league, missing } = useDaily();
+  const daily = useDaily();
+  const { saved, draft } = useHomeLayout();
   const [refreshing, setRefreshing] = useState(false);
-  // Starred openings swipe sideways, a little of the next card showing, as in Music.
-  const cardWidth = Math.min(useWindowDimensions().width * 0.82, 420);
+  const [refreshKey, setRefreshKey] = useState(0);
+  // Each return to Home: the live cards reload what is more than a minute old.
+  const [focusKey, setFocusKey] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  // Side by side, small cards cut off their numbers and notes at a large text size.
+  const largeText = useLargeText();
+  // Four columns on a wide window (an iPad in full screen), two on a phone or in a narrow split.
+  const columns = gridColumns(useWindowDimensions().width);
 
   useFocusEffect(
     useCallback(() => {
       hideSplash();
       void refreshDaily();
+      // A picture or name changed on the website shows here too.
+      refreshProfileSometimes();
+      setFocusKey((key) => key + 1);
     }, []),
+  );
+
+  // A new account on this phone answers a few questions first, once, and gets a Home built
+  // from them (src/app/welcome.tsx). Skipping keeps this one.
+  const userId = session?.user.id ?? null;
+  useFocusEffect(
+    useCallback(() => {
+      if (!shouldOfferOnboarding(userId)) return;
+      markOnboardingOffered(userId);
+      router.push('/welcome');
+    }, [userId]),
   );
 
   async function refresh() {
     setRefreshing(true);
+    setRefreshKey((key) => key + 1);
     await Promise.all([refreshDaily(), loadStars()]);
     setRefreshing(false);
   }
 
   const now = new Date();
   const upcoming = useMemo(() => upcomingStarred(stars.list ?? [], new Date()), [stars.list]);
-  const name = (session?.user.user_metadata?.full_name as string | undefined)?.split(' ')[0];
+  const name = profile.displayName?.split(' ')[0];
+
+  if (draft) {
+    const editItems = visibleItems(draft, Platform.OS);
+    return (
+      <Screen scrollEnabled={!dragging} scrollView={GestureScrollView}>
+        <Title
+          title="Edit Home"
+          subtitle="Hold a card and drag it to move it. Choose the cards Home shows."
+          actions={<GlassButton icon={{ ios: 'checkmark', android: 'check' }} label="Done" onPress={finishEditing} />}
+        />
+        {editItems.length === 0 ? (
+          <Empty title="Home is empty" body="Add a card for anything you use often." />
+        ) : (
+          <EditGrid items={editItems} columns={columns} onMove={moveShown} onRemove={removeCard} onResize={resizeCard} onDragging={setDragging} />
+        )}
+        <View style={styles.editActions}>
+          <Button label="Add widget" onPress={() => router.push('/home-widgets')} />
+          <Button variant="secondary" label="Reset to default" onPress={confirmReset} />
+        </View>
+      </Screen>
+    );
+  }
 
   const closingSoon = upcoming.filter((o) => {
     if (!o.deadline) return false;
     const left = daysLeft(o.deadline, now);
     return left >= 0 && left <= 7;
   });
-  const streakAtRisk = !!streak?.atRisk && !daily?.result;
-  const attention = closingSoon.length + (streakAtRisk ? 1 : 0);
+  const data: HomeData = {
+    now,
+    daily,
+    starredLoaded: stars.list !== null,
+    upcoming,
+    closingSoon,
+    streakAtRisk: !!daily.streak?.atRisk && !daily.daily?.result,
+    refreshKey,
+    focusKey,
+    userId,
+    onEdit: startEditing,
+  };
+  const items = visibleItems(saved, Platform.OS);
 
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <Title
-        eyebrow={today(now)}
         title="Today"
-        subtitle={name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}
+        subtitle={`${today(now)}. ${name ? `${greeting(now)}, ${name}.` : `${greeting(now)}.`}`}
         actions={
           <>
             <GlassButton
@@ -99,196 +174,62 @@ export default function HomeScreen() {
               label="Search openings"
               onPress={() => router.navigate(`/tracker?search=${Date.now()}`)}
             />
-            <GlassButton
-              icon={{ ios: 'person.crop.circle', android: 'account_circle' }}
-              label="More"
-              onPress={() => router.navigate('/more')}
-            />
+            <GlassButton icon={{ ios: 'slider.horizontal.3', android: 'tune' }} label="Edit Home" onPress={startEditing} />
+            <AccountButton onPress={() => router.push('/account')} />
           </>
         }
       />
 
-      <Hero>
-        <View style={styles.heroHead}>
-          <Kicker color={onHero.secondary}>Today’s challenge</Kicker>
-          {daily ? <Text style={[styles.heroNumber, Tabular]}>#{daily.number}</Text> : null}
-        </View>
-        {missing ? (
-          <>
-            <Text style={styles.heroTitle}>Play on the website</Text>
-            <Text style={styles.heroBody}>The app can’t load today’s set right now, but it’s ready on simplytk.com.</Text>
-            <Button variant="onHero" label="Play on simplytk.com" onPress={() => openWebPage('/daily', 'Daily challenge')} />
-          </>
-        ) : daily?.result ? (
-          <>
-            <Text style={[styles.heroScore, Tabular]}>
-              {daily.result.score}/{daily.result.total}
-              <Text style={styles.heroBody}>{`  in ${formatDuration(daily.result.durationMs)}`}</Text>
-            </Text>
-            <Text style={styles.heroBody}>Done for today. A new set lands at midnight.</Text>
-          </>
-        ) : (
-          <>
-            <Text style={styles.heroTitle}>Daily Challenge</Text>
-            <Text style={styles.heroBody}>
-              {daily
-                ? `${daily.total} quick questions, the same for everyone. Your time is the tiebreaker.`
-                : 'Today’s questions are waiting.'}
-            </Text>
-            <Button variant="onHero" label="Start challenge" onPress={() => router.push('/challenge')} />
-          </>
-        )}
-        <HeroStats
-          stats={[
-            { value: streak ? String(streak.current) : '–', label: 'Day streak' },
-            { value: streak ? String(streak.best) : '–', label: 'Best' },
-            { value: league ? `#${league.you.rank}` : '–', label: league ? TIER_LABELS[league.tier] : 'League' },
-            { value: stars.list ? String(upcoming.length) : '–', label: 'Starred' },
-          ]}
-        />
-      </Hero>
 
-      {attention > 0 ? (
-        <>
-          <SectionHeader title="Needs attention" icon={{ ios: 'bell.fill', android: 'notifications' }} tone="amber" count={attention} />
-          <Group>
-            {[
-              streakAtRisk && streak ? (
-                <Row
-                  key="streak"
-                  icon={{ ios: 'flame.fill', android: 'local_fire_department' }}
-                  tone="amber"
-                  title={`Keep your ${streak.current}-day streak`}
-                  subtitle="Play today’s challenge before midnight"
-                  pill={{ label: 'Play' }}
-                  onPress={() => router.push('/challenge')}
-                />
-              ) : null,
-              ...closingSoon.slice(0, 3).map((opening) => {
-                const label = deadlineLabel(opening.deadline, now);
-                return (
-                  <Row
-                    key={opening.id}
-                    icon={{ ios: 'clock.fill', android: 'schedule' }}
-                    tone={label.tone === 'urgent' ? 'red' : 'amber'}
-                    title={`Apply to ${opening.companies?.name ?? 'this opening'}`}
-                    subtitle={`${label.text} · ${opening.title}`}
-                    pill={{ label: 'Apply', tone: 'blue', onPress: () => void openOutside(opening.apply_url, 'browser') }}
-                    onPress={() => router.push({ pathname: '/opening/[id]', params: { id: opening.id } })}
-                  />
-                );
-              }),
-            ]}
-          </Group>
-        </>
-      ) : null}
-
-      <SectionHeader title="At a glance" icon={{ ios: 'chart.bar.fill', android: 'bar_chart' }} tone="green" />
-      <View style={styles.glance}>
-        <Card style={styles.glanceCard} onPress={() => router.navigate('/daily')} accessibilityLabel="Streak">
-          <Kicker color={palette.tint}>This week</Kicker>
-          <Text style={[styles.glanceValue, Tabular, { color: palette.text }]}>
-            {streak ? streak.week.filter((d) => d.played).length : '–'}
-            <Text style={[styles.glanceUnit, { color: palette.textSecondary }]}> / 7 days</Text>
-          </Text>
-          {streak ? <StreakStrip streak={streak} height={30} /> : null}
-        </Card>
-        <Card style={styles.glanceCard} onPress={() => router.navigate('/ranks?board=league')} accessibilityLabel="League">
-          <Kicker color={palette.tint}>League</Kicker>
-          <Text style={[styles.glanceValue, Tabular, { color: palette.text }]}>
-            {league ? `#${league.you.rank}` : '–'}
-            {league ? (
-              <Text style={[styles.glanceUnit, { color: palette.textSecondary }]}> of {league.members.length}</Text>
-            ) : null}
-          </Text>
-          <Text style={[styles.glanceNote, { color: palette.textSecondary }]} numberOfLines={2}>
-            {league
-              ? `${zoneLabel(league.you.zone, league.tier)} · ${timeLeft(league.endsAt, now)}`
-              : 'Weekly league'}
-          </Text>
-        </Card>
-      </View>
-
-      <SectionHeader
-        title="Starred"
-        icon={{ ios: 'star.fill', android: 'star' }}
-        count={stars.list ? upcoming.length : undefined}
-        action={upcoming.length > STARRED_ON_HOME ? { label: 'See all', onPress: () => router.navigate('/tracker') } : undefined}
-      />
-      {stars.list === null ? null : upcoming.length === 0 ? (
+      {items.length === 0 ? (
         <Empty
-          title="Star the openings you want"
-          body="They show here, nearest deadline first, and you get a notification before each one closes."
-          action={<Button variant="secondary" label="Browse the tracker" onPress={() => router.navigate('/tracker')} />}
+          title="Home is empty"
+          body="Choose the cards you want here: today’s challenge, your deadlines, or any tool from More."
+          action={<Button variant="secondary" label="Edit Home" onPress={startEditing} />}
         />
       ) : (
-        <Carousel itemWidth={cardWidth}>
-          {upcoming.slice(0, STARRED_ON_HOME).map((opening) => (
-            <View key={opening.id} style={{ width: cardWidth }}>
-              <OpeningCard opening={opening} now={now} />
+        packRows(items, columns).map((row) => {
+          const first = items[row[0]];
+          const span = (index: number) => (items[index].size === 'large' ? 2 : 1);
+          const used = row.reduce((sum, index) => sum + span(index), 0);
+          // Each card is `span` columns and the gaps between them wide, as in the edit grid.
+          const width = (n: number) => ({ flexGrow: n, flexShrink: 1, flexBasis: (n - 1) * GAP });
+          // A card that fills its row alone (a large one on a phone) needs no row around it.
+          if (row.length === 1 && used === columns) return <HomeWidget key={first.id} id={first.id} size={first.size} data={data} />;
+          // At a large text size each card takes the full width: side by side they cut off their numbers.
+          if (largeText) {
+            return row.map((index) => <HomeWidget key={items[index].id} id={items[index].id} size={items[index].size} data={data} />);
+          }
+          return (
+            <View key={row.map((index) => items[index].id).join('+')} style={styles.row}>
+              {row.map((index) => (
+                // On a wide window a cell also clips what scrolls sideways (Starred), so its next
+                // card peeks at the cell's edge instead of running into the gap.
+                <View key={items[index].id} style={[styles.cell, width(span(index)), columns > 2 && styles.clip]}>
+                  <HomeWidget id={items[index].id} size={items[index].size} data={data} />
+                </View>
+              ))}
+              {used < columns ? <View style={[styles.cell, width(columns - used)]} /> : null}
             </View>
-          ))}
-        </Carousel>
+          );
+        })
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  heroHead: {
+  row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: GAP,
   },
-  heroNumber: {
-    color: onHero.secondary,
-    fontSize: 13,
-    fontWeight: '600',
+  cell: {
+    minWidth: 0,
   },
-  heroTitle: {
-    color: onHero.text,
-    fontSize: 26,
-    lineHeight: 31,
-    fontWeight: '700',
-    letterSpacing: -0.6,
-    marginBottom: -Spacing.two,
+  clip: {
+    overflow: 'hidden',
   },
-  heroBody: {
-    color: onHero.secondary,
-    fontSize: 15,
-    lineHeight: 21,
-    fontWeight: '400',
-    letterSpacing: 0,
-  },
-  heroScore: {
-    color: onHero.text,
-    fontSize: 38,
-    fontWeight: '700',
-    letterSpacing: -1.2,
-  },
-  glance: {
-    flexDirection: 'row',
-    gap: Spacing.three,
-  },
-  glanceCard: {
-    flex: 1,
-    gap: Spacing.two,
-  },
-  glanceValue: {
-    fontSize: 28,
-    fontWeight: '700',
-    letterSpacing: -0.8,
-  },
-  glanceUnit: {
-    fontSize: 14,
-    fontWeight: '500',
-    letterSpacing: 0,
-  },
-  glanceNote: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  list: {
+  editActions: {
     gap: Spacing.three,
   },
 });

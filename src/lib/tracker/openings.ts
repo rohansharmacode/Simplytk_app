@@ -3,6 +3,8 @@
  * order openings are shown in. The queries that use it are in ./queries.ts.
  */
 
+import { SITE_ORIGIN } from '@/lib/site';
+
 /** The markets simplytk.com tracks (scraper/region.ts on the website). */
 export const REGIONS = ['uk', 'us', 'in', 'ch', 'gcc', 'au', 'de', 'nl', 'sg', 'hk'] as const;
 export type Region = (typeof REGIONS)[number];
@@ -57,53 +59,56 @@ export type Stage = 'uni' | 'preuni';
 
 export const STAGE_LABELS: Record<Stage, string> = { uni: 'University', preuni: 'Pre-uni' };
 
-/** The type chips each stage offers. */
-export function typesFor(stage: Stage): readonly (OpeningType | PreUniType)[] {
-  return stage === 'preuni' ? PRE_UNI_TYPES : TYPES;
-}
+/** The board's order: the site's Newest first, Closing soonest and A to Z. */
+export const SORTS = ['newest', 'deadline', 'az'] as const;
+export type Sort = (typeof SORTS)[number];
 
-export const DEADLINE_FILTERS = ['any', 'week', 'month'] as const;
-export type DeadlineFilter = (typeof DEADLINE_FILTERS)[number];
-
-export const DEADLINE_LABELS: Record<DeadlineFilter, string> = {
-  any: 'Any deadline',
-  week: 'Closing this week',
-  month: 'Closing this month',
+export const SORT_LABELS: Record<Sort, string> = {
+  newest: 'Newest first',
+  deadline: 'Closing soonest',
+  az: 'A to Z',
 };
 
+/**
+ * The tracker's filters, as simplytk.com/internship-tracker and /pre-uni-tracker keep them in
+ * their URLs. `siteFilters` in ./board.ts turns them into the site's own query filters.
+ */
 export type Filters = {
   /** University or pre-university openings. A view, not counted as a filter. */
   stage?: Stage;
+  /** The lead market (the site's `region`). */
   region: Region;
-  types: (OpeningType | PreUniType)[];
-  /** Firm name search; empty for every firm. */
-  firm: string;
-  deadline: DeadlineFilter;
+  /** Other markets shown with the lead one (the site's `markets`). */
+  markets?: Region[];
+  /** Programme types (the site's `programme`). */
+  types: string[];
+  /** The search box (the site's `q`): firm, role, division or city. */
+  q: string;
+  /** Newest first when unset. */
+  sort?: Exclude<Sort, 'newest'>;
+  /** `companies.sector` values (the site's `sector`). */
+  sectors?: string[];
+  /** Role types (the site's `role`, the `division` column). */
+  roles?: string[];
+  /** Degree stages, or school years on the pre-uni tracker (the site's `degree` and `year`). */
+  degree?: string[];
+  /** Who runs a pre-uni programme (the site's `org`). */
+  organisers?: string[];
+  /** First seen in the last 24 hours (the site's `new`). */
+  newOnly?: boolean;
+  /** A deadline within 14 days (the site's `deadline`). */
+  deadlineSoon?: boolean;
+  /** States it sponsors visas (`visa`). */
+  visa?: boolean;
+  /** No cover letter asked for (`cl`). */
+  noCoverLetter?: boolean;
+  /** A confirmed deadline (`verified`). */
+  verifiedDeadline?: boolean;
+  /** The firm is a licensed visa sponsor (`sponsor`). */
+  sponsor?: boolean;
 };
 
-export const DEFAULT_FILTERS: Filters = { region: 'uk', types: [], firm: '', deadline: 'any' };
-
-export function activeFilterCount(filters: Filters): number {
-  return (
-    (filters.region === DEFAULT_FILTERS.region ? 0 : 1) +
-    filters.types.length +
-    (filters.firm.trim() ? 1 : 0) +
-    (filters.deadline === 'any' ? 0 : 1)
-  );
-}
-
-/** The latest deadline a filter allows, or null for no limit. */
-export function deadlineCutoff(filter: DeadlineFilter, now: Date): Date | null {
-  if (filter === 'any') return null;
-  const days = filter === 'week' ? 7 : 31;
-  return new Date(now.getTime() + days * 24 * 60 * 60 * 1000);
-}
-
-/** Words for a firm search, safe to put in a PostgREST `ilike` filter. */
-export function firmSearchTerm(input: string): string | null {
-  const cleaned = input.replace(/[%,()*\\]/g, ' ').trim().replace(/\s+/g, ' ');
-  return cleaned ? cleaned.slice(0, 60) : null;
-}
+export const DEFAULT_FILTERS: Filters = { region: 'uk', types: [], q: '' };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -168,4 +173,38 @@ export function isOpeningId(value: string): boolean {
 export function openingIdFromSlug(slug: string): string | null {
   const id = slug.slice(-36);
   return isOpeningId(id) ? id.toLowerCase() : null;
+}
+
+function slugPart(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60)
+    .replace(/-+$/g, '');
+}
+
+/** The opening's page on simplytk.com, for sharing (src/lib/opening-slug.ts there). */
+export function openingUrl(opening: { id: string; title: string; companies: { slug: string } | null }) {
+  const readable = [opening.companies?.slug ?? 'opening', slugPart(opening.title)].filter(Boolean).join('-');
+  return `${SITE_ORIGIN}/openings/${readable}-${opening.id}`;
+}
+
+type Office = { location?: string | null; city?: string | null };
+
+/**
+ * Where an opening is: its location, then how many other offices post the same programme
+ * (the site folds those under one row). "London", "London · 2 more offices".
+ */
+export function officesLine(opening: Office & { variants?: Office[] }): string {
+  const here = opening.location?.trim() || opening.city?.trim() || '';
+  const others = new Set(
+    (opening.variants ?? [])
+      .map((office) => office.city?.trim() || office.location?.trim() || '')
+      .filter((place) => place && place !== here && place !== opening.city?.trim()),
+  ).size;
+  if (others === 0) return here;
+  const more = `${others} more ${others === 1 ? 'office' : 'offices'}`;
+  return here ? `${here} · ${more}` : more;
 }

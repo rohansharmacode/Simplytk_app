@@ -14,6 +14,9 @@ export function useLoad<T>(load: () => Promise<T>, key = '') {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [missing, setMissing] = useState(false);
+  // When `data` was loaded: screens count days left and "new" from it, so it moves on with
+  // every reload (a tab stays mounted past midnight) and never between them.
+  const [loadedAt, setLoadedAt] = useState(() => new Date());
   const request = useRef(0);
   const latest = useRef(load);
 
@@ -28,6 +31,7 @@ export function useLoad<T>(load: () => Promise<T>, key = '') {
       (next) => {
         if (id !== request.current) return;
         setData(next);
+        setLoadedAt(new Date());
         setError(null);
         setMissing(false);
       },
@@ -49,5 +53,5 @@ export function useLoad<T>(load: () => Promise<T>, key = '') {
     setRefreshing(false);
   }, [reload]);
 
-  return { data, error, missing, refreshing, refresh, reload, setData };
+  return { data, error, missing, refreshing, refresh, reload, setData, loadedAt };
 }

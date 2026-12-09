@@ -1,5 +1,10 @@
 /** Where the web app lives. Every tab and page in the app is a view onto this origin. */
 export const SITE_ORIGIN = 'https://simplytk.com';
+/**
+ * Where the app's /api/app calls go. simplytk.com unless a test build sets
+ * EXPO_PUBLIC_API_ORIGIN to a test deploy of the website; pages and links stay on simplytk.com.
+ */
+export const API_ORIGIN = process.env.EXPO_PUBLIC_API_ORIGIN || SITE_ORIGIN;
 
 export const SITE_HOSTS = ['simplytk.com', 'www.simplytk.com'];
 
@@ -32,7 +37,15 @@ const SYSTEM_HOST_SUFFIXES = [
   'youtu.be',
   'x.com',
   'twitter.com',
+  'discord.gg',
+  'discord.com',
 ];
+
+/**
+ * The simplytk Discord server's invite, where the community now meets. It opens in the
+ * Discord app when it's installed (a system link), the browser otherwise.
+ */
+export const DISCORD_INVITE_URL = 'https://discord.gg/Jpey9YXSEE';
 
 /** Schemes that the WebView handles itself (blank iframes, generated downloads). */
 const WEBVIEW_SCHEMES = ['about:', 'blob:', 'data:'];

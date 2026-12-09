@@ -1,0 +1,200 @@
+import { type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { ResultCard } from '@/components/drills/result-card';
+import { Text } from '@/components/text';
+import { Radius, Readable, Spacing, Tabular } from '@/constants/theme';
+import { usePalette } from '@/hooks/use-palette';
+import { useHeaderInset } from '@/hooks/use-header-inset';
+
+/**
+ * The pieces Sequences and Switch share. They look like DrillShell (ready screen, a clock
+ * bar while playing, a result card against your best) but each drill keeps its own state,
+ * because both show more than a score: the missed review, the level ladder.
+ */
+
+export function formatClock(seconds: number) {
+  const s = Math.max(0, Math.ceil(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** The bar over a run: the clock, then the drill's own numbers, and a progress line. */
+export function RunBar({
+  remaining,
+  seconds,
+  stats,
+}: {
+  remaining: number;
+  seconds: number;
+  stats: { label: string; value: string }[];
+}) {
+  const palette = usePalette();
+  const headerInset = useHeaderInset();
+  const fraction = Math.max(0, Math.min(1, remaining / seconds));
+  return (
+    <View style={{ paddingTop: headerInset }}>
+      <View style={[styles.statusBar, { borderColor: palette.border, backgroundColor: palette.surface }]}>
+        <Text style={[styles.status, Tabular, { color: palette.text }]} accessibilityLabel={`Time left ${formatClock(remaining)}`}>
+          {formatClock(remaining)}
+        </Text>
+        <View style={styles.stats}>
+          {stats.map((stat) => (
+            <View key={stat.label} style={styles.stat} accessible accessibilityLabel={`${stat.label} ${stat.value}`}>
+              <Text style={[styles.statLabel, { color: palette.textSecondary }]}>{stat.label.toUpperCase()}</Text>
+              <Text style={[styles.status, Tabular, { color: palette.text }]}>{stat.value}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <View style={[styles.track, { backgroundColor: palette.muted }]}>
+        <View style={[styles.track, { backgroundColor: palette.tint, width: `${fraction * 100}%` }]} />
+      </View>
+    </View>
+  );
+}
+
+export type FrameResult = {
+  seconds: number;
+  score: number;
+  /** Lines under the score: the run's detail, the site's benchmark. */
+  lines: string[];
+  newBest: boolean;
+  best: number | null;
+};
+
+/** The ready and result screen: intro or result card, then Start and the practice note. */
+export function Lobby({
+  intro,
+  rules,
+  example,
+  result,
+  review,
+  best,
+  links,
+  onStart,
+}: {
+  intro: string;
+  rules: string[];
+  /** Shown on the ready screen under the rules. */
+  example?: ReactNode;
+  result: FrameResult | null;
+  /** Shown under the result card. */
+  review?: ReactNode;
+  best: number | null;
+  /** Links to the drill's other versions, under the start button. */
+  links?: ReactNode;
+  onStart: () => void;
+}) {
+  const palette = usePalette();
+  return (
+    <ScrollView
+      style={{ backgroundColor: palette.background }}
+      contentContainerStyle={[styles.content, Readable]}
+      contentInsetAdjustmentBehavior="automatic">
+      {result ? (
+        <ResultCard
+          caption={`${formatClock(result.seconds)} run`}
+          value={result.score}
+          lines={result.lines}
+          best={result.best !== null ? `Your best: ${result.best}` : 'No score this time'}
+          newBest={result.newBest}
+        />
+      ) : (
+        <View style={styles.intro}>
+          <Text style={[styles.body, { color: palette.text }]}>{intro}</Text>
+          {rules.map((rule) => (
+            <View key={rule} style={styles.rule}>
+              <Text style={[styles.body, { color: palette.tint }]}>•</Text>
+              <Text style={[styles.body, styles.flex, { color: palette.textSecondary }]}>{rule}</Text>
+            </View>
+          ))}
+          {example}
+          <Text style={[styles.note, { color: palette.textSecondary }]}>
+            {best !== null ? `Your best: ${best}` : 'No score yet'}
+          </Text>
+        </View>
+      )}
+
+      <Pressable
+        accessibilityRole="button"
+        onPress={onStart}
+        style={({ pressed }) => [
+          styles.start,
+          { backgroundColor: palette.tint },
+          pressed && { transform: [{ scale: 0.97 }] },
+        ]}>
+        <Text style={[styles.startLabel, { color: palette.onTint }]}>{result ? 'Play again' : 'Start'}</Text>
+      </Pressable>
+
+      {links}
+
+      <Text style={[styles.note, { color: palette.textSecondary }]}>
+        Practice run: your best is saved on this phone. Ranked runs and leaderboards are on simplytk.com for now.
+      </Text>
+
+      {result ? review : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
+  content: {
+    padding: Spacing.four,
+    paddingBottom: Spacing.six,
+    gap: Spacing.five,
+  },
+  intro: {
+    gap: Spacing.two,
+  },
+  rule: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  body: {
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  note: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  start: {
+    alignItems: 'center',
+    paddingVertical: Spacing.four,
+    borderRadius: Radius.pill,
+  },
+  startLabel: {
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  statusBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  stats: {
+    flexDirection: 'row',
+    gap: Spacing.five,
+  },
+  stat: {
+    alignItems: 'flex-end',
+  },
+  statLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.4,
+  },
+  status: {
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  track: {
+    height: 3,
+  },
+});

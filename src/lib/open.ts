@@ -4,6 +4,7 @@ import { Linking, Platform, Share, type ShareContent } from 'react-native';
 
 import { hapticCorrect } from './haptics';
 import type { LinkAction } from './site';
+import { iosInAppSitePath, openWebPage } from './web-pages';
 
 const BRAND_BLUE = '#2B54E8';
 
@@ -11,11 +12,26 @@ const BRAND_BLUE = '#2B54E8';
 // don't open the same link twice.
 let lastOpened = { url: '', at: 0 };
 
-/** Open a link that left simplytk.com: in the in-app browser sheet, or in its own app. */
-export async function openOutside(url: string, action: Extract<LinkAction, 'browser' | 'system'>) {
+/**
+ * Open a link that left simplytk.com: in the in-app browser sheet, or in its own app.
+ * On iOS a simplytk.com link opens in the app's web view instead, never in Safari.
+ */
+export async function openOutside(
+  url: string,
+  action: Extract<LinkAction, 'browser' | 'system'>,
+  { download = false }: { download?: boolean } = {},
+) {
   const now = Date.now();
   if (lastOpened.url === url && now - lastOpened.at < 1000) return;
   lastOpened = { url, at: now };
+
+  // A Safari sheet would show the site with checkout one tap away; see iosInAppSitePath.
+  // A download goes to the browser sheet: a web view would only start the same download again.
+  const sitePath = download ? null : iosInAppSitePath(url, Platform.OS);
+  if (sitePath) {
+    openWebPage(sitePath, '');
+    return;
+  }
 
   const isWeb = /^https?:/i.test(url);
   try {
@@ -30,6 +46,26 @@ export async function openOutside(url: string, action: Extract<LinkAction, 'brow
       await WebBrowser.openBrowserAsync(url).catch(() => {});
     }
   }
+}
+
+/**
+ * Open a simplytk.com redirect that leads to another app, such as the WhatsApp group link.
+ * On iOS a simplytk.com link would open in the app's web view, which loaded, handed the
+ * group to WhatsApp and was left spinning. So follow the redirect here and hand its
+ * target straight to the OS; if that fails, the browser sheet opens the redirect.
+ */
+export async function openRedirect(url: string) {
+  try {
+    const response = await fetch(url, { method: 'GET' });
+    const target = response.url;
+    if (target && target !== url && /^https:/i.test(target)) {
+      await Linking.openURL(target);
+      return;
+    }
+  } catch {
+    // Offline or refused: the browser sheet below says so.
+  }
+  await WebBrowser.openBrowserAsync(url, { dismissButtonStyle: 'close', controlsColor: BRAND_BLUE }).catch(() => {});
 }
 
 /** Native share sheet. Android has no separate URL field, so it goes in the message. */
