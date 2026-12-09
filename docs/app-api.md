@@ -228,8 +228,14 @@ alerts, deadline reminders a week, two days and on the day for starred openings,
 to apply" reminders, streak nudges and mentoring check-ins. `hrefForNotificationData` in
 `src/lib/routes.ts` maps them to screens.
 
-## Not built yet
+## Web views signed in
 
-- **Web views signed in.** Pages opened from More have their own sign-in. A
-  `POST /api/app/web-session` returning a one-time sign-in link would let the app sign
-  them in without asking again.
+`POST /api/app/web-session` answers `{ tokenHash }`, a one-time sign-in made for the
+bearer's own account (nothing is emailed; 409 for an account without an email). When a
+simplytk.com web view reports it is signed out while the app is signed in, the app
+(`src/lib/web-session.ts`) trades that token from the phone at Supabase's
+`POST /auth/v1/verify` (`{ type: "magiclink", token_hash }`, publishable key) and stores the
+new session under `sb-<ref>-auth-token` in the page's localStorage, then reloads. It is a
+separate session: the app never hands its own refresh token to the web view, as two clients
+refreshing one token trip Supabase's reuse detection. One token serves every web view open
+within a minute, and each web view tries once per student.

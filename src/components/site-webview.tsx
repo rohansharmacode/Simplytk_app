@@ -22,6 +22,7 @@ import { shareFile } from '@/lib/files';
 import { openOutside, shareLink } from '@/lib/open';
 import { requestPushToken } from '@/lib/push';
 import { useSession } from '@/lib/session';
+import { signInScript, webSessionFor } from '@/lib/web-session';
 import { classifyUrl, cleanTitle, isIgnorableLoadError, isSiteUrl, SITE_HOSTS, siteUrl } from '@/lib/site';
 import { hideSplash } from '@/lib/splash';
 
@@ -88,6 +89,8 @@ export function SiteWebView({ initialPath, insetTop, onTitleChange, onUrlChange,
   const hasLoaded = useRef(false);
   // What this WebView last reported, to spot changes made in another tab.
   const reported = useRef<{ dark: boolean; signedIn: boolean } | null>(null);
+  // The student this web view was last signed in for, so it tries once per student.
+  const signInTried = useRef<string | null>(null);
 
   const remount = useCallback((uri: string) => {
     hasLoaded.current = false;
@@ -181,6 +184,14 @@ export function SiteWebView({ initialPath, insetTop, onTitleChange, onUrlChange,
           if (!fromSite) return;
           reported.current = { dark: message.dark, signedIn: message.signedIn };
           updateSiteState({ dark: message.dark, signedIn: message.signedIn });
+          // Signed in to the app but not on the page: sign the page in as the same student,
+          // once (testers met a 1v1 and the live tracker asking them to sign in again).
+          if (!message.signedIn && userId && signInTried.current !== userId) {
+            signInTried.current = userId;
+            void webSessionFor(userId).then((session) => {
+              if (session) webRef.current?.injectJavaScript(signInScript(session, SITE_HOSTS));
+            });
+          }
           onTitleChange?.(cleanTitle(message.title));
           return;
         case 'share':
@@ -202,7 +213,7 @@ export function SiteWebView({ initialPath, insetTop, onTitleChange, onUrlChange,
           return;
       }
     },
-    [onTitleChange],
+    [onTitleChange, userId],
   );
 
   const onNavigationStateChange = useCallback(
