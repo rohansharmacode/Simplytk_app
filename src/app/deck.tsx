@@ -197,7 +197,7 @@ export default function DeckScreen() {
         />
         <RoundButton label="Save" icon={{ ios: 'star.fill', android: 'star' }} color={palette.success} onPress={() => topCard.current?.flyOut('saved')} />
       </View>
-      <Text style={[styles.hint, { color: palette.faint }]}>Swipe right to save, left to skip, up to apply.</Text>
+      <Text style={[styles.hint, { color: palette.faint }]}>Swipe left to skip, up to apply, right to save.</Text>
       {undoButton}
     </View>
   );
