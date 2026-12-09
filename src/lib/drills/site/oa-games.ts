@@ -31,7 +31,12 @@ export function generateHardSequence(): SequenceProblem {
 export interface FractionProblem {
   numerator: number;
   denominator: number;
-  /** Decimal answer as a string, up to 3 decimal places with trailing zeros trimmed. */
+  /**
+   * Decimal answer to three places, written exactly as its option is
+   * ("0.540", not "0.54"), so a client that compares the tapped option with
+   * the answer as text marks it right. Sessions stored before 9 Dec 2026 hold
+   * the trimmed form; withFractionKey rewrites those as they are served.
+   */
   answer: string;
   /** Five multiple-choice options including the answer. Older sessions may lack them. */
   options?: string[];
@@ -39,9 +44,26 @@ export interface FractionProblem {
 
 const FRACTION_DENOMINATORS = [2, 3, 4, 5, 6, 8, 10, 16, 20, 25, 40, 50];
 
-function toDecimalString(numerator: number, denominator: number): string {
-  const rounded = Math.round((numerator / denominator) * 1000) / 1000;
-  return String(rounded);
+/**
+ * The answer to a fraction question, in the same three-place form as the
+ * options it is offered among. It used to drop trailing zeros ("0.54") while
+ * the options kept them ("0.540"), and the iOS app, which marks a tap by
+ * comparing the two strings, marked the right option wrong.
+ */
+export function fractionKeyText(numerator: number, denominator: number): string {
+  return (Math.round((numerator / denominator) * 1000) / 1000).toFixed(3);
+}
+
+/**
+ * A fraction problem with its answer in the options' form. Stored sessions
+ * dealt before the answer was padded still say "0.54"; serving them through
+ * this keeps every client's string comparison right without touching what the
+ * server marks against (that is numeric, fractionAnswerMatches).
+ */
+export function withFractionKey<T extends FractionProblem>(problem: T): T {
+  const key = fractionKeyText(problem.numerator, problem.denominator);
+  const answer = problem.options?.find((o) => fractionAnswerMatches(o, problem)) ?? key;
+  return answer === problem.answer ? problem : { ...problem, answer };
 }
 
 /**
@@ -63,10 +85,12 @@ export function buildFractionOptions(
   const exact = numerator / denominator;
   const fmt = (v: number) => v.toFixed(3);
   const key = Math.round(exact * 1000) / 1000;
+  // fractionKeyText must write the key the same way, or the answer and its
+  // option stop matching as text.
 
   // How many distractors go below vs above the key, weighted so 2-2 does
   // not dominate and the key's sorted rank spreads across all positions.
-  const splits: [below: number, above: number][] = [
+  const splits: Array<[below: number, above: number]> = [
     [0, 4],
     [0, 4],
     [1, 3],
@@ -178,7 +202,7 @@ export function generateFraction(rand: () => number = Math.random): FractionProb
   if (gcd(numerator, denominator) !== 1 && rand() < 0.5) {
     numerator = numerator + 1 > denominator - 1 ? 1 : numerator + 1;
   }
-  const answer = toDecimalString(numerator, denominator);
+  const answer = fractionKeyText(numerator, denominator);
   return {
     numerator,
     denominator,
