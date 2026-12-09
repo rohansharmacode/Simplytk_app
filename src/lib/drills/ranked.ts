@@ -62,14 +62,25 @@ export type DrillScoreSaved = {
   best: number;
   /** What the site counted for this run (recomputed from the answers on a verified drill). */
   scored: number;
-  /** True when the run was kept as practice and the board is unchanged. */
+  /** True when the run did not post: kept as practice, or with `overLimit` not saved at all. */
   unranked: boolean;
   improved?: boolean;
-  /** A personal best that gave a run back. */
-  earnedBack?: boolean;
+  /** Today's free runs on the drill were already played (here, on the site or another phone). */
+  overLimit?: boolean;
   /** Set when the run was played with extra time: saved on its session, never on the board. */
   extraTime?: number;
-  ranked?: { left: number; capped: boolean; duelPending?: boolean } | null;
+  /**
+   * Today's runs on the drill. Each drill gives `runsPerDay` (2) free runs a day and only the
+   * first ranks; `resetsAt` is the next midnight UK time. Null when the site couldn't read it.
+   */
+  ranked?: {
+    left: number;
+    capped: boolean;
+    duelPending?: boolean;
+    runsPerDay?: number;
+    runsLeft?: number;
+    resetsAt?: string;
+  } | null;
 };
 
 /** A session is good on the site for six hours; one older than this is fetched again. */
@@ -194,13 +205,15 @@ export function savedLine(saved: DrillScoreSaved, format: (score: number) => str
   if (saved.extraTime) {
     return `Saved on simplytk.com (${format(saved.scored)}). Runs with extra time are kept apart and don’t rank.`;
   }
-  if (saved.unranked) {
-    return `Saved on simplytk.com as practice (${format(saved.scored)}): today’s ranked runs on this drill are used up.`;
+  if (saved.overLimit) {
+    return `Not saved to simplytk.com: today’s ${saved.ranked?.runsPerDay ?? 2} free runs on this drill are used. They come back at midnight UK time. Your run is kept on this phone.`;
   }
-  const head = saved.improved
+  if (saved.unranked) {
+    return `Saved on simplytk.com as practice (${format(saved.scored)}): only the first run of the day on each drill ranks.`;
+  }
+  return saved.improved
     ? `Counted on simplytk.com: ${format(saved.scored)}, your new best on the board.`
     : `Counted on simplytk.com: ${format(saved.scored)}. Your best on the board is ${format(saved.best)}.`;
-  return saved.earnedBack ? `${head} A personal best earns a ranked run back.` : head;
 }
 
 export const SAVING_LINE = 'Saving to simplytk.com…';
