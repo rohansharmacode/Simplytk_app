@@ -61,7 +61,8 @@ import {
   TMUA_LOGIC_SUBTITLE,
   TMUA_LOGIC_TITLE,
   topicLabel,
-  UAT_PREPARE_URL,
+  UAT_LOGIC_NOTES_PDF,
+  UAT_TMUA_PAPERS_URL,
   type DistractionEvent,
   type ExtraTimePercent,
   type RunState,
@@ -335,8 +336,15 @@ export default function TmuaLogicScreen() {
             icon={{ ios: 'doc.text.fill', android: 'description' }}
             tone="green"
             title="Notes on Logic and Proof"
-            subtitle="UAT-UK's free notes and past papers"
-            onPress={() => void openOutside(UAT_PREPARE_URL, 'browser')}
+            subtitle="UAT-UK's free PDF"
+            onPress={() => void openOutside(UAT_LOGIC_NOTES_PDF, 'browser')}
+          />
+          <Row
+            icon={{ ios: 'doc.on.doc.fill', android: 'library_books' }}
+            tone="green"
+            title="TMUA past papers"
+            subtitle="On UAT-UK's site"
+            onPress={() => void openOutside(UAT_TMUA_PAPERS_URL, 'browser')}
           />
           {RELATED_GUIDES.map((guide) => (
             <Row

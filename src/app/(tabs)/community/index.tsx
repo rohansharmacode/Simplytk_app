@@ -11,7 +11,7 @@ import { useLoad } from '@/hooks/use-load';
 import { usePalette } from '@/hooks/use-palette';
 import { alertFailure } from '@/hooks/use-run';
 import { communityGate, COMMUNITY_CATEGORIES, createLikeAnswers, withPendingVote, withVote } from '@/lib/community/feed';
-import { openOutside } from '@/lib/open';
+import { openOutside, openRedirect } from '@/lib/open';
 import { useSession } from '@/lib/session';
 import { getCommunity, vote, type CommunityPost } from '@/lib/site-api';
 import { DISCORD_INVITE_URL, SITE_ORIGIN } from '@/lib/site';
@@ -187,7 +187,7 @@ export default function CommunityScreen() {
             tone="green"
             title="WhatsApp community"
             subtitle="The simplytk group chat"
-            onPress={() => void openOutside(`${SITE_ORIGIN}/api/public/whatsapp`, 'browser')}
+            onPress={() => void openRedirect(`${SITE_ORIGIN}/api/public/whatsapp`)}
           />,
         ]}
       </Group>

@@ -72,8 +72,12 @@ export const DRILL_NOTES: DrillNote[] = [
   },
 ];
 
-/** UAT-UK's preparation page: the notes on logic and the past papers. */
-export const UAT_PREPARE_URL = 'https://esat-tmua.ac.uk/prepare/';
+/** UAT-UK's Notes on Logic and Proof (June 2025), the PDF itself, linked from esat-tmua.ac.uk/prepare. */
+export const UAT_LOGIC_NOTES_PDF =
+  'https://uat-wp.s3.eu-west-2.amazonaws.com/wp-content/uploads/2025/06/25160507/Notes_on_Logic_and_Proof_June2025.pdf';
+
+/** UAT-UK's TMUA page with the past papers. */
+export const UAT_TMUA_PAPERS_URL = 'https://esat-tmua.ac.uk/tmua-preparation-materials/';
 
 /** The website's guides this page links to, opened as the app's native screens. */
 export const RELATED_GUIDES: { title: string; path: string }[] = [

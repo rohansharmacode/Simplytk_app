@@ -1,4 +1,3 @@
-import { MenuView } from '@expo/ui/community/menu';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -17,6 +16,7 @@ import {
 import { HeaderShownContext } from 'expo-router/react-navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FilterMenu, type FilterMenuAction } from '@/components/filter-menu';
 import { LOAD_ERROR_TEXT } from '@/components/load-state';
 import { OpeningCard } from '@/components/opening-card';
 import { StatTiles } from '@/components/progress-panels';
@@ -285,7 +285,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
   const lists = listFilters(filters);
   const menuLabel = menuSummary(filters);
   const on = (yes: boolean | undefined) => (yes ? ('on' as const) : ('off' as const));
-  const menuActions = [
+  const menuActions: FilterMenuAction[] = [
     {
       id: 'stage',
       title: 'Show',
@@ -314,7 +314,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
       id: 'flags',
       title: 'Quick filters',
       displayInline: true,
-      subactions: flags.map(([flag, title]) => ({ id: `flag:${flag}`, title, state: on(filters[flag]) })),
+      subactions: flags.map(([flag, title]) => ({ id: `flag:${flag}`, title, state: on(filters[flag]), keepOpen: true })),
     },
     ...(stage === 'uni'
       ? [
@@ -336,6 +336,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
               id: `market:${region}`,
               title: REGION_LABELS[region],
               state: on(markets.includes(region)),
+              keepOpen: true,
             })),
           },
         ]
@@ -347,6 +348,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
         id: `list:${list.key}:${option.value}`,
         title: option.label,
         state: on(filters[list.key]?.includes(option.value)),
+        keepOpen: true,
       })),
     })),
     ...(filterCount > 0 ? [{ id: 'clear', title: 'Clear filters', attributes: { destructive: true } }] : []),
@@ -504,7 +506,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
         </View>
       ) : view === 'all' ? (
         <ChipRow>
-          <MenuView actions={menuActions} onPressAction={(event) => onMenu(event.nativeEvent.event)}>
+          <FilterMenu actions={menuActions} onPressAction={onMenu}>
             <View accessible accessibilityRole="button" accessibilityLabel={`Filters: ${menuLabel}`}>
               <ChipFace
                 label={menuLabel}
@@ -513,7 +515,7 @@ export function Tracker({ startStage }: { startStage?: Stage }) {
                 trailing={{ ios: 'chevron.down', android: 'expand_more' }}
               />
             </View>
-          </MenuView>
+          </FilterMenu>
           {typeChips}
           {sectorChips}
         </ChipRow>

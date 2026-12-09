@@ -31,6 +31,7 @@ import { hapticCorrect, hapticFinished, hapticWrong } from '@/lib/haptics';
 import { dailyDoneCue, RepSize } from '@/lib/mascot';
 import {
   getDaily,
+  SiteApiError,
   SiteApiMissing,
   submitDaily,
   type AnswerEvent,
@@ -124,11 +125,24 @@ export default function ChallengeScreen() {
       hapticFinished();
       setPhase({ kind: 'done', result, problems, number });
       void refreshDaily();
-    } catch {
+    } catch (error) {
+      // The site answered but refused: the run may be saved already (a retry after a lost
+      // reply), so today's state says. Its own words beat "check your connection".
+      if (error instanceof SiteApiError) {
+        const state = await getDaily().catch(() => null);
+        if (state?.result) {
+          setPhase({ kind: 'done', result: state.result, problems: state.problems ?? problems, number: state.number });
+          void refreshDaily();
+          return;
+        }
+      }
       // Keep the answers, so a dropped connection at the end doesn't cost the run.
       setPhase({
         kind: 'unsaved',
-        reason: 'Your run could not be saved. Check your connection and try again.',
+        reason:
+          error instanceof SiteApiError
+            ? `Your run could not be saved: ${error.message}`
+            : 'Your run could not be saved. Check your connection and try again.',
         sessionId,
         problems,
         number,
